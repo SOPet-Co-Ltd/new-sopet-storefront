@@ -50,16 +50,29 @@ export function CheckoutAddressSection({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
   const [isRecipientPhoneDirty, setIsRecipientPhoneDirty] = useState(false);
+  // Same-page logout should sync the two phone fields again, like a fresh guest visit.
+  const [trackedAuthenticated, setTrackedAuthenticated] = useState(isAuthenticated);
+  if (trackedAuthenticated !== isAuthenticated) {
+    setTrackedAuthenticated(isAuthenticated);
+    if (!isAuthenticated) {
+      setIsRecipientPhoneDirty(false);
+    }
+  }
   const [existingCustomerModalOpen, setExistingCustomerModalOpen] = useState(false);
   const [existingCustomerPhone, setExistingCustomerPhone] = useState('');
   const [contactHydrateNonce, setContactHydrateNonce] = useState(0);
   const forceContactHydrateRef = useRef(false);
   const awaitingSavedAddressToastRef = useRef(false);
-  const dismissedPhonesRef = useRef<Set<string>>(new Set());
-  const promptedPhonesRef = useRef<Set<string>>(new Set());
+  const contactPhoneRef = useRef(guestForm.contactPhone);
+  const seenPhonesRef = useRef<Set<string>>(new Set());
+  const lookupInFlightRef = useRef<Set<string>>(new Set());
   const [checkCustomerExists] = useLazyQuery(CustomerExistsByPhoneDocument, {
     fetchPolicy: 'network-only',
   });
+
+  useEffect(() => {
+    contactPhoneRef.current = guestForm.contactPhone;
+  }, [guestForm.contactPhone]);
 
   const displayMode = resolveDisplayMode({
     isAuthenticated,
@@ -117,20 +130,21 @@ export function CheckoutAddressSection({
     [isRecipientPhoneDirty, isSubmitting, onGuestFormChange],
   );
 
-  const handleContactPhoneBlur = useCallback(async () => {
+  const maybePromptExistingCustomer = useCallback(async () => {
     if (isAuthenticated || isSubmitting || existingCustomerModalOpen) {
       return;
     }
 
-    const normalized = normalizeThaiPhoneNumber(guestForm.contactPhone);
+    const normalized = normalizeThaiPhoneNumber(contactPhoneRef.current);
     if (!isValidThaiPhoneNumber(normalized)) {
       return;
     }
 
-    if (dismissedPhonesRef.current.has(normalized) || promptedPhonesRef.current.has(normalized)) {
+    if (seenPhonesRef.current.has(normalized) || lookupInFlightRef.current.has(normalized)) {
       return;
     }
 
+    lookupInFlightRef.current.add(normalized);
     try {
       const result = await checkCustomerExists({
         variables: { input: { phone: normalized } },
@@ -140,23 +154,51 @@ export function CheckoutAddressSection({
         return;
       }
 
-      promptedPhonesRef.current.add(normalized);
+      const stillCurrent = normalizeThaiPhoneNumber(contactPhoneRef.current) === normalized;
+      if (!stillCurrent || seenPhonesRef.current.has(normalized)) {
+        return;
+      }
+
+      seenPhonesRef.current.add(normalized);
       setExistingCustomerPhone(normalized);
       setExistingCustomerModalOpen(true);
     } catch {
       // Silent failure — guest continues checkout unchanged.
+    } finally {
+      lookupInFlightRef.current.delete(normalized);
     }
+  }, [checkCustomerExists, existingCustomerModalOpen, isAuthenticated, isSubmitting]);
+
+  const handleContactPhoneBlur = useCallback(() => {
+    void maybePromptExistingCustomer();
+  }, [maybePromptExistingCustomer]);
+
+  useEffect(() => {
+    if (isAuthenticated || isSubmitting || existingCustomerModalOpen) {
+      return;
+    }
+
+    const normalized = normalizeThaiPhoneNumber(guestForm.contactPhone);
+    if (!isValidThaiPhoneNumber(normalized)) {
+      return;
+    }
+
+    if (seenPhonesRef.current.has(normalized)) {
+      return;
+    }
+
+    void maybePromptExistingCustomer();
   }, [
-    checkCustomerExists,
     existingCustomerModalOpen,
     guestForm.contactPhone,
     isAuthenticated,
     isSubmitting,
+    maybePromptExistingCustomer,
   ]);
 
   const handleExistingCustomerClose = useCallback(() => {
     if (existingCustomerPhone) {
-      dismissedPhonesRef.current.add(existingCustomerPhone);
+      seenPhonesRef.current.add(existingCustomerPhone);
     }
     setExistingCustomerModalOpen(false);
   }, [existingCustomerPhone]);
@@ -275,6 +317,7 @@ export function CheckoutAddressSection({
               onCascadeReset={handleCascadeReset}
               errors={fieldErrors}
               showErrors={showFieldErrors}
+              autoComplete="off"
             />
             {displayMode === 'auth-inline' ? (
               <AuthSaveAddressCheckbox

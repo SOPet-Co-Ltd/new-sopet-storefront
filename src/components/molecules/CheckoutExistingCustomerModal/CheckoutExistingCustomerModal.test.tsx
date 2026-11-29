@@ -194,6 +194,51 @@ describe('CheckoutExistingCustomerModal', () => {
     expect(screen.getByTestId('checkout-existing-customer-otp')).toBeInTheDocument();
   });
 
+  it('AF-OTP-14: rate-limited verify shows wrong-OTP lockout copy with countdown', async () => {
+    vi.useFakeTimers();
+    sendOtp.mockResolvedValue({ message: 'ok', referenceCode: '526547' });
+    verifyOtp.mockRejectedValue({
+      code: 'RATE_LIMIT_EXCEEDED',
+      message: 'RATE_LIMIT_EXCEEDED',
+      extensions: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        details: { retryAfterSeconds: 30 },
+      },
+    });
+
+    render(
+      <CheckoutExistingCustomerModal
+        open
+        phone="0999999999"
+        onClose={onClose}
+        onLoginSuccess={onLoginSuccess}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('checkout-existing-customer-login-otp'));
+    });
+
+    await act(async () => {
+      const firstDigit = screen.getByTestId('checkout-existing-customer-otp-input-digit-1');
+      fireEvent.change(firstDigit, { target: { value: '000000' } });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'ใส่รหัส OTP ผิดหลายครั้งเกินไป กรุณารอ 30 วินาทีแล้วลองใหม่',
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'ใส่รหัส OTP ผิดหลายครั้งเกินไป กรุณารอ 29 วินาทีแล้วลองใหม่',
+    );
+    expect(screen.getByRole('alert')).not.toHaveTextContent('มีการร้องขอมากเกินไป');
+  });
+
   it('shows resend and sends new OTP after cooldown following wrong OTP', async () => {
     vi.useFakeTimers();
     sendOtp.mockResolvedValue({ message: 'ok', referenceCode: '526547' });

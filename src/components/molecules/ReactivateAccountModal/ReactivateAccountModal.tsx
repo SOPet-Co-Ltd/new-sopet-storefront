@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Modal } from '@/components/atoms/Modal';
+import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 
 type ReactivateAccountModalProps = {
@@ -39,9 +40,7 @@ export function ReactivateAccountModal({
       onSuccess();
     } catch (reactivateError) {
       setError(
-        reactivateError instanceof Error
-          ? reactivateError.message
-          : 'ไม่สามารถเปิดใช้งานบัญชีได้ กรุณาลองใหม่อีกครั้ง',
+        getErrorMessage(reactivateError, 'ไม่สามารถเปิดใช้งานบัญชีได้ กรุณาลองใหม่อีกครั้ง'),
       );
     } finally {
       setLoading(false);

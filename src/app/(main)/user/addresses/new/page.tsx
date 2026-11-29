@@ -9,6 +9,7 @@ import {
   formValuesToCreateInput,
   type AddressFormValues,
 } from '@/components/molecules/AddressForm/AddressForm';
+import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAddresses } from '@/lib/hooks/useAddresses';
 
 export default function NewAddressPage() {
@@ -30,7 +31,7 @@ export default function NewAddressPage() {
       await createAddress(formValuesToCreateInput(values));
       router.push('/user/addresses');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกที่อยู่ได้');
+      setError(getErrorMessage(err, 'ไม่สามารถบันทึกที่อยู่ได้'));
     } finally {
       setLoading(false);
     }

@@ -9,6 +9,7 @@ import {
 } from '@/components/molecules/account/ProfileContactEditLayout';
 import { Input } from '@/components/atoms/Input';
 import { FooterMailIcon } from '@/components/atoms/icons';
+import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { isValidEmail } from '@/lib/helpers/email';
 import { useProfile } from '@/lib/hooks/useProfile';
 
@@ -32,7 +33,7 @@ export default function AddEmailPage() {
       await updateProfile({ email: trimmed });
       router.push('/user/profile');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกอีเมลได้');
+      setError(getErrorMessage(err, 'ไม่สามารถบันทึกอีเมลได้'));
     }
   };
 

@@ -360,6 +360,138 @@ describe('CheckoutAddressSection integration', () => {
       expect(contactPhoneField).toHaveValue('081-234-5678');
     });
 
+    it('does not re-prompt after close button for the same phone', async () => {
+      const user = userEvent.setup();
+
+      server.use(
+        graphql.query('CustomerExistsByPhone', () =>
+          HttpResponse.json({
+            data: { customerExistsByPhone: { exists: true } },
+          }),
+        ),
+      );
+
+      renderStatefulCheckoutForExistingCustomer();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('checkout-address-mode-guest')).toBeInTheDocument();
+      });
+
+      const contactPhoneField = screen.getByTestId('contact-phone-field');
+      await user.type(contactPhoneField, '0812345678');
+      await user.tab();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('checkout-existing-customer-modal')).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole('button', { name: 'ปิด' }));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('checkout-existing-customer-modal')).not.toBeInTheDocument();
+      });
+
+      await user.click(contactPhoneField);
+      await user.tab();
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('checkout-existing-customer-modal')).not.toBeInTheDocument();
+      });
+    });
+
+    it('re-prompts when contact phone changes to a different account number', async () => {
+      const user = userEvent.setup();
+
+      server.use(
+        graphql.query('CustomerExistsByPhone', () =>
+          HttpResponse.json({
+            data: { customerExistsByPhone: { exists: true } },
+          }),
+        ),
+      );
+
+      renderStatefulCheckoutForExistingCustomer();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('checkout-address-mode-guest')).toBeInTheDocument();
+      });
+
+      const contactPhoneField = screen.getByTestId('contact-phone-field');
+      await user.type(contactPhoneField, '0812345678');
+      await user.tab();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('checkout-existing-customer-continue-guest')).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByTestId('checkout-existing-customer-continue-guest'));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('checkout-existing-customer-modal')).not.toBeInTheDocument();
+      });
+
+      await user.clear(contactPhoneField);
+      await user.type(contactPhoneField, '0898765432');
+      await user.tab();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('checkout-existing-customer-modal')).toBeInTheDocument();
+      });
+    });
+
+    it('opens modal for prefilled contact phone without blur and does not re-open after dismiss', async () => {
+      const user = userEvent.setup();
+
+      server.use(
+        graphql.query('CustomerExistsByPhone', () =>
+          HttpResponse.json({
+            data: { customerExistsByPhone: { exists: true } },
+          }),
+        ),
+      );
+
+      function PrefilledSection() {
+        const [guestForm, setGuestForm] = useState<GuestCheckoutFormState>({
+          ...EMPTY_GUEST_FORM,
+          contactPhone: '0812345678',
+        });
+        return (
+          <CheckoutAddressSection
+            guestForm={guestForm}
+            onGuestFormChange={(field, value) => {
+              setGuestForm((prev) => ({ ...prev, [field]: value }));
+            }}
+          />
+        );
+      }
+
+      render(
+        <ApolloTestWrapper>
+          <CheckoutProvider>
+            <PrefilledSection />
+          </CheckoutProvider>
+        </ApolloTestWrapper>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('checkout-existing-customer-modal')).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByTestId('checkout-existing-customer-continue-guest'));
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('checkout-existing-customer-modal')).not.toBeInTheDocument();
+      });
+
+      const contactPhoneField = screen.getByTestId('contact-phone-field');
+      await user.click(contactPhoneField);
+      await user.tab();
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('checkout-existing-customer-modal')).not.toBeInTheDocument();
+      });
+    });
+
     it('does not re-prompt after continue as guest for the same phone', async () => {
       const user = userEvent.setup();
 

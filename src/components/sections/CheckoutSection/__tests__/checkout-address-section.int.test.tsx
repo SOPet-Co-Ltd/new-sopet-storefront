@@ -107,7 +107,11 @@ describe('CheckoutAddressSection integration', () => {
 
       expect(screen.getByTestId('checkout-contact-section')).toBeInTheDocument();
       expect(screen.getByTestId('checkout-shipping-section')).toBeInTheDocument();
-      expect(screen.getByTestId('contact-phone-field')).toBeInTheDocument();
+      expect(screen.getByTestId('contact-phone-field')).toHaveAttribute('autocomplete', 'off');
+      expect(screen.getByTestId('recipient-phone-field')).toHaveAttribute('autocomplete', 'off');
+      expect(screen.getByTestId('guest-email-field')).toHaveAttribute('autocomplete', 'off');
+      expect(screen.getByTestId('shipping-address-line1')).toHaveAttribute('autocomplete', 'off');
+      expect(screen.getByTestId('shipping-recipient-name')).toHaveAttribute('autocomplete', 'off');
       expect(screen.queryByTestId('address-summary')).not.toBeInTheDocument();
     });
 

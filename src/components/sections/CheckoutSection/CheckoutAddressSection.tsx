@@ -50,6 +50,14 @@ export function CheckoutAddressSection({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
   const [isRecipientPhoneDirty, setIsRecipientPhoneDirty] = useState(false);
+  // Same-page logout should sync the two phone fields again, like a fresh guest visit.
+  const [trackedAuthenticated, setTrackedAuthenticated] = useState(isAuthenticated);
+  if (trackedAuthenticated !== isAuthenticated) {
+    setTrackedAuthenticated(isAuthenticated);
+    if (!isAuthenticated) {
+      setIsRecipientPhoneDirty(false);
+    }
+  }
   const [existingCustomerModalOpen, setExistingCustomerModalOpen] = useState(false);
   const [existingCustomerPhone, setExistingCustomerPhone] = useState('');
   const [contactHydrateNonce, setContactHydrateNonce] = useState(0);
@@ -275,6 +283,7 @@ export function CheckoutAddressSection({
               onCascadeReset={handleCascadeReset}
               errors={fieldErrors}
               showErrors={showFieldErrors}
+              autoComplete="off"
             />
             {displayMode === 'auth-inline' ? (
               <AuthSaveAddressCheckbox

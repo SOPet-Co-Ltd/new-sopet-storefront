@@ -1,9 +1,13 @@
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { MeDocument, VerifyCustomerOtpDocument } from '@/lib/graphql/generated/graphql';
 import { AUTH_COMPANION_COOKIE } from '@/lib/config';
+import {
+  GUEST_CHECKOUT_REMEMBER_KEY,
+  saveGuestCheckoutRemember,
+} from '@/lib/checkout/guestCheckoutRemember';
 import { resetSessionIdForTests, seedSessionIdForTests } from '@/lib/session';
 import { AuthProvider, type AuthContextValue } from './AuthProvider';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -215,10 +219,34 @@ describe('AuthProvider', () => {
       await waitFor(() => context!.isAuthenticated);
     });
 
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    });
+    saveGuestCheckoutRemember({
+      contactPhone: '0974151331',
+      recipientFullName: 'asd',
+      recipientPhone: '0974151331',
+      address: 'asd',
+      district: '',
+      province: '',
+      postalCode: '',
+      email: 'xxx@gmail.com',
+    });
+    expect(store.get(GUEST_CHECKOUT_REMEMBER_KEY)).toBeTruthy();
+
     await act(async () => {
       await context!.logout();
     });
 
+    expect(store.has(GUEST_CHECKOUT_REMEMBER_KEY)).toBe(false);
+    vi.unstubAllGlobals();
     expect(document.cookie.includes(`${AUTH_COMPANION_COOKIE}=1`)).toBe(false);
     expect(context!.isAuthenticated).toBe(false);
     expect(context!.customer).toBeNull();

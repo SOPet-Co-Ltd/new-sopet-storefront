@@ -24,6 +24,8 @@ export type ShippingAddressFieldsProps = {
   errors?: Partial<Record<GuestCheckoutField, string>>;
   showErrors?: boolean;
   showHeading?: boolean;
+  /** Checkout passes "off" so a shared browser cannot refill the previous shopper. */
+  autoComplete?: string;
 };
 
 export function ShippingAddressFields({
@@ -33,6 +35,7 @@ export function ShippingAddressFields({
   errors,
   showErrors = false,
   showHeading = true,
+  autoComplete,
 }: ShippingAddressFieldsProps) {
   const recipientNameError = showErrors ? errors?.recipientName : undefined;
   const recipientPhoneError = showErrors ? errors?.recipientPhone : undefined;
@@ -60,6 +63,7 @@ export function ShippingAddressFields({
           isRequired
           placeholder="บ้านเลขที่/ซอย/หมู่/ถนน"
           value={values.address}
+          autoComplete={autoComplete}
           onChange={(event) => onChange('address', event.target.value)}
           state={addressError ? 'error' : 'default'}
           description={addressError}
@@ -85,6 +89,7 @@ export function ShippingAddressFields({
           isRequired
           placeholder="ชื่อ / นามสกุล (ผู้รับสินค้า)"
           value={values.recipientFullName}
+          autoComplete={autoComplete}
           onChange={(event) => onChange('recipientFullName', event.target.value)}
           state={recipientNameError ? 'error' : 'default'}
           description={recipientNameError}
@@ -96,6 +101,7 @@ export function ShippingAddressFields({
           hasTitle
           isRequired
           value={values.recipientPhone}
+          autoComplete={autoComplete}
           onValueChange={(value) => onChange('recipientPhone', value)}
           state={recipientPhoneError ? 'error' : 'default'}
           description={recipientPhoneError}

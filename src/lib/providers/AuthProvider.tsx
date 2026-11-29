@@ -23,6 +23,7 @@ import {
 } from '@/lib/graphql/generated/graphql';
 import { clearTokens, hasClientSession, setOnAuthFailure } from '@/lib/graphql/authLink';
 import { clearAutoApplyAttempted } from '@/lib/checkout/autoApplyOnceGate';
+import { clearGuestCheckoutRemember } from '@/lib/checkout/guestCheckoutRemember';
 import { getSessionId } from '@/lib/session';
 
 export type AuthContextValue = {
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isLoading = !isAuthReady || (hasToken && loading);
 
   const logout = useCallback(async () => {
+    clearGuestCheckoutRemember();
     await clearTokens();
     setHasToken(false);
     setPendingDeletion(false);
@@ -73,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [apolloClient]);
 
   const handleAuthFailure = useCallback(() => {
+    clearGuestCheckoutRemember();
     void clearTokens();
     setHasToken(false);
     setPendingDeletion(false);

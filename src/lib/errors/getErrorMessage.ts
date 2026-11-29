@@ -119,14 +119,6 @@ export function getErrorMessageByCode(
   return formatFallbackErrorMessage(fallback, code);
 }
 
-/**
- * Map any thrown / returned error to shopper-facing Thai copy.
- * Catalog hits return Thai only; fallbacks append `(CODE)` for support lookup.
- */
-export function getErrorMessage(error: unknown, fallback: string = DEFAULT_ERROR_MESSAGE): string {
-  return getErrorMessageByCode(extractErrorCode(error), fallback);
-}
-
 const CONNECTION_ERROR_MESSAGE_PATTERNS = [
   'failed to fetch',
   'networkerror when attempting to fetch',
@@ -161,4 +153,36 @@ export function isConnectionError(error: unknown): boolean {
 
   const message = errorMessageText(error).toLowerCase();
   return CONNECTION_ERROR_MESSAGE_PATTERNS.some((pattern) => message.includes(pattern));
+}
+
+/**
+ * Map any thrown / returned error to shopper-facing Thai copy.
+ * Connection failures use catalog network copy; uncoded errors use the fallback only.
+ * Unknown coded errors append `(CODE)` for support lookup via `getErrorMessageByCode`.
+ */
+export function getErrorMessage(error: unknown, fallback: string = DEFAULT_ERROR_MESSAGE): string {
+  if (isConnectionError(error)) {
+    return ERROR_MESSAGES[ERROR_CODES.NETWORK_ERROR];
+  }
+
+  const code = extractErrorCode(error);
+  if (!code) {
+    const trimmed = fallback.trim();
+    return trimmed || ERROR_MESSAGES[ERROR_CODES.UNKNOWN_ERROR];
+  }
+
+  return getErrorMessageByCode(code, fallback);
+}
+
+const OTP_SEND_FALLBACK = 'ส่งรหัส OTP ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+const OTP_VERIFY_FALLBACK = 'รหัส OTP ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง';
+
+/** Shopper-readable copy for login / checkout OTP send failures. */
+export function getOtpSendErrorMessage(error: unknown): string {
+  return getErrorMessage(error, OTP_SEND_FALLBACK);
+}
+
+/** Shopper-readable copy for OTP verify failures. */
+export function getOtpVerifyErrorMessage(error: unknown): string {
+  return getErrorMessage(error, OTP_VERIFY_FALLBACK);
 }

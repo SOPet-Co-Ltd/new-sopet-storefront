@@ -18,6 +18,7 @@ import {
   isPendingPaymentStatus,
 } from '@/lib/constants/orderStatus';
 import { STORE_SUSPENSION_HOLD_COPY } from '@/lib/constants/storeSuspensionHoldCopy';
+import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useOrderDetail } from '@/lib/hooks/useOrders';
 import { useOrderPendingReviews } from '@/lib/hooks/useOrderPendingReviews';
 import {
@@ -49,7 +50,7 @@ export default function OrderDetailPage() {
     try {
       await confirmOrderDelivered(order.id);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'ยืนยันการรับสินค้าไม่สำเร็จ');
+      setActionError(getErrorMessage(err, 'ยืนยันการรับสินค้าไม่สำเร็จ'));
     }
   };
 

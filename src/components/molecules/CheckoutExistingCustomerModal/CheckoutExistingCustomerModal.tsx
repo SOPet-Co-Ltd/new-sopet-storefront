@@ -9,7 +9,11 @@ import { OtpCodeInput } from '@/components/atoms/OtpCodeInput/OtpCodeInput';
 import { ReactivateAccountModal } from '@/components/molecules/ReactivateAccountModal/ReactivateAccountModal';
 import { ERROR_CODES } from '@/lib/errors/errorCodes';
 import { ERROR_MESSAGES } from '@/lib/errors/errorMessages';
-import { extractErrorCode, getErrorMessage, isConnectionError } from '@/lib/errors/getErrorMessage';
+import {
+  extractErrorCode,
+  getOtpSendErrorMessage,
+  getOtpVerifyErrorMessage,
+} from '@/lib/errors/getErrorMessage';
 import { formatThaiPhoneNumber } from '@/lib/helpers/phone';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { cn } from '@/lib/utils';
@@ -93,7 +97,7 @@ function CheckoutExistingCustomerModalContent({
       setOtpTtlRemaining(OTP_TTL_SECONDS);
       setStep('otp');
     } catch (sendError) {
-      setError(getErrorMessage(sendError, 'ส่งรหัส OTP ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'));
+      setError(getOtpSendErrorMessage(sendError));
     } finally {
       setSendingOtp(false);
     }
@@ -125,10 +129,8 @@ function CheckoutExistingCustomerModalContent({
         const errorCode = extractErrorCode(verifyError);
         if (errorCode === ERROR_CODES.OTP_EXPIRED) {
           setError(OTP_EXPIRED_MESSAGE);
-        } else if (isConnectionError(verifyError)) {
-          setError(ERROR_MESSAGES[ERROR_CODES.NETWORK_ERROR]);
         } else {
-          setError(getErrorMessage(verifyError, 'รหัส OTP ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง'));
+          setError(getOtpVerifyErrorMessage(verifyError));
         }
       } finally {
         setVerifying(false);
@@ -166,7 +168,7 @@ function CheckoutExistingCustomerModalContent({
       if (isOtpExpired) {
         setError(OTP_EXPIRED_MESSAGE);
       } else {
-        setError(getErrorMessage(resendError, 'ส่งรหัส OTP ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'));
+        setError(getOtpSendErrorMessage(resendError));
       }
     } finally {
       setResending(false);

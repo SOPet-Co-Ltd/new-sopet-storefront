@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { SOPetLogo } from '@/components/atoms/icons';
-import { getErrorMessage } from '@/lib/errors/getErrorMessage';
+import { getOtpSendErrorMessage } from '@/lib/errors/getErrorMessage';
 import { isValidThaiPhoneNumber, normalizeThaiPhoneNumber } from '@/lib/helpers/phone';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { storeOtpPhone } from '@/lib/auth/otpPhone';
@@ -45,7 +45,7 @@ export function LoginForm({ notice = null }: LoginFormProps) {
       storeOtpPhone(normalizedPhone, otpResult.referenceCode);
       router.push('/login/otp');
     } catch (submitError) {
-      setError(getErrorMessage(submitError, 'ส่งรหัส OTP ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'));
+      setError(getOtpSendErrorMessage(submitError));
     } finally {
       setLoading(false);
     }

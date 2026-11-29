@@ -14,7 +14,13 @@ import {
   readOtpReferenceCode,
   storeOtpPhone,
 } from '@/lib/auth/otpPhone';
-import { getErrorMessage } from '@/lib/errors/getErrorMessage';
+import { ERROR_CODES } from '@/lib/errors/errorCodes';
+import { ERROR_MESSAGES } from '@/lib/errors/errorMessages';
+import {
+  getOtpSendErrorMessage,
+  getOtpVerifyErrorMessage,
+  isConnectionError,
+} from '@/lib/errors/getErrorMessage';
 import { formatThaiPhoneNumber } from '@/lib/helpers/phone';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useLoginModal } from '@/lib/providers/LoginModalProvider';
@@ -87,8 +93,10 @@ export function OtpVerifyForm() {
       clearOtpPhone();
       router.replace('/');
     } catch (verifyError) {
-      setError(getErrorMessage(verifyError, 'รหัส OTP ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง'));
-      setCode('');
+      setError(getOtpVerifyErrorMessage(verifyError));
+      if (!isConnectionError(verifyError)) {
+        setCode('');
+      }
     } finally {
       setLoading(false);
       verifyingRef.current = false;
@@ -118,13 +126,14 @@ export function OtpVerifyForm() {
         description: `ส่งไปที่ ${formatThaiPhoneNumber(phone)}`,
       });
     } catch (resendError) {
-      setError(getErrorMessage(resendError, 'ส่งรหัส OTP ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'));
+      setError(getOtpSendErrorMessage(resendError));
     } finally {
       setResending(false);
     }
   };
 
   const resendDisabled = cooldown > 0 || resending || !phone;
+  const isWrongOtpError = Boolean(error && error !== ERROR_MESSAGES[ERROR_CODES.NETWORK_ERROR]);
 
   return (
     <>
@@ -145,7 +154,7 @@ export function OtpVerifyForm() {
           <OtpCodeInput
             value={code}
             onChange={handleCodeChange}
-            error={Boolean(error)}
+            error={isWrongOtpError}
             ariaDescribedBy={error ? 'otp-code-error' : undefined}
             disabled={loading}
             data-testid="otp-code-input"
@@ -155,7 +164,7 @@ export function OtpVerifyForm() {
             <p
               id="otp-code-error"
               role="alert"
-              className="-mt-4 sop-body-xs-regular text-sop-system-error-400"
+              className="-mt-4 text-center sop-body-sm-regular text-sop-system-error-400"
             >
               {error}
             </p>

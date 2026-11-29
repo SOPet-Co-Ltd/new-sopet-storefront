@@ -11,6 +11,7 @@ import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { ThaiPhoneInput } from '@/components/molecules/ThaiPhoneInput';
 import { FooterPhoneIcon } from '@/components/atoms/icons';
+import { getOtpSendErrorMessage, getOtpVerifyErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 import {
   formatThaiPhoneNumber,
@@ -49,7 +50,7 @@ export default function AddPhonePage() {
       setOtp('');
       setStep('otp');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ส่งรหัส OTP ไม่สำเร็จ');
+      setError(getOtpSendErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -68,7 +69,7 @@ export default function AddPhonePage() {
       await verifyOtp(phone, otp.trim());
       router.push('/user/profile');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'รหัส OTP ไม่ถูกต้อง');
+      setError(getOtpVerifyErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -80,7 +81,7 @@ export default function AddPhonePage() {
       setError(null);
       await sendOtp(phone);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ส่งรหัส OTP ไม่สำเร็จ');
+      setError(getOtpSendErrorMessage(err));
     } finally {
       setLoading(false);
     }

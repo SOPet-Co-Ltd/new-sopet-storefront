@@ -7,6 +7,7 @@ import { AccountLayout } from '@/components/templates/AccountLayout/AccountLayou
 import { AccountCard } from '@/components/molecules/account/AccountCard';
 import { Button } from '@/components/atoms/Button';
 import { RequestAccountDeletionDocument } from '@/lib/graphql/generated/graphql';
+import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 
 export default function DeleteAccountPage() {
@@ -28,7 +29,7 @@ export default function DeleteAccountPage() {
       await logout();
       router.replace('/');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถส่งคำขอลบบัญชีได้');
+      setError(getErrorMessage(err, 'ไม่สามารถส่งคำขอลบบัญชีได้'));
     }
   };
 

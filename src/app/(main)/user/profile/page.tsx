@@ -11,6 +11,7 @@ import {
   FooterMailIcon,
   FooterPhoneIcon,
 } from '@/components/atoms/icons';
+import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useProfile } from '@/lib/hooks/useProfile';
 import { ProfileSummarySection } from '@/components/molecules/account/ProfileSummarySection';
@@ -108,9 +109,7 @@ function ProfileDetailsForm({ customerId, initialFullName }: ProfileDetailsFormP
       });
       setSuccess(true);
     } catch (err) {
-      setSubmitError(
-        err instanceof Error ? err.message : 'ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง',
-      );
+      setSubmitError(getErrorMessage(err, 'ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง'));
     }
   };
 

@@ -4,7 +4,9 @@ import { GraphQLError } from 'graphql';
 import { DEFAULT_ERROR_MESSAGE, ERROR_MESSAGES } from './errorMessages';
 import {
   extractErrorCode,
+  extractRetryAfterSeconds,
   formatFallbackErrorMessage,
+  formatOtpVerifyRateLimitMessage,
   getErrorMessage,
   getErrorMessageByCode,
   getOtpSendErrorMessage,
@@ -14,6 +16,12 @@ import {
 function gqlError(code: string, message = code) {
   return new CombinedGraphQLErrors({
     errors: [new GraphQLError(message, { extensions: { code } })],
+  });
+}
+
+function gqlErrorWithDetails(code: string, details: Record<string, unknown>, message = code) {
+  return new CombinedGraphQLErrors({
+    errors: [new GraphQLError(message, { extensions: { code, details } })],
   });
 }
 
@@ -112,6 +120,30 @@ describe('OTP flow error messages', () => {
     expect(getOtpVerifyErrorMessage(new Error('oops'))).toBe(
       'รหัส OTP ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง',
     );
+  });
+
+  // AF-OTP-14: verify lockout copy is OTP-specific and includes wait time; send stays generic.
+  it('getOtpVerifyErrorMessage maps rate limit to wrong-OTP lockout copy with seconds', () => {
+    const err = gqlErrorWithDetails('RATE_LIMIT_EXCEEDED', { retryAfterSeconds: 30 });
+    expect(getOtpVerifyErrorMessage(err)).toBe(formatOtpVerifyRateLimitMessage(30));
+    expect(extractRetryAfterSeconds(err)).toBe(30);
+  });
+
+  it('getOtpVerifyErrorMessage falls back to 60s when rate limit omits retryAfterSeconds', () => {
+    expect(getOtpVerifyErrorMessage(gqlError('RATE_LIMIT_EXCEEDED'))).toBe(
+      formatOtpVerifyRateLimitMessage(60),
+    );
+  });
+
+  it('getOtpSendErrorMessage keeps generic rate-limit copy for resend', () => {
+    expect(getOtpSendErrorMessage(gqlError('RATE_LIMIT_EXCEEDED'))).toBe(
+      ERROR_MESSAGES.RATE_LIMIT_EXCEEDED,
+    );
+  });
+
+  it('getOtpSendErrorMessage maps TOO_MANY_ATTEMPTS to send limit copy with seconds', () => {
+    const err = gqlErrorWithDetails('TOO_MANY_ATTEMPTS', { retryAfterSeconds: 180 });
+    expect(getOtpSendErrorMessage(err)).toBe('ขอรหัส OTP บ่อยเกินไป กรุณารอ 180 วินาทีแล้วลองใหม่');
   });
 });
 

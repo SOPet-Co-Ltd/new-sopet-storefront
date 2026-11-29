@@ -14,8 +14,11 @@ export function formatFallbackErrorMessage(message: string, code: string): strin
 
 type GraphQLErrorLike = {
   message?: string;
-  extensions?: { code?: unknown };
+  extensions?: { code?: unknown; details?: unknown };
 };
+
+const OTP_VERIFY_RATE_LIMIT_DEFAULT_SECONDS = 60;
+const OTP_SEND_TOO_MANY_DEFAULT_SECONDS = 5 * 60;
 
 function codeFromGraphQLError(graphError: GraphQLErrorLike | undefined): string | null {
   const extensionCode = graphError?.extensions?.code;
@@ -105,6 +108,77 @@ export function extractErrorCode(error: unknown): string | null {
   return null;
 }
 
+function retryAfterSecondsFromDetails(details: unknown): number | null {
+  if (!details || typeof details !== 'object') {
+    return null;
+  }
+  const value = (details as { retryAfterSeconds?: unknown }).retryAfterSeconds;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return null;
+  }
+  return Math.floor(value);
+}
+
+/** Remaining wait from GraphQL `extensions.details.retryAfterSeconds` when present. */
+export function extractRetryAfterSeconds(error: unknown): number | null {
+  if (CombinedGraphQLErrors.is(error)) {
+    for (const graphError of error.errors) {
+      const seconds = retryAfterSecondsFromDetails(graphError.extensions?.details);
+      if (seconds != null) {
+        return seconds;
+      }
+    }
+  }
+
+  if (error && typeof error === 'object') {
+    const record = error as {
+      extensions?: { details?: unknown };
+      details?: unknown;
+      graphQLErrors?: GraphQLErrorLike[];
+      errors?: GraphQLErrorLike[];
+    };
+
+    const fromRoot =
+      retryAfterSecondsFromDetails(record.extensions?.details) ??
+      retryAfterSecondsFromDetails(record.details);
+    if (fromRoot != null) {
+      return fromRoot;
+    }
+
+    for (const graphError of record.graphQLErrors ?? []) {
+      const seconds = retryAfterSecondsFromDetails(graphError.extensions?.details);
+      if (seconds != null) {
+        return seconds;
+      }
+    }
+
+    for (const graphError of record.errors ?? []) {
+      const seconds = retryAfterSecondsFromDetails(graphError.extensions?.details);
+      if (seconds != null) {
+        return seconds;
+      }
+    }
+  }
+
+  return null;
+}
+
+export function isOtpVerifyRateLimitError(error: unknown): boolean {
+  const code = extractErrorCode(error);
+  return code === ERROR_CODES.RATE_LIMIT_EXCEEDED || code === ERROR_CODES.TOO_MANY_REQUESTS;
+}
+
+/** AF-OTP-14: wrong-OTP verify lockout copy with explicit wait time. */
+export function formatOtpVerifyRateLimitMessage(retryAfterSeconds: number): string {
+  const seconds = Math.max(1, Math.floor(retryAfterSeconds));
+  return `ใส่รหัส OTP ผิดหลายครั้งเกินไป กรุณารอ ${seconds} วินาทีแล้วลองใหม่`;
+}
+
+export function formatOtpSendTooManyAttemptsMessage(retryAfterSeconds: number): string {
+  const seconds = Math.max(1, Math.floor(retryAfterSeconds));
+  return `ขอรหัส OTP บ่อยเกินไป กรุณารอ ${seconds} วินาทีแล้วลองใหม่`;
+}
+
 export function getErrorMessageByCode(
   code: string | null | undefined,
   fallback: string = DEFAULT_ERROR_MESSAGE,
@@ -179,10 +253,29 @@ const OTP_VERIFY_FALLBACK = 'รหัส OTP ไม่ถูกต้อง ก
 
 /** Shopper-readable copy for login / checkout OTP send failures. */
 export function getOtpSendErrorMessage(error: unknown): string {
+  if (isConnectionError(error)) {
+    return ERROR_MESSAGES[ERROR_CODES.NETWORK_ERROR];
+  }
+
+  const code = extractErrorCode(error);
+  if (code === ERROR_CODES.TOO_MANY_ATTEMPTS) {
+    const seconds = extractRetryAfterSeconds(error) ?? OTP_SEND_TOO_MANY_DEFAULT_SECONDS;
+    return formatOtpSendTooManyAttemptsMessage(seconds);
+  }
+
   return getErrorMessage(error, OTP_SEND_FALLBACK);
 }
 
 /** Shopper-readable copy for OTP verify failures. */
 export function getOtpVerifyErrorMessage(error: unknown): string {
+  if (isConnectionError(error)) {
+    return ERROR_MESSAGES[ERROR_CODES.NETWORK_ERROR];
+  }
+
+  if (isOtpVerifyRateLimitError(error)) {
+    const seconds = extractRetryAfterSeconds(error) ?? OTP_VERIFY_RATE_LIMIT_DEFAULT_SECONDS;
+    return formatOtpVerifyRateLimitMessage(seconds);
+  }
+
   return getErrorMessage(error, OTP_VERIFY_FALLBACK);
 }

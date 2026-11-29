@@ -11,8 +11,11 @@ import { ERROR_CODES } from '@/lib/errors/errorCodes';
 import { ERROR_MESSAGES } from '@/lib/errors/errorMessages';
 import {
   extractErrorCode,
+  extractRetryAfterSeconds,
+  formatOtpVerifyRateLimitMessage,
   getOtpSendErrorMessage,
   getOtpVerifyErrorMessage,
+  isOtpVerifyRateLimitError,
 } from '@/lib/errors/getErrorMessage';
 import { formatThaiPhoneNumber } from '@/lib/helpers/phone';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -21,6 +24,7 @@ import { cn } from '@/lib/utils';
 const RESEND_COOLDOWN_SECONDS = 120;
 const OTP_TTL_SECONDS = 5 * 60;
 const OTP_EXPIRED_MESSAGE = 'รหัส OTP หมดอายุแล้ว';
+const OTP_VERIFY_RATE_LIMIT_DEFAULT_SECONDS = 60;
 
 export type CheckoutExistingCustomerModalStep = 'prompt' | 'otp';
 
@@ -52,6 +56,7 @@ function CheckoutExistingCustomerModalContent({
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [otpTtlRemaining, setOtpTtlRemaining] = useState(0);
+  const [otpLockoutSeconds, setOtpLockoutSeconds] = useState(0);
   const [showReactivateModal, setShowReactivateModal] = useState(false);
   const [reactivationToken, setReactivationToken] = useState<string | null>(null);
   const verifyingRef = useRef(false);
@@ -82,6 +87,24 @@ function CheckoutExistingCustomerModalContent({
     return () => window.clearInterval(timer);
   }, [otpTtlRemaining]);
 
+  useEffect(() => {
+    if (otpLockoutSeconds <= 0) return;
+
+    const timer = window.setInterval(() => {
+      setOtpLockoutSeconds((prev) => {
+        if (prev <= 1) {
+          setError(null);
+          return 0;
+        }
+        const next = prev - 1;
+        setError(formatOtpVerifyRateLimitMessage(next));
+        return next;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [otpLockoutSeconds]);
+
   const isOtpExpired = step === 'otp' && otpTtlRemaining <= 0 && referenceCode !== null;
 
   const handleRequestOtp = useCallback(async () => {
@@ -95,6 +118,7 @@ function CheckoutExistingCustomerModalContent({
       setCode('');
       setCooldown(RESEND_COOLDOWN_SECONDS);
       setOtpTtlRemaining(OTP_TTL_SECONDS);
+      setOtpLockoutSeconds(0);
       setStep('otp');
     } catch (sendError) {
       setError(getOtpSendErrorMessage(sendError));
@@ -128,8 +152,15 @@ function CheckoutExistingCustomerModalContent({
       } catch (verifyError) {
         const errorCode = extractErrorCode(verifyError);
         if (errorCode === ERROR_CODES.OTP_EXPIRED) {
+          setOtpLockoutSeconds(0);
           setError(OTP_EXPIRED_MESSAGE);
+        } else if (isOtpVerifyRateLimitError(verifyError)) {
+          const seconds =
+            extractRetryAfterSeconds(verifyError) ?? OTP_VERIFY_RATE_LIMIT_DEFAULT_SECONDS;
+          setOtpLockoutSeconds(seconds);
+          setError(formatOtpVerifyRateLimitMessage(seconds));
         } else {
+          setOtpLockoutSeconds(0);
           setError(getOtpVerifyErrorMessage(verifyError));
         }
       } finally {
@@ -141,7 +172,7 @@ function CheckoutExistingCustomerModalContent({
   );
 
   const handleCodeChange = (next: string) => {
-    if (!isOtpExpired) {
+    if (!isOtpExpired && otpLockoutSeconds <= 0) {
       setError(null);
     }
     setCode(next);
@@ -163,6 +194,7 @@ function CheckoutExistingCustomerModalContent({
       setCode('');
       setCooldown(RESEND_COOLDOWN_SECONDS);
       setOtpTtlRemaining(OTP_TTL_SECONDS);
+      setOtpLockoutSeconds(0);
       setError(null);
     } catch (resendError) {
       if (isOtpExpired) {

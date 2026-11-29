@@ -9,7 +9,7 @@ import { XIcon } from '@/components/atoms/icons/inline/XIcon';
 import { NOTICE_MESSAGES, type LoginNotice } from '@/components/molecules/LoginForm/LoginForm';
 import { ThaiPhoneInput } from '@/components/molecules/ThaiPhoneInput/ThaiPhoneInput';
 import { storeOtpPhone } from '@/lib/auth/otpPhone';
-import { getErrorMessage } from '@/lib/errors/getErrorMessage';
+import { getOtpSendErrorMessage } from '@/lib/errors/getErrorMessage';
 import { LoginPageImagesDocument } from '@/lib/graphql/generated/graphql';
 import { isValidThaiPhoneNumber, normalizeThaiPhoneNumber } from '@/lib/helpers/phone';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -79,7 +79,7 @@ function LoginPhoneForm({ notice, onSuccess }: { notice: LoginNotice; onSuccess:
       onSuccess();
       router.push('/login/otp');
     } catch (submitError) {
-      setError(getErrorMessage(submitError, 'ส่งรหัส OTP ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'));
+      setError(getOtpSendErrorMessage(submitError));
     } finally {
       setLoading(false);
     }

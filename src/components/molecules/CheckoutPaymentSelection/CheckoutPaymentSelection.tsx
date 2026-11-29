@@ -11,6 +11,7 @@ import {
   WalletIcon,
   LeftArrowIcon,
 } from '@/components/atoms/icons';
+import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { usePaymentMethods } from '@/lib/hooks/usePaymentMethods';
 import { useCheckout, type PaymentMethod } from '@/lib/providers/CheckoutProvider';
@@ -355,9 +356,7 @@ export function CheckoutPaymentSelection() {
         setSelectedSavedCardId(saved.id);
       }
     } catch (error) {
-      setCardFormError(
-        error instanceof Error ? error.message : 'ไม่สามารถบันทึกบัตรได้ กรุณาลองใหม่อีกครั้ง',
-      );
+      setCardFormError(getErrorMessage(error, 'ไม่สามารถบันทึกบัตรได้ กรุณาลองใหม่อีกครั้ง'));
     } finally {
       setIsSavingCard(false);
     }

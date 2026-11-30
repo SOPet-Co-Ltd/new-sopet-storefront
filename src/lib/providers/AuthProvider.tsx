@@ -8,6 +8,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -43,7 +44,12 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const apolloClient = useApolloClient();
   const [hasToken, setHasToken] = useState(false);
+  const hadSessionRef = useRef(false);
   const [isAuthReady, setIsAuthReady] = useState(false);
+
+  useEffect(() => {
+    hadSessionRef.current = hasToken;
+  }, [hasToken]);
   const [pendingDeletion, setPendingDeletion] = useState(false);
 
   useLayoutEffect(() => {
@@ -75,7 +81,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [apolloClient]);
 
   const handleAuthFailure = useCallback(() => {
-    clearGuestCheckoutRemember();
+    // Guest 401s (e.g. navbar UnreadCount) must not wipe local guest checkout prefill.
+    if (hadSessionRef.current) {
+      clearGuestCheckoutRemember();
+    }
     void clearTokens();
     setHasToken(false);
     setPendingDeletion(false);

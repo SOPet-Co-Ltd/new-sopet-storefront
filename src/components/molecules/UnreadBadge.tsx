@@ -2,9 +2,13 @@
 
 import { useQuery } from '@apollo/client/react';
 import { UnreadCountDocument } from '@/lib/graphql/generated/graphql';
+import { useAuth } from '@/lib/hooks/useAuth';
 
 export function UnreadBadge() {
-  const { data } = useQuery(UnreadCountDocument);
+  const { isAuthenticated } = useAuth();
+  const { data } = useQuery(UnreadCountDocument, {
+    skip: !isAuthenticated,
+  });
   const count = data?.unreadNotificationsCount ?? 0;
 
   if (count === 0) return null;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { type RefObject, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { showSavedProductToast } from '@/components/atoms/SavedProductToast/SavedProductToast';
@@ -37,6 +37,7 @@ type ProductDetailsProps = {
   ) => void;
   shareModalOpen?: boolean;
   onShareModalOpenChange?: (open: boolean) => void;
+  purchaseSectionRef?: RefObject<HTMLElement | null>;
 };
 
 export function ProductDetails({
@@ -47,6 +48,7 @@ export function ProductDetails({
   onVariantChange,
   shareModalOpen,
   onShareModalOpenChange,
+  purchaseSectionRef,
 }: ProductDetailsProps) {
   const router = useRouter();
 
@@ -118,7 +120,10 @@ export function ProductDetails({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 max-md:px-sop-16px lg:gap-6">
+    <div
+      className="flex min-w-0 flex-col gap-4 max-md:px-sop-16px lg:gap-6"
+      data-testid="product-details-scroll-target"
+    >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-start justify-between gap-4">
@@ -157,6 +162,7 @@ export function ProductDetails({
         onSelectedOptionsChange={setSelectedOptions}
         onVariantChange={onVariantChange}
         expiryDate={product.expiryDate}
+        purchaseSectionRef={purchaseSectionRef}
       />
 
       <ProductShareModal

@@ -238,6 +238,7 @@ export default function ProductDetailsPage({
             onVariantChange={handleVariantChange}
             shareModalOpen={shareModalOpen}
             onShareModalOpenChange={setShareModalOpen}
+            purchaseSectionRef={mainArticleRef}
           />
         </div>
       </article>

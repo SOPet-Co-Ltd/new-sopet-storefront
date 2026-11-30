@@ -8,6 +8,10 @@ type ProductDetailQuantitySelectionProps = {
   productQuantity: number;
   setProductQuantity: (value: SetStateAction<number>) => void;
   expiryDate?: string | null;
+  /** When false, hide stock badge (e.g. no variant chosen yet). */
+  showStock?: boolean;
+  /** When false, keep quantity at 1 until a variant is chosen. */
+  allowQuantityChange?: boolean;
 };
 
 export function ProductDetailQuantitySelection({
@@ -15,6 +19,8 @@ export function ProductDetailQuantitySelection({
   productQuantity,
   setProductQuantity,
   expiryDate,
+  showStock = true,
+  allowQuantityChange = true,
 }: ProductDetailQuantitySelectionProps) {
   return (
     <div className="flex flex-col gap-3">
@@ -41,7 +47,7 @@ export function ProductDetailQuantitySelection({
               <button
                 type="button"
                 className="flex cursor-pointer items-center bg-[rgba(34,34,41,0.04)] p-2 text-sop-neutral-gray-400 transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-30"
-                disabled={productQuantity >= variantStock}
+                disabled={!allowQuantityChange || productQuantity >= variantStock}
                 onClick={() =>
                   setProductQuantity((quantity) =>
                     quantity < variantStock ? quantity + 1 : quantity,
@@ -53,12 +59,14 @@ export function ProductDetailQuantitySelection({
               </button>
             </div>
 
-            <span
-              className="inline-flex items-center rounded-full bg-sop-secondary-100 px-sop-12px py-sop-4px sop-body-sm-regular font-medium text-sop-secondary-500"
-              data-testid="variant-stock"
-            >
-              เหลือสินค้า {variantStock} ชิ้น
-            </span>
+            {showStock ? (
+              <span
+                className="inline-flex items-center rounded-full bg-sop-secondary-100 px-sop-12px py-sop-4px sop-body-sm-regular font-medium text-sop-secondary-500"
+                data-testid="variant-stock"
+              >
+                เหลือสินค้า {variantStock} ชิ้น
+              </span>
+            ) : null}
           </div>
 
           {expiryDate ? (

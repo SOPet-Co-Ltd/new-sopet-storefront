@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/atoms/Button';
 import { HeartFillIcon } from '@/components/atoms/icons/filled/HeartFillIcon';
@@ -22,8 +22,28 @@ import {
 import { useActiveSaleCampaignItems } from '@/lib/hooks/useActiveSaleCampaignItems';
 import type { ProductDetail } from '@/lib/hooks/useProduct';
 import { useCart } from '@/lib/providers/CartProvider';
+import { cn } from '@/lib/utils';
 
-import { findVariantByOptions, type VariantOptions } from './variantUtils';
+import { showVariantRequiredToast } from '@/components/atoms/VariantRequiredToast/showVariantRequiredToast';
+import { ProductVariantPickerSheet } from '@/components/organisms/ProductVariantPickerSheet';
+import { useElementInView } from '@/hooks/useElementInView';
+import { useIsMobile } from '@/hooks/useIsMobile';
+import { scrollToProductDetails } from '@/lib/product/scrollToProductDetails';
+
+import {
+  findVariantByOptions,
+  getLowestPayableUnitPrice,
+  resolvePurchaseVariant,
+  type VariantOptions,
+} from './variantUtils';
+import type { ProductVariantPickerIntent } from '@/components/organisms/ProductVariantPickerSheet';
+
+function formatThPrice(value: number): string {
+  return value.toLocaleString('th-TH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
 
 export type ProductDetailsVariantSelectionProps = {
   product: ProductDetail;
@@ -40,6 +60,8 @@ export type ProductDetailsVariantSelectionProps = {
   onWishlist?: () => void;
   isWishlisted?: boolean;
   wishlistLoading?: boolean;
+  /** Main PDP article; used on mobile to open the variant sheet when scrolled off-screen. */
+  purchaseSectionRef?: RefObject<HTMLElement | null>;
 };
 
 export default function ProductDetailsVariantSelection({
@@ -52,6 +74,7 @@ export default function ProductDetailsVariantSelection({
   onWishlist,
   isWishlisted = false,
   wishlistLoading = false,
+  purchaseSectionRef,
 }: ProductDetailsVariantSelectionProps) {
   const router = useRouter();
 
@@ -60,46 +83,63 @@ export default function ProductDetailsVariantSelection({
   const [productQuantity, setProductQuantity] = useState(1);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
+  const [variantPickerOpen, setVariantPickerOpen] = useState(false);
+  const [variantPickerIntent, setVariantPickerIntent] =
+    useState<ProductVariantPickerIntent>('add-to-cart');
+
+  const isBelowLg = useIsMobile(1024);
+  const isPurchaseSectionInView = useElementInView(purchaseSectionRef, { enabled: isBelowLg });
 
   const addToCartButtonRef = useRef<HTMLButtonElement>(null);
 
-  const selectedVariant = useMemo(
-    () => findVariantByOptions(product.variants, selectedOptions),
+  const purchaseVariant = useMemo(
+    () => resolvePurchaseVariant(product.variants, selectedOptions),
     [product.variants, selectedOptions],
   );
 
   const { items: campaignItems } = useActiveSaleCampaignItems(product.storeId);
 
-  const campaignItem = pickCampaignItem(campaignItems, product.id, selectedVariant?.id ?? null);
+  const campaignItem = pickCampaignItem(campaignItems, product.id, purchaseVariant?.id ?? null);
 
-  const variantId = selectedVariant?.id ?? null;
+  const variantId = purchaseVariant?.id ?? null;
 
-  const variantStock = selectedVariant?.stockQuantity ?? 0;
+  const variantStock = purchaseVariant?.stockQuantity ?? 0;
 
-  const catalogPrice = selectedVariant?.price ?? product.basePrice;
+  const catalogPrice = purchaseVariant?.price ?? product.basePrice;
 
-  const variantPrice =
-    computeSaleUnitPrice(catalogPrice, campaignItem?.discountPercent) ?? catalogPrice;
+  const variantUnitPrice =
+    purchaseVariant != null
+      ? (computeSaleUnitPrice(catalogPrice, campaignItem?.discountPercent) ?? catalogPrice)
+      : getLowestPayableUnitPrice(product.variants, product.basePrice, product.id, campaignItems);
 
-  const compareAtPrice = resolveCompareAtPrice({
-    sellPrice: catalogPrice,
-    campaignItem,
-    variantCompareAt: selectedVariant?.compareAtPrice ?? null,
-    productCompareAt: product.compareAtPrice ?? null,
-  });
+  const compareAtPrice =
+    purchaseVariant != null
+      ? resolveCompareAtPrice({
+          sellPrice: catalogPrice,
+          campaignItem,
+          variantCompareAt: purchaseVariant.compareAtPrice ?? null,
+          productCompareAt: product.compareAtPrice ?? null,
+        })
+      : null;
 
-  const hasAnyPrice = variantPrice > 0;
+  const hasAnyPrice = variantUnitPrice > 0;
 
-  const isOutOfStock = variantStock <= 0;
+  const variantRequired = hasAnyPrice && variantId == null;
 
-  const safeQuantity = Math.min(Math.max(productQuantity, 1), Math.max(variantStock, 1));
+  const shouldOpenMobileVariantSheet = isBelowLg && (variantRequired || !isPurchaseSectionInView);
+
+  const isOutOfStock = variantId != null && variantStock <= 0;
+
+  const safeQuantity = purchaseVariant
+    ? Math.min(Math.max(productQuantity, 1), Math.max(variantStock, 1))
+    : 1;
 
   const findVariantStock = (candidateOptions: VariantOptions) =>
     findVariantByOptions(product.variants, candidateOptions)?.stockQuantity ?? 0;
 
   useEffect(() => {
-    onVariantChange?.(variantId, variantPrice, variantStock, safeQuantity);
-  }, [onVariantChange, safeQuantity, variantId, variantPrice, variantStock]);
+    onVariantChange?.(variantId, variantUnitPrice, variantStock, safeQuantity);
+  }, [onVariantChange, safeQuantity, variantId, variantUnitPrice, variantStock]);
 
   const syncOptionsToUrl = (nextOptions: VariantOptions) => {
     if (typeof window === 'undefined') return;
@@ -141,7 +181,7 @@ export default function ProductDetailsVariantSelection({
     if (!variantId) return;
 
     trackAddToCart({
-      value: variantPrice * safeQuantity,
+      value: variantUnitPrice * safeQuantity,
       items: [
         {
           item_id: product.id,
@@ -149,7 +189,7 @@ export default function ProductDetailsVariantSelection({
           item_brand: product.store?.name ?? undefined,
           item_category: product.category ?? undefined,
           item_variant: variantId,
-          price: variantPrice,
+          price: variantUnitPrice,
           quantity: safeQuantity,
         },
       ],
@@ -181,6 +221,38 @@ export default function ProductDetailsVariantSelection({
     }
   };
 
+  const handleAddToCartClick = () => {
+    if (shouldOpenMobileVariantSheet) {
+      setVariantPickerIntent('add-to-cart');
+      setVariantPickerOpen(true);
+      return;
+    }
+
+    if (variantRequired) {
+      scrollToProductDetails();
+      showVariantRequiredToast();
+      return;
+    }
+
+    void handleAddToCart();
+  };
+
+  const handleBuyNowClick = () => {
+    if (shouldOpenMobileVariantSheet) {
+      setVariantPickerIntent('buy-now');
+      setVariantPickerOpen(true);
+      return;
+    }
+
+    if (variantRequired) {
+      scrollToProductDetails();
+      showVariantRequiredToast();
+      return;
+    }
+
+    void handleBuyNow();
+  };
+
   const handleBuyNow = () => {
     if (!variantId || isOutOfStock || !hasAnyPrice || safeQuantity < 1) {
       return;
@@ -190,7 +262,7 @@ export default function ProductDetailsVariantSelection({
       product,
       variantId,
       quantity: safeQuantity,
-      price: variantPrice,
+      price: variantUnitPrice,
       compareAtPrice,
     });
 
@@ -225,61 +297,99 @@ export default function ProductDetailsVariantSelection({
         productQuantity={safeQuantity}
         setProductQuantity={setProductQuantity}
         expiryDate={expiryDate ?? product.expiryDate}
+        showStock={Boolean(purchaseVariant)}
+        allowQuantityChange={Boolean(purchaseVariant)}
       />
 
       <div className="flex flex-col gap-3">
-        <div className="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-3 rounded-t-[24px] bg-white px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] lg:static lg:z-auto lg:rounded-none lg:bg-transparent lg:px-0 lg:py-0 lg:shadow-none lg:flex-nowrap lg:gap-3">
-          <Button
-            ref={addToCartButtonRef}
-            type="button"
-            onClick={() => void handleAddToCart()}
-            disabled={isOutOfStock || !hasAnyPrice}
-            loading={isAddingToCart}
-            size="xl"
-            variant="secondary"
-            className="flex h-11 w-11 flex-shrink-0 !p-0 items-center justify-center rounded-full border border-sop-secondary-500 text-sop-secondary-500 hover:bg-sop-secondary-50 lg:h-12 lg:w-auto lg:min-w-0 lg:flex-1 lg:border-2 lg:bg-sop-base-white lg:px-4 lg:font-medium lg:text-sm lg:hover:bg-sop-secondary-100"
-            aria-busy={isAddingToCart}
-            aria-label={
-              isAddingToCart
-                ? 'กำลังเพิ่มสินค้าลงตะกร้า กรุณารอสักครู่'
-                : isOutOfStock
-                  ? 'สินค้าหมด'
-                  : `เพิ่ม ${product.name} ลงตะกร้า`
-            }
-          >
-            <span className="inline-flex items-center justify-center gap-1.5 lg:gap-2">
-              <span className="inline-flex items-center justify-center">
-                <Bag5Icon size={{ mobile: 24, desktop: 20 }} color="#ff6f61" />
+        <div className="fixed bottom-0 left-0 right-0 z-50 flex flex-col gap-2 rounded-t-[24px] bg-white px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] lg:static lg:z-auto lg:flex-row lg:items-center lg:gap-3 lg:rounded-none lg:bg-transparent lg:px-0 lg:py-0 lg:shadow-none">
+          {hasAnyPrice ? (
+            <div className="flex min-w-0 items-baseline justify-between gap-2 lg:hidden">
+              <span
+                className="text-xl font-bold text-sop-secondary-600"
+                data-testid="mobile-sticky-variant-price"
+              >
+                ฿{formatThPrice(variantUnitPrice)}
               </span>
-              <span className="hidden lg:inline">
-                {!hasAnyPrice
-                  ? 'NOT AVAILABLE IN YOUR REGION'
+              {purchaseVariant != null &&
+              compareAtPrice != null &&
+              compareAtPrice > variantUnitPrice ? (
+                <span className="text-sm font-semibold text-sop-neutral-grayalpha-400 line-through">
+                  ฿{formatThPrice(compareAtPrice)}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="flex w-full items-center gap-3">
+            <Button
+              ref={addToCartButtonRef}
+              type="button"
+              onClick={handleAddToCartClick}
+              disabled={isOutOfStock || !hasAnyPrice}
+              loading={isAddingToCart}
+              size="xl"
+              variant="secondary"
+              className={cn(
+                'flex h-11 items-center justify-center rounded-full border border-sop-secondary-500 text-sop-secondary-500 hover:bg-sop-secondary-50 lg:h-12 lg:min-w-0 lg:flex-1 lg:border-2 lg:bg-sop-base-white lg:font-medium lg:text-sm lg:hover:bg-sop-secondary-100',
+                isOutOfStock || !hasAnyPrice
+                  ? 'min-w-0 flex-1 px-2 text-xs font-medium leading-tight lg:px-4 lg:text-sm'
+                  : 'w-11 flex-shrink-0 !p-0 lg:w-auto lg:px-4',
+              )}
+              aria-busy={isAddingToCart}
+              aria-label={
+                isAddingToCart
+                  ? 'กำลังเพิ่มสินค้าลงตะกร้า กรุณารอสักครู่'
                   : isOutOfStock
                     ? 'สินค้าหมด'
-                    : 'เพิ่มใส่ตะกร้า'}
+                    : `เพิ่ม ${product.name} ลงตะกร้า`
+              }
+            >
+              <span className="inline-flex items-center justify-center gap-1.5 lg:gap-2">
+                {hasAnyPrice && !isOutOfStock ? (
+                  <span className="inline-flex items-center justify-center lg:hidden">
+                    <Bag5Icon size={{ mobile: 24, desktop: 20 }} color="#ff6f61" />
+                  </span>
+                ) : null}
+                <span className="hidden items-center justify-center lg:inline-flex">
+                  <Bag5Icon size={{ mobile: 24, desktop: 20 }} color="#ff6f61" />
+                </span>
+                <span
+                  className={cn(
+                    isOutOfStock || !hasAnyPrice
+                      ? 'inline text-center leading-tight'
+                      : 'hidden lg:inline',
+                  )}
+                >
+                  {!hasAnyPrice
+                    ? 'NOT AVAILABLE IN YOUR REGION'
+                    : isOutOfStock
+                      ? 'สินค้าหมด'
+                      : 'เพิ่มใส่ตะกร้า'}
+                </span>
               </span>
-            </span>
-          </Button>
+            </Button>
 
-          <Button
-            type="button"
-            onClick={() => void handleBuyNow()}
-            disabled={isOutOfStock || !hasAnyPrice}
-            loading={isBuyingNow}
-            size="xl"
-            variant="primary"
-            className="h-11 min-w-0 flex-1 rounded-full bg-sop-primary-500 font-medium text-sm text-white shadow-xs hover:bg-sop-primary-600 lg:h-12 lg:text-sm"
-            aria-busy={isBuyingNow}
-            aria-label={
-              isBuyingNow
-                ? 'กำลังดำเนินการซื้อสินค้า กรุณารอสักครู่'
-                : isOutOfStock
-                  ? 'สินค้าหมด'
-                  : `ซื้อ ${product.name} เลย`
-            }
-          >
-            ซื้อเลย
-          </Button>
+            <Button
+              type="button"
+              onClick={handleBuyNowClick}
+              disabled={isOutOfStock || !hasAnyPrice}
+              loading={isBuyingNow}
+              size="xl"
+              variant="primary"
+              className="h-11 min-w-0 flex-1 rounded-full bg-sop-primary-500 px-2 font-medium text-sm text-white shadow-xs hover:bg-sop-primary-600 lg:h-12 lg:px-4 lg:text-sm"
+              aria-busy={isBuyingNow}
+              aria-label={
+                isBuyingNow
+                  ? 'กำลังดำเนินการซื้อสินค้า กรุณารอสักครู่'
+                  : isOutOfStock
+                    ? 'สินค้าหมด'
+                    : `ซื้อ ${product.name} เลย`
+              }
+            >
+              <span className="block text-center leading-tight">ซื้อเลย</span>
+            </Button>
+          </div>
         </div>
 
         {/* On mobile: Share & Wishlist buttons in the action row */}
@@ -321,6 +431,21 @@ export default function ProductDetailsVariantSelection({
           {isBuyingNow && 'กำลังดำเนินการซื้อสินค้า'}
         </div>
       </div>
+
+      <ProductVariantPickerSheet
+        open={variantPickerOpen}
+        onClose={() => setVariantPickerOpen(false)}
+        product={product}
+        selectedOptions={selectedOptions}
+        onOptionChange={handleOptionChange}
+        productQuantity={productQuantity}
+        setProductQuantity={setProductQuantity}
+        intent={variantPickerIntent}
+        onConfirmAddToCart={handleAddToCart}
+        onConfirmBuyNow={handleBuyNow}
+        confirmLoading={variantPickerIntent === 'add-to-cart' ? isAddingToCart : isBuyingNow}
+        expiryDate={expiryDate ?? product.expiryDate}
+      />
     </div>
   );
 }

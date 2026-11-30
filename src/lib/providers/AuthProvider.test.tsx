@@ -8,6 +8,7 @@ import {
   GUEST_CHECKOUT_REMEMBER_KEY,
   saveGuestCheckoutRemember,
 } from '@/lib/checkout/guestCheckoutRemember';
+import { notifyAuthFailure } from '@/lib/graphql/authLink';
 import { resetSessionIdForTests, seedSessionIdForTests } from '@/lib/session';
 import { AuthProvider, type AuthContextValue } from './AuthProvider';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -256,6 +257,107 @@ describe('AuthProvider', () => {
     // Guest session is HttpOnly via BFF; client memory mirror remains until rotate.
     const { getSessionId } = await import('@/lib/session');
     expect(getSessionId()).toBe(TEST_SESSION_ID);
+  });
+
+  it('preserves guest checkout remember when notifyAuthFailure runs for anonymous shoppers', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    });
+
+    let context: AuthContextValue | null = null;
+    const { root } = renderAuthProbe((value) => {
+      context = value;
+    });
+    roots.push(root);
+
+    await act(async () => {
+      await waitFor(() => !context!.isLoading);
+    });
+    expect(context!.isAuthenticated).toBe(false);
+
+    saveGuestCheckoutRemember({
+      contactPhone: '0812345678',
+      recipientFullName: 'Guest',
+      recipientPhone: '0812345678',
+      address: '123 Test',
+      district: 'ปทุมวัน',
+      province: 'กรุงเทพมหานคร',
+      postalCode: '10330',
+      email: 'guest@test.com',
+    });
+    expect(store.has(GUEST_CHECKOUT_REMEMBER_KEY)).toBe(true);
+
+    act(() => {
+      notifyAuthFailure();
+    });
+
+    expect(store.has(GUEST_CHECKOUT_REMEMBER_KEY)).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it('clears guest checkout remember when notifyAuthFailure runs with an active session', async () => {
+    document.cookie = `${AUTH_COMPANION_COOKIE}=1; path=/`;
+
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    });
+
+    let context: AuthContextValue | null = null;
+    const { root } = renderAuthProbe(
+      (value) => {
+        context = value;
+      },
+      [
+        {
+          request: { query: MeDocument },
+          result: {
+            data: {
+              me: {
+                customer: TEST_CUSTOMER,
+              },
+            },
+          },
+        },
+      ],
+    );
+    roots.push(root);
+
+    await act(async () => {
+      await waitFor(() => context!.isAuthenticated);
+    });
+
+    saveGuestCheckoutRemember({
+      contactPhone: '0812345678',
+      recipientFullName: 'Guest',
+      recipientPhone: '0812345678',
+      address: '123 Test',
+      district: '',
+      province: '',
+      postalCode: '',
+      email: 'guest@test.com',
+    });
+    expect(store.has(GUEST_CHECKOUT_REMEMBER_KEY)).toBe(true);
+
+    act(() => {
+      notifyAuthFailure();
+    });
+
+    expect(store.has(GUEST_CHECKOUT_REMEMBER_KEY)).toBe(false);
+    vi.unstubAllGlobals();
   });
 
   it('throws when useAuth is used outside AuthProvider', () => {

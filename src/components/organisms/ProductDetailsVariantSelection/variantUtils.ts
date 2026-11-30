@@ -1,3 +1,8 @@
+import {
+  computeSaleUnitPrice,
+  pickCampaignItem,
+  type ActiveSaleCampaignItem,
+} from '@/lib/catalog/resolve-compare-at-price';
 import type { ProductDetail } from '@/lib/hooks/useProduct';
 
 export type ProductVariant = NonNullable<ProductDetail['variants']>[number];
@@ -62,7 +67,7 @@ export function findVariantByOptions(
 ): ProductVariant | null {
   const entries = Object.entries(selectedOptions);
   if (entries.length === 0) {
-    return getDefaultVariant(variants);
+    return null;
   }
 
   return (
@@ -71,6 +76,79 @@ export function findVariantByOptions(
       return entries.every(([key, value]) => options[key] === value);
     }) ?? null
   );
+}
+
+/** True when every option dimension has a selected value (or there are no option groups). */
+export function isVariantSelectionComplete(
+  variants: ProductVariant[] | null | undefined,
+  selectedOptions: VariantOptions,
+): boolean {
+  const groups = buildOptionGroups(variants);
+  const groupKeys = Object.keys(groups);
+  if (groupKeys.length === 0) return true;
+  return groupKeys.every((key) => Boolean(selectedOptions[key]));
+}
+
+/**
+ * Variant used for purchase, stock, and full price/discount UI.
+ * Incomplete chip selection → null. No option groups → cheapest default variant.
+ */
+export function resolvePurchaseVariant(
+  variants: ProductVariant[] | null | undefined,
+  selectedOptions: VariantOptions,
+): ProductVariant | null {
+  const groups = buildOptionGroups(variants);
+  const groupKeys = Object.keys(groups);
+
+  if (groupKeys.length === 0) {
+    return getDefaultVariant(variants);
+  }
+
+  if (!isVariantSelectionComplete(variants, selectedOptions)) {
+    return null;
+  }
+
+  return findVariantByOptions(variants, selectedOptions);
+}
+
+/** Catalog unit price of the cheapest in-stock variant (same pool as getDefaultVariant). */
+export function getLowestVariantCatalogPrice(
+  variants: ProductVariant[] | null | undefined,
+  basePrice: number,
+): number {
+  const cheapest = getDefaultVariant(variants);
+  return cheapest?.price ?? basePrice;
+}
+
+/** Min payable unit across the in-stock pool (or all variants if none in stock), including campaign sale units. */
+export function getLowestPayableUnitPrice(
+  variants: ProductVariant[] | null | undefined,
+  basePrice: number,
+  productId: string,
+  campaignItems: ActiveSaleCampaignItem[] | null | undefined,
+): number {
+  if (!variants?.length) {
+    return basePrice > 0 ? basePrice : 0;
+  }
+
+  const inStock = variants.filter((variant) => variant.stockQuantity > 0);
+  const pool = inStock.length > 0 ? inStock : variants;
+
+  let min = Infinity;
+  for (const variant of pool) {
+    const campaignItem = pickCampaignItem(campaignItems, productId, variant.id);
+    const catalog = variant.price;
+    const payable = computeSaleUnitPrice(catalog, campaignItem?.discountPercent) ?? catalog;
+    if (payable > 0) {
+      min = Math.min(min, payable);
+    }
+  }
+
+  if (min === Infinity) {
+    return basePrice > 0 ? basePrice : 0;
+  }
+
+  return min;
 }
 
 /**
@@ -101,15 +179,14 @@ export function getDefaultSelectedOptions(
 
 /**
  * Resolve selection from shared PDP query params (e.g. `?test=test`).
- * Valid option keys/values from the URL win; remaining dimensions come from the
- * cheapest matching in-stock variant. Invalid or unknown params fall back to default.
+ * Applies only valid option keys/values from the URL; does not pre-select chips otherwise.
  */
 export function resolveSelectedOptionsFromSearchParams(
   variants: ProductVariant[] | null | undefined,
   searchParams: Pick<URLSearchParams, 'get'> | null | undefined,
 ): VariantOptions {
-  const defaults = getDefaultSelectedOptions(variants);
-  if (!searchParams || !variants?.length) return defaults;
+  if (!variants?.length) return {};
+  if (!searchParams) return {};
 
   const groups = buildOptionGroups(variants);
   const urlOptions: VariantOptions = {};
@@ -121,17 +198,7 @@ export function resolveSelectedOptionsFromSearchParams(
     }
   }
 
-  if (Object.keys(urlOptions).length === 0) return defaults;
-
-  const matching = variants.filter((variant) => {
-    const options = parseVariantOptions(variant.optionsJson);
-    return Object.entries(urlOptions).every(([key, value]) => options[key] === value);
-  });
-
-  if (matching.length === 0) return defaults;
-
-  const best = getDefaultVariant(matching);
-  return best ? parseVariantOptions(best.optionsJson) : defaults;
+  return urlOptions;
 }
 
 export function formatOptionLabel(key: string): string {

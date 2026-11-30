@@ -1,0 +1,190 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import ProductDetailsVariantSelection from './ProductDetailsVariantSelection';
+import type { ProductDetail } from '@/lib/hooks/useProduct';
+import { CartProvider } from '@/lib/providers/CartProvider';
+import { createApolloTestWrapper } from '@/test/createApolloTestWrapper';
+
+const pushMock = vi.fn();
+const scrollToProductDetailsMock = vi.fn();
+const useIsMobileMock = vi.fn(() => false);
+const useElementInViewMock = vi.fn(() => true);
+
+const mockAddItem = vi.fn();
+const showVariantRequiredToastMock = vi.fn();
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: pushMock }),
+}));
+
+vi.mock('@/hooks/useIsMobile', () => ({
+  useIsMobile: () => useIsMobileMock(),
+}));
+
+vi.mock('@/hooks/useElementInView', () => ({
+  useElementInView: () => useElementInViewMock(),
+}));
+
+vi.mock('@/lib/product/scrollToProductDetails', () => ({
+  scrollToProductDetails: () => scrollToProductDetailsMock(),
+}));
+
+vi.mock('@/components/atoms/VariantRequiredToast/showVariantRequiredToast', () => ({
+  showVariantRequiredToast: () => showVariantRequiredToastMock(),
+}));
+
+vi.mock('@/lib/hooks/useActiveSaleCampaignItems', () => ({
+  useActiveSaleCampaignItems: () => ({ items: [], loading: false, error: undefined }),
+}));
+
+vi.mock('@/lib/analytics', () => ({
+  trackAddToCart: vi.fn(),
+}));
+
+vi.mock('@/lib/cart/flyToCart', () => ({
+  flyToCart: vi.fn(),
+  getProductFlyImageUrl: vi.fn(() => 'https://example.com/thumb.jpg'),
+}));
+
+vi.mock('@/lib/checkout/buyNowCheckout', () => ({
+  buildBuyNowCheckoutPayload: vi.fn(),
+  setBuyNowCheckout: vi.fn(),
+}));
+
+vi.mock('@/lib/providers/CartProvider', () => ({
+  CartProvider: ({ children }: { children: React.ReactNode }) => children,
+  useCart: () => ({
+    addItem: mockAddItem,
+  }),
+}));
+
+const SAMPLE_PRODUCT: ProductDetail = {
+  id: 'prod-1',
+  name: 'Bird Seed Mix Premium',
+  slug: 'bird-seed',
+  storeId: 'store-1',
+  basePrice: 159,
+  compareAtPrice: null,
+  thumbnailUrl: 'https://example.com/thumb.jpg',
+  averageRating: 0,
+  reviewCount: 0,
+  soldCount: 5,
+  description: 'Test',
+  status: 'published',
+  category: 'bird-food',
+  brandName: null,
+  tags: [],
+  warning: null,
+  expiryDate: null,
+  store: {
+    id: 'store-1',
+    name: 'Shop',
+    slug: 'shop',
+    logoUrl: null,
+    bannerUrl: null,
+    description: null,
+  },
+  images: [],
+  variants: [
+    {
+      id: 'var-500',
+      sku: 'BS-500',
+      price: 89,
+      compareAtPrice: null,
+      stockQuantity: 10,
+      optionsJson: JSON.stringify({ Size: '500g' }),
+    },
+    {
+      id: 'var-1kg',
+      sku: 'BS-1KG',
+      price: 159,
+      compareAtPrice: null,
+      stockQuantity: 8,
+      optionsJson: JSON.stringify({ Size: '1kg' }),
+    },
+  ],
+};
+
+function renderSelection(isMobile: boolean, selectedOptions: Record<string, string> = {}) {
+  useIsMobileMock.mockReturnValue(isMobile);
+  const onSelectedOptionsChange = vi.fn();
+  const ApolloWrapper = createApolloTestWrapper();
+
+  render(
+    <ApolloWrapper>
+      <CartProvider>
+        <ProductDetailsVariantSelection
+          product={SAMPLE_PRODUCT}
+          selectedOptions={selectedOptions}
+          onSelectedOptionsChange={onSelectedOptionsChange}
+        />
+      </CartProvider>
+    </ApolloWrapper>,
+  );
+
+  return { onSelectedOptionsChange };
+}
+
+describe('ProductDetailsVariantSelection variant prompt', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useIsMobileMock.mockReturnValue(false);
+    useElementInViewMock.mockReturnValue(true);
+  });
+
+  it('keeps purchase buttons enabled when no variant is selected', () => {
+    renderSelection(false, {});
+
+    const addButton = screen.getByRole('button', { name: /เพิ่ม Bird Seed Mix Premium ลงตะกร้า/ });
+    const buyButton = screen.getByRole('button', { name: /ซื้อ Bird Seed Mix Premium เลย/ });
+
+    expect(addButton).toBeEnabled();
+    expect(buyButton).toBeEnabled();
+  });
+
+  it('scrolls to product details on desktop when variant is missing', async () => {
+    const user = userEvent.setup();
+    renderSelection(false, {});
+
+    await user.click(screen.getByRole('button', { name: /ซื้อ Bird Seed Mix Premium เลย/ }));
+
+    expect(scrollToProductDetailsMock).toHaveBeenCalled();
+    expect(showVariantRequiredToastMock).toHaveBeenCalled();
+    expect(screen.queryByTestId('product-variant-picker-sheet')).not.toBeInTheDocument();
+  });
+
+  it('opens variant picker sheet on mobile when variant is missing', async () => {
+    const user = userEvent.setup();
+    renderSelection(true, {});
+
+    await user.click(screen.getByRole('button', { name: /เพิ่ม Bird Seed Mix Premium ลงตะกร้า/ }));
+
+    expect(scrollToProductDetailsMock).not.toHaveBeenCalled();
+    expect(showVariantRequiredToastMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId('product-variant-picker-sheet')).toBeInTheDocument();
+  });
+
+  it('adds to cart directly on mobile when article is in view and variant is complete', async () => {
+    const user = userEvent.setup();
+    useElementInViewMock.mockReturnValue(true);
+    renderSelection(true, { Size: '1kg' });
+
+    await user.click(screen.getByRole('button', { name: /เพิ่ม Bird Seed Mix Premium ลงตะกร้า/ }));
+
+    expect(screen.queryByTestId('product-variant-picker-sheet')).not.toBeInTheDocument();
+    expect(mockAddItem).toHaveBeenCalledWith('var-1kg', 1);
+  });
+
+  it('opens variant picker sheet on mobile when article is off-screen even if variant is complete', async () => {
+    const user = userEvent.setup();
+    useElementInViewMock.mockReturnValue(false);
+    renderSelection(true, { Size: '1kg' });
+
+    await user.click(screen.getByRole('button', { name: /ซื้อ Bird Seed Mix Premium เลย/ }));
+
+    expect(screen.getByTestId('product-variant-picker-sheet')).toBeInTheDocument();
+    expect(mockAddItem).not.toHaveBeenCalled();
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+});

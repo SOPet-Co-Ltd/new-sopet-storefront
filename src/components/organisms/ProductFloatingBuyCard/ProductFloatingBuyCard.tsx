@@ -6,9 +6,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Bag5Icon } from '@/components/atoms/icons/inline/Bag5Icon';
 import {
-  findVariantByOptions,
+  getLowestPayableUnitPrice,
+  resolvePurchaseVariant,
   type VariantOptions,
 } from '@/components/organisms/ProductDetailsVariantSelection/variantUtils';
+import { showVariantRequiredToast } from '@/components/atoms/VariantRequiredToast/showVariantRequiredToast';
+import { scrollToProductDetails } from '@/lib/product/scrollToProductDetails';
 import { trackAddToCart } from '@/lib/analytics';
 import { flyToCart, getProductFlyImageUrl } from '@/lib/cart/flyToCart';
 import {
@@ -116,37 +119,46 @@ export function ProductFloatingBuyCard({
     };
   }, [triggerRef, forceVisible]);
 
-  const selectedVariant = useMemo(
-    () => findVariantByOptions(product.variants, selectedOptions),
+  const purchaseVariant = useMemo(
+    () => resolvePurchaseVariant(product.variants, selectedOptions),
     [product.variants, selectedOptions],
   );
 
   const { items: campaignItems } = useActiveSaleCampaignItems(product.storeId);
-  const campaignItem = pickCampaignItem(campaignItems, product.id, selectedVariant?.id ?? null);
+  const campaignItem = pickCampaignItem(campaignItems, product.id, purchaseVariant?.id ?? null);
 
-  const variantId = selectedVariant?.id ?? null;
-  const variantStock = selectedVariant?.stockQuantity ?? 0;
-  const catalogPrice = selectedVariant?.price ?? product.basePrice;
+  const variantId = purchaseVariant?.id ?? null;
+  const variantStock = purchaseVariant?.stockQuantity ?? 0;
+  const catalogPrice = purchaseVariant?.price ?? product.basePrice;
 
   const variantPrice =
-    computeSaleUnitPrice(catalogPrice, campaignItem?.discountPercent) ?? catalogPrice;
+    purchaseVariant != null
+      ? (computeSaleUnitPrice(catalogPrice, campaignItem?.discountPercent) ?? catalogPrice)
+      : getLowestPayableUnitPrice(product.variants, product.basePrice, product.id, campaignItems);
 
-  const compareAtPrice = resolveCompareAtPrice({
-    sellPrice: catalogPrice,
-    campaignItem,
-    variantCompareAt: selectedVariant?.compareAtPrice ?? null,
-    productCompareAt: product.compareAtPrice ?? null,
-  });
+  const compareAtPrice =
+    purchaseVariant != null
+      ? resolveCompareAtPrice({
+          sellPrice: catalogPrice,
+          campaignItem,
+          variantCompareAt: purchaseVariant.compareAtPrice ?? null,
+          productCompareAt: product.compareAtPrice ?? null,
+        })
+      : null;
 
   const hasAnyPrice = variantPrice > 0;
-  const isOutOfStock = variantStock <= 0;
-  const safeQuantity = Math.min(Math.max(productQuantity, 1), Math.max(variantStock, 1));
+  const variantRequired = hasAnyPrice && variantId == null;
+  const isOutOfStock = variantId != null && variantStock <= 0;
+  const safeQuantity = purchaseVariant
+    ? Math.min(Math.max(productQuantity, 1), Math.max(variantStock, 1))
+    : 1;
 
-  const hasDiscount = compareAtPrice != null && compareAtPrice > variantPrice;
-  const savedAmount = hasDiscount ? compareAtPrice - variantPrice : 0;
+  const hasDiscount =
+    purchaseVariant != null && compareAtPrice != null && compareAtPrice > variantPrice;
+  const savedAmount = hasDiscount ? compareAtPrice! - variantPrice : 0;
 
   const imageUrl =
-    (selectedVariant as { imageUrl?: string | null })?.imageUrl ||
+    (purchaseVariant as { imageUrl?: string | null })?.imageUrl ||
     product.thumbnailUrl ||
     product.images?.[0]?.imageUrl ||
     null;
@@ -168,6 +180,26 @@ export function ProductFloatingBuyCard({
         },
       ],
     });
+  };
+
+  const handleAddToCartClick = () => {
+    if (variantRequired) {
+      scrollToProductDetails();
+      showVariantRequiredToast();
+      return;
+    }
+
+    void handleAddToCart();
+  };
+
+  const handleBuyNowClick = () => {
+    if (variantRequired) {
+      scrollToProductDetails();
+      showVariantRequiredToast();
+      return;
+    }
+
+    void handleBuyNow();
   };
 
   const handleAddToCart = async () => {
@@ -263,7 +295,7 @@ export function ProductFloatingBuyCard({
                     data-testid="floating-compare-price"
                     className="text-sm font-semibold text-sop-neutral-grayalpha-400 line-through lg:text-base"
                   >
-                    ฿{formatPrice(compareAtPrice)}
+                    ฿{formatPrice(compareAtPrice!)}
                   </span>
                   <span
                     data-testid="floating-saved-badge"
@@ -285,7 +317,7 @@ export function ProductFloatingBuyCard({
         <Button
           ref={addToCartButtonRef}
           type="button"
-          onClick={() => void handleAddToCart()}
+          onClick={handleAddToCartClick}
           disabled={isOutOfStock || !hasAnyPrice}
           loading={isAddingToCart}
           variant="secondary"
@@ -309,7 +341,7 @@ export function ProductFloatingBuyCard({
 
         <Button
           type="button"
-          onClick={() => void handleBuyNow()}
+          onClick={handleBuyNowClick}
           disabled={isOutOfStock || !hasAnyPrice}
           loading={isBuyingNow}
           variant="primary"

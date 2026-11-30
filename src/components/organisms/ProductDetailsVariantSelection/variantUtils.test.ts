@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildOptionGroups,
+  findVariantByOptions,
   getDefaultSelectedOptions,
   getDefaultVariant,
+  getLowestVariantCatalogPrice,
+  isVariantSelectionComplete,
+  resolvePurchaseVariant,
   resolveSelectedOptionsFromSearchParams,
   type ProductVariant,
 } from './variantUtils';
@@ -102,17 +106,17 @@ describe('resolveSelectedOptionsFromSearchParams', () => {
     expect(resolveSelectedOptionsFromSearchParams(variants, params)).toEqual({ test: 'test' });
   });
 
-  it('falls back to cheapest default when query has no option keys', () => {
+  it('returns empty when query has no option keys', () => {
     const params = new URLSearchParams('utm_source=share');
-    expect(resolveSelectedOptionsFromSearchParams(variants, params)).toEqual({ test: 'Test' });
+    expect(resolveSelectedOptionsFromSearchParams(variants, params)).toEqual({});
   });
 
-  it('ignores invalid option values and falls back to default', () => {
+  it('ignores invalid option values and returns empty', () => {
     const params = new URLSearchParams('test=unknown');
-    expect(resolveSelectedOptionsFromSearchParams(variants, params)).toEqual({ test: 'Test' });
+    expect(resolveSelectedOptionsFromSearchParams(variants, params)).toEqual({});
   });
 
-  it('fills remaining options from the cheapest matching variant', () => {
+  it('returns only valid keys from the URL without filling other dimensions', () => {
     const multi = [
       variant({
         id: 'red-m',
@@ -133,6 +137,31 @@ describe('resolveSelectedOptionsFromSearchParams', () => {
 
     expect(
       resolveSelectedOptionsFromSearchParams(multi, new URLSearchParams('color=Blue')),
-    ).toEqual({ color: 'Blue', size: 'L' });
+    ).toEqual({ color: 'Blue' });
+  });
+});
+
+describe('findVariantByOptions / resolvePurchaseVariant', () => {
+  const variants = [
+    variant({ id: 'v-small', price: 80, optionsJson: '{"size":"S"}', stockQuantity: 2 }),
+    variant({ id: 'v-large', price: 100, optionsJson: '{"size":"L"}', stockQuantity: 5 }),
+  ];
+
+  it('findVariantByOptions returns null when nothing is selected', () => {
+    expect(findVariantByOptions(variants, {})).toBeNull();
+  });
+
+  it('resolvePurchaseVariant returns null until every option is chosen', () => {
+    expect(resolvePurchaseVariant(variants, {})).toBeNull();
+    expect(resolvePurchaseVariant(variants, { size: 'S' })?.id).toBe('v-small');
+  });
+
+  it('isVariantSelectionComplete is false with empty selection', () => {
+    expect(isVariantSelectionComplete(variants, {})).toBe(false);
+    expect(isVariantSelectionComplete(variants, { size: 'L' })).toBe(true);
+  });
+
+  it('getLowestVariantCatalogPrice uses cheapest in-stock variant', () => {
+    expect(getLowestVariantCatalogPrice(variants, 999)).toBe(80);
   });
 });

@@ -39,9 +39,9 @@ describe('PromotionalAdsModal helpers', () => {
     vi.unstubAllEnvs();
   });
 
-  it('getCooldownMs falls back to 24 hours for invalid env', () => {
+  it('getCooldownMs falls back to 1 hour for invalid env', () => {
     vi.stubEnv('NEXT_PUBLIC_PROMO_ADS_MODAL_COOLDOWN_MS', 'invalid');
-    expect(getCooldownMs()).toBe(24 * 60 * 60 * 1000);
+    expect(getCooldownMs()).toBe(60 * 60 * 1000);
     vi.unstubAllEnvs();
   });
 });
@@ -73,6 +73,23 @@ describe('PromotionalAdsModal', () => {
         });
       }),
     );
+  });
+
+  it('hides the modal for one hour after it is shown, including a refresh', async () => {
+    const { unmount } = render(<PromotionalAdsModal />, { wrapper: createWrapper() });
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+    const stored = parseDismissState(localStorage.getItem(ADS_DISMISS_STORAGE_KEY));
+    expect(stored).not.toBeNull();
+    expect(stored!.expiresAt - stored!.dismissedAt).toBe(60 * 60 * 1000);
+
+    unmount();
+    render(<PromotionalAdsModal />, { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('shows the promotional ad modal when no dismiss cooldown is active', async () => {

@@ -91,7 +91,7 @@ describe('LoginModal', () => {
 
     await user.click(screen.getByRole('button', { name: 'open' }));
     expect(await screen.findByTestId('login-modal')).toBeInTheDocument();
-    expect(screen.getByText('ยินดีต้อนรับสู่ SOPet')).toBeInTheDocument();
+    expect(screen.getByText('ยินดีต้อนรับสู่ Sopet')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'ปิด' }));
     await waitFor(() => {

@@ -133,6 +133,36 @@ describe('validateGuestCheckoutForm', () => {
     expect(result.valid).toBe(false);
     expect(result.errors.email).toBe('รูปแบบอีเมลไม่ถูกต้อง');
   });
+
+  it('returns a Thai error when optional email contains Thai script (userก@gmail.com)', () => {
+    const result = validateGuestCheckoutForm({
+      ...validGuestForm,
+      email: 'userก@gmail.com',
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.email).toBe('รูปแบบอีเมลไม่ถูกต้อง');
+  });
+
+  it('returns a Thai error when optional email is Thai-only local part (ทดสอบ@gmail.com)', () => {
+    const result = validateGuestCheckoutForm({
+      ...validGuestForm,
+      email: 'ทดสอบ@gmail.com',
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.email).toBe('รูปแบบอีเมลไม่ถูกต้อง');
+  });
+
+  it('passes when optional email is ASCII or omitted', () => {
+    expect(validateGuestCheckoutForm(validGuestForm).valid).toBe(true);
+    expect(
+      validateGuestCheckoutForm({
+        ...validGuestForm,
+        email: 'user@example.com',
+      }).valid,
+    ).toBe(true);
+  });
 });
 
 describe('validateAddressManagementShippingForm', () => {

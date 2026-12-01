@@ -1,5 +1,6 @@
 import {
   toCreateOrderInput,
+  validateOptionalCheckoutEmail,
   type CreateOrderCheckoutContext,
   type GuestCheckoutFormState,
 } from '@/lib/checkout/guestCheckoutValidation';
@@ -152,6 +153,11 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
       }
       throw error;
     }
+  }
+
+  const emailErrors = validateOptionalCheckoutEmail(params.guestForm?.email);
+  if (Object.keys(emailErrors).length > 0) {
+    throw new SubmitCheckoutError(emailErrors.email ?? 'รูปแบบอีเมลไม่ถูกต้อง', 'order_failed');
   }
 
   const orderInput = toCreateOrderInput(params.guestForm, params.cart, params.checkoutContext);

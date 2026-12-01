@@ -88,10 +88,10 @@ function LoginPhoneForm({ notice, onSuccess }: { notice: LoginNotice; onSuccess:
   return (
     <div className="mx-auto flex w-full max-w-md flex-col" data-testid="login-modal-form">
       <h2 className="text-center sop-headline-sm-medium text-sop-neutral-gray-300 md:text-left">
-        ยินดีต้อนรับสู่ SOPet
+        ยินดีต้อนรับสู่ Sopet
       </h2>
       <p className="mt-2 text-center sop-body-sm-regular text-sop-neutral-gray-400 md:text-left">
-        สมัครเลยวันนี้ รับโปรโมชันสุดพิเศษสำหรับคุณ
+        เข้าสู่ระบบเพื่อติดตามคำสั่งซื้อ บันทึกรายการโปรด และรับสิทธิพิเศษสำหรับสมาชิก
       </p>
 
       {notice && (

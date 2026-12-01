@@ -470,4 +470,44 @@ describe('useCheckoutSubmit', () => {
       }),
     );
   });
+
+  it('blocks guest card checkout when email contains Thai script (QA cmx39c7yq)', async () => {
+    authState.isAuthenticated = false;
+    checkoutState.paymentMethod = 'card';
+    const setFieldErrors = vi.fn();
+    const setShowFieldErrors = vi.fn();
+    const thaiEmailForm: GuestCheckoutFormState = {
+      ...guestForm,
+      email: 'userก@gmail.com',
+    };
+
+    const { result } = renderHook(() =>
+      useCheckoutSubmit(thaiEmailForm, {
+        addressSubmitContext: {
+          createAddress: mockCreateAddress,
+          refetchAddresses: mockRefetchAddresses,
+          setAddress: vi.fn(),
+          saveAddressChecked: false,
+          setFieldErrors,
+          setShowFieldErrors,
+          addressQueryError: undefined,
+          addressQueryLoading: false,
+          addressCount: 0,
+        },
+      }),
+    );
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(setShowFieldErrors).toHaveBeenCalledWith(true);
+    expect(setFieldErrors).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'รูปแบบอีเมลไม่ถูกต้อง' }),
+    );
+    expect(mockPrepareCardPayment).not.toHaveBeenCalled();
+    expect(mockCreateOrder).not.toHaveBeenCalled();
+    expect(mockCreatePayment).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('กรุณากรอกข้อมูลการจัดส่งให้ครบถ้วน');
+  });
 });

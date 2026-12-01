@@ -7,7 +7,7 @@ import { Modal } from '@/components/atoms/Modal';
 import { PlatformAdsDocument } from '@/lib/graphql/generated/graphql';
 
 export const ADS_DISMISS_STORAGE_KEY = 'sopet:storefront:promo-ads:dismiss-state';
-const DEFAULT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_COOLDOWN_MS = 60 * 60 * 1000;
 const DEFAULT_ADS_IMAGE_ALT = 'Sopet promotional advertisement';
 
 type AdsDismissState = {
@@ -78,7 +78,7 @@ export function PromotionalAdsModal() {
     setIsHydrated(true);
   }, []);
 
-  const handleDismiss = useCallback(() => {
+  const persistDismiss = useCallback(() => {
     const dismissedAt = Date.now();
     const expiresAt = dismissedAt + cooldownMs;
 
@@ -88,9 +88,22 @@ export function PromotionalAdsModal() {
     };
 
     localStorage.setItem(ADS_DISMISS_STORAGE_KEY, JSON.stringify(payload));
+  }, [cooldownMs]);
+
+  useEffect(() => {
+    if (!ad) return;
+
+    const existing = parseDismissState(localStorage.getItem(ADS_DISMISS_STORAGE_KEY));
+    if (existing && existing.expiresAt > Date.now()) return;
+
+    persistDismiss();
+  }, [ad, persistDismiss]);
+
+  const handleDismiss = useCallback(() => {
+    persistDismiss();
     setIsOpen(false);
     setShouldFetchAds(false);
-  }, [cooldownMs]);
+  }, [persistDismiss]);
 
   if (!isHydrated || !isOpen || loading || error || !ad) {
     return null;

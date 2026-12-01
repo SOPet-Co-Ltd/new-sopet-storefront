@@ -115,6 +115,22 @@ describe('submitCheckout', () => {
     expect(checkoutHook.createOrder).not.toHaveBeenCalled();
   });
 
+  it('blocks createOrder and createPayment when guest email contains Thai script', async () => {
+    const checkoutHook = createCheckoutHook();
+    const params = createSubmitParams({
+      checkoutHook,
+      guestForm: { ...guestForm, email: 'ทดสอบ@gmail.com' },
+    });
+
+    await expect(submitCheckout(params)).rejects.toMatchObject({
+      code: 'order_failed',
+      message: 'รูปแบบอีเมลไม่ถูกต้อง',
+    });
+
+    expect(checkoutHook.createOrder).not.toHaveBeenCalled();
+    expect(checkoutHook.createPayment).not.toHaveBeenCalled();
+  });
+
   it('runs validatePromotion, createOrder, and createPayment in order on review step', async () => {
     const validatePromotion = vi.fn().mockResolvedValue(samplePromotionValidation);
     const createOrder = vi.fn().mockResolvedValue(sampleOrder);

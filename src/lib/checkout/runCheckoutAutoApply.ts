@@ -14,6 +14,7 @@ import {
   type PromotionEstimateCartLine,
   type StorePromotionSelection,
 } from '@/lib/checkout/storePromotionUtils';
+import { isUnderMinPurchase } from '@/lib/checkout/platformPromotionUtils';
 import { validateCheckoutPromotionCode } from '@/lib/checkout/validateCheckoutPromotion';
 
 /** Active-list row shape used for auto-apply candidacy (platform or store). */
@@ -24,6 +25,7 @@ export type AutoApplyListPromotion = {
   type?: string | null;
   discountValue?: number | null;
   maxDiscountAmount?: number | null;
+  minPurchaseAmount?: number | null;
   priority?: number | null;
   autoApply?: boolean | null;
   conditions?: string | null;
@@ -54,6 +56,7 @@ function snapshotPromotionList(
     type: promo.type,
     discountValue: promo.discountValue,
     maxDiscountAmount: promo.maxDiscountAmount,
+    minPurchaseAmount: promo.minPurchaseAmount,
     priority: promo.priority,
     autoApply: promo.autoApply,
     conditions: promo.conditions,
@@ -113,6 +116,9 @@ export type RunCheckoutAutoApplyParams = {
   setPromotionName: (name: string | null) => void;
   setPromotionDiscount: (amount: number) => void;
   setPromotionType: (type: string | null) => void;
+  /** Catalog value used to recompute shipping discounts after the fee loads. */
+  setPromotionDiscountValue?: (value: number | null) => void;
+  setPromotionMaxDiscountAmount?: (value: number | null) => void;
   setPromotionFreeUnits: (freeUnits: number | null) => void;
   setPromotionProductId: (productId: string | null) => void;
   setStorePromotion: (storeId: string, promotion: StorePromotionSelection) => void;
@@ -157,7 +163,10 @@ async function scoreLaneCandidates(
     validatePromotion: RunCheckoutAutoApplyParams['validatePromotion'];
   },
 ): Promise<ScoredWithConditions[]> {
-  const eligible = promotions.filter((promo) => promo.autoApply === true);
+  const eligible = promotions.filter(
+    (promo) =>
+      promo.autoApply === true && !isUnderMinPurchase(options.subtotal, promo.minPurchaseAmount),
+  );
 
   const scoredOrNull = await Promise.all(
     eligible.map(async (promo): Promise<ScoredWithConditions | null> => {
@@ -196,6 +205,8 @@ function applyPlatformWinner(
     | 'setPromotionName'
     | 'setPromotionDiscount'
     | 'setPromotionType'
+    | 'setPromotionDiscountValue'
+    | 'setPromotionMaxDiscountAmount'
     | 'setPromotionFreeUnits'
     | 'setPromotionProductId'
   >,
@@ -205,6 +216,8 @@ function applyPlatformWinner(
   setters.setPromotionName(winner.validation.name);
   setters.setPromotionDiscount(winner.validation.discountAmount);
   setters.setPromotionType(winner.type ?? null);
+  setters.setPromotionDiscountValue?.(winner.discountValue ?? null);
+  setters.setPromotionMaxDiscountAmount?.(winner.maxDiscountAmount ?? null);
   setters.setPromotionFreeUnits(winner.validation.freeUnits ?? null);
   setters.setPromotionProductId(productId);
 }

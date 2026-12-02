@@ -23,6 +23,10 @@ export type CheckoutState = {
   promotionDiscount: number;
   /** Platform promotion type (e.g. free_shipping) for checkout totals stacking. */
   promotionType: string | null;
+  /** Catalog discountValue so shipping promos recompute after the fee loads. */
+  promotionDiscountValue: number | null;
+  /** Catalog maxDiscountAmount cap for platform shipping promos. */
+  promotionMaxDiscountAmount: number | null;
   /** Platform BxGy Gate A — server freeUnits only. */
   promotionFreeUnits: number | null;
   /** Platform BxGy product P from conditions JSON. */
@@ -41,6 +45,8 @@ function createInitialCheckoutState(): CheckoutState {
     promotionName: null,
     promotionDiscount: 0,
     promotionType: null,
+    promotionDiscountValue: null,
+    promotionMaxDiscountAmount: null,
     promotionFreeUnits: null,
     promotionProductId: null,
     storePromotionsByStoreId: {},
@@ -60,6 +66,8 @@ export type CheckoutContextValue = CheckoutState & {
   setPromotionName: (name: string | null) => void;
   setPromotionDiscount: (amount: number) => void;
   setPromotionType: (type: string | null) => void;
+  setPromotionDiscountValue: (value: number | null) => void;
+  setPromotionMaxDiscountAmount: (value: number | null) => void;
   setPromotionFreeUnits: (freeUnits: number | null) => void;
   setPromotionProductId: (productId: string | null) => void;
   setStorePromotion: (storeId: string, promotion: StorePromotionSelection) => void;
@@ -140,6 +148,8 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
       promotionDiscount: code ? prev.promotionDiscount : 0,
       promotionName: code ? prev.promotionName : null,
       promotionType: code ? prev.promotionType : null,
+      promotionDiscountValue: code ? prev.promotionDiscountValue : null,
+      promotionMaxDiscountAmount: code ? prev.promotionMaxDiscountAmount : null,
       promotionFreeUnits: code ? prev.promotionFreeUnits : null,
       promotionProductId: code ? prev.promotionProductId : null,
     }));
@@ -155,6 +165,14 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
 
   const setPromotionType = useCallback((type: string | null) => {
     setState((prev) => ({ ...prev, promotionType: type }));
+  }, []);
+
+  const setPromotionDiscountValue = useCallback((value: number | null) => {
+    setState((prev) => ({ ...prev, promotionDiscountValue: value }));
+  }, []);
+
+  const setPromotionMaxDiscountAmount = useCallback((value: number | null) => {
+    setState((prev) => ({ ...prev, promotionMaxDiscountAmount: value }));
   }, []);
 
   const setPromotionFreeUnits = useCallback((freeUnits: number | null) => {
@@ -205,6 +223,8 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
       setPromotionName,
       setPromotionDiscount,
       setPromotionType,
+      setPromotionDiscountValue,
+      setPromotionMaxDiscountAmount,
       setPromotionFreeUnits,
       setPromotionProductId,
       setStorePromotion,
@@ -225,6 +245,8 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
       setPromotionName,
       setPromotionDiscount,
       setPromotionType,
+      setPromotionDiscountValue,
+      setPromotionMaxDiscountAmount,
       setPromotionFreeUnits,
       setPromotionProductId,
       setStorePromotion,

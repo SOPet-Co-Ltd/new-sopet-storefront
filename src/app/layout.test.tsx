@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_NAME } from '@/lib/seo/constants';
-import RootLayout, { metadata } from './layout';
+import RootLayout, { metadata, viewport } from './layout';
 import AuthLayout from './(auth)/layout';
 import CheckoutLayout from './(checkout)/layout';
 import PaymentLayout from './(payment)/layout';
@@ -69,6 +69,14 @@ describe('RootLayout', () => {
       template: 'Sopet | %s',
     });
     expect(metadata.description).toBe(DEFAULT_SITE_DESCRIPTION);
+  });
+
+  it('exports viewport with maximumScale=1 to prevent mobile input auto-zoom', () => {
+    expect(viewport).toEqual({
+      width: 'device-width',
+      initialScale: 1,
+      maximumScale: 1,
+    });
   });
 });
 

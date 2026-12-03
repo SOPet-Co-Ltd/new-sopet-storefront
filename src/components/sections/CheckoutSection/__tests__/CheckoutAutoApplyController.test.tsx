@@ -76,6 +76,8 @@ const mockCheckout = {
   setPromotionName: vi.fn(),
   setPromotionDiscount: vi.fn(),
   setPromotionType: vi.fn(),
+  setPromotionDiscountValue: vi.fn(),
+  setPromotionMaxDiscountAmount: vi.fn(),
   setPromotionFreeUnits: vi.fn(),
   setPromotionProductId: vi.fn(),
   setStorePromotion: vi.fn(),

@@ -44,6 +44,8 @@ export function CheckoutAutoApplyController() {
     setPromotionName,
     setPromotionDiscount,
     setPromotionType,
+    setPromotionDiscountValue,
+    setPromotionMaxDiscountAmount,
     setPromotionFreeUnits,
     setPromotionProductId,
     setStorePromotion,
@@ -153,6 +155,8 @@ export function CheckoutAutoApplyController() {
       setPromotionName(null);
       setPromotionDiscount(0);
       setPromotionType(null);
+      setPromotionDiscountValue(null);
+      setPromotionMaxDiscountAmount(null);
       setPromotionFreeUnits(null);
       setPromotionProductId(null);
       const storeIdsToClear = new Set([
@@ -203,6 +207,8 @@ export function CheckoutAutoApplyController() {
           setPromotionName,
           setPromotionDiscount,
           setPromotionType,
+          setPromotionDiscountValue,
+          setPromotionMaxDiscountAmount,
           setPromotionFreeUnits,
           setPromotionProductId,
           setStorePromotion,
@@ -228,6 +234,8 @@ export function CheckoutAutoApplyController() {
     setPromotionName,
     setPromotionDiscount,
     setPromotionType,
+    setPromotionDiscountValue,
+    setPromotionMaxDiscountAmount,
     setPromotionFreeUnits,
     setPromotionProductId,
     setStorePromotion,

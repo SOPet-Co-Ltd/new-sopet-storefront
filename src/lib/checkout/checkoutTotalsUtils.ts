@@ -17,6 +17,10 @@ export type CheckoutTotalsInput = {
   platformPromotionDiscount: number;
   /** Platform promo type — needed to stack shipping vs merchandise discounts. */
   platformPromotionType?: string | null;
+  /** Catalog discountValue — recompute platform shipping promos when the fee arrives later. */
+  platformPromotionDiscountValue?: number | null;
+  /** Catalog maxDiscountAmount cap for platform shipping promos. */
+  platformPromotionMaxDiscountAmount?: number | null;
 };
 
 export type CheckoutTotals = {
@@ -83,6 +87,8 @@ export function allocateCheckoutDiscounts(params: {
   shippingFeeByStoreId: Record<string, number>;
   platformPromotionDiscount: number;
   platformPromotionType?: string | null;
+  platformPromotionDiscountValue?: number | null;
+  platformPromotionMaxDiscountAmount?: number | null;
   storePromotionsByStoreId: Record<string, StorePromotionSelection>;
 }): {
   platformPromotionDiscount: number;
@@ -94,7 +100,19 @@ export function allocateCheckoutDiscounts(params: {
 
   let platformPromotionDiscount = Math.max(0, params.platformPromotionDiscount);
   if (isShippingPromotionType(params.platformPromotionType)) {
-    platformPromotionDiscount = Math.min(platformPromotionDiscount, remainingShipping);
+    // Apply-time amount is often 0: auto-apply validates before shipping options load.
+    // Recompute from the live fee the same way store shipping promos do.
+    platformPromotionDiscount = resolveStorePromoDiscount(
+      {
+        code: '',
+        name: '',
+        discountAmount: platformPromotionDiscount,
+        type: params.platformPromotionType,
+        discountValue: params.platformPromotionDiscountValue,
+        maxDiscountAmount: params.platformPromotionMaxDiscountAmount,
+      },
+      remainingShipping,
+    );
     remainingShipping -= platformPromotionDiscount;
   }
 
@@ -135,6 +153,8 @@ export function calculateCheckoutTotals({
   storePromotionsByStoreId,
   platformPromotionDiscount,
   platformPromotionType,
+  platformPromotionDiscountValue,
+  platformPromotionMaxDiscountAmount,
 }: CheckoutTotalsInput): CheckoutTotals {
   const shippingFeeByStoreId: Record<string, number> = {};
   const shippingFeeTotal = storeIds.reduce((total, storeId) => {
@@ -152,6 +172,8 @@ export function calculateCheckoutTotals({
     shippingFeeByStoreId,
     platformPromotionDiscount,
     platformPromotionType,
+    platformPromotionDiscountValue,
+    platformPromotionMaxDiscountAmount,
     storePromotionsByStoreId,
   });
 

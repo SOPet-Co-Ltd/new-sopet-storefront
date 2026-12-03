@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Google_Sans } from 'next/font/google';
 import { ConsentGatedAnalytics } from '@/components/analytics/ConsentGatedAnalytics';
 import { AnalyticsProvider } from '@/components/analytics/AnalyticsProvider';
@@ -40,6 +40,12 @@ export function buildRootMetadata(): Metadata {
 }
 
 export const metadata: Metadata = buildRootMetadata();
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+};
 
 export default function RootLayout({
   children,

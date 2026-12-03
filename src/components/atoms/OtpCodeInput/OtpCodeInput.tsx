@@ -157,12 +157,12 @@ export function OtpCodeInput({
             onPaste={handlePaste}
             onFocus={(event) => event.target.select()}
             className={cn(
-              'shrink-0 rounded-[8px] border bg-sop-base-white text-center sop-headline-sm-medium text-sop-neutral-gray-200',
+              'min-w-0 flex-1 rounded-[8px] border bg-sop-base-white text-center sop-headline-sm-medium text-sop-neutral-gray-200',
               'transition-all duration-150 touch-manipulation',
               'focus:border-sop-primary-500 focus:outline-none focus:ring-1 focus:ring-sop-primary-500',
               isCompact
-                ? 'h-14 min-h-14 w-11 min-w-11 px-2 py-sop-12px'
-                : 'h-14 min-h-14 w-11 min-w-11 px-2 py-3 sm:w-14 sm:min-w-14',
+                ? 'h-14 min-h-14 max-w-11 px-2 py-sop-12px'
+                : 'h-14 min-h-14 max-w-14 px-2 py-3',
               error
                 ? 'border-sop-system-error-400 ring-1 ring-sop-system-error-400'
                 : 'border-sop-neutral-grayalpha-400',

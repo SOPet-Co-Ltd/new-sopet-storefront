@@ -125,7 +125,11 @@ export default function CheckoutPage() {
   const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [saveAddressChecked, setSaveAddressChecked] = useState(true);
 
-  useGuestCheckoutRememberHydration(isAuthenticated, authLoading, setGuestForm);
+  const guestIdentityReady = useGuestCheckoutRememberHydration(
+    isAuthenticated,
+    authLoading,
+    setGuestForm,
+  );
 
   const addressSubmitContext = useMemo<AddressSubmitContext>(
     () => ({
@@ -204,13 +208,17 @@ export default function CheckoutPage() {
     <>
       <div data-testid="checkout-page" aria-busy={isSubmitting || undefined}>
         <CheckoutPageReset />
-        <CheckoutAutoApplyController />
+        <CheckoutAutoApplyController
+          guestContactPhone={guestForm.contactPhone}
+          guestIdentityReady={isAuthenticated || guestIdentityReady}
+        />
         <CheckoutErrorToast />
         <div className="lg:px-sop-80px flex flex-col px-0 pb-28 md:pb-0 lg:pb-sop-80px lg:pt-sop-20px">
           <div className="flex w-full flex-col gap-sop-16px xl:flex-row xl:items-start xl:gap-sop-20px">
             <div className="min-w-0 flex-1">
               <CheckoutSection
                 guestForm={guestForm}
+                guestContactPhone={guestForm.contactPhone}
                 onGuestFormChange={handleGuestFormChange}
                 fieldErrors={fieldErrors}
                 showFieldErrors={showFieldErrors}
@@ -220,7 +228,7 @@ export default function CheckoutPage() {
             </div>
 
             <div className="flex w-full shrink-0 flex-col gap-sop-12px px-sop-16px pb-sop-40px xl:w-[413px] xl:px-0 xl:pt-[60px]">
-              <CheckoutPromotionSection />
+              <CheckoutPromotionSection guestContactPhone={guestForm.contactPhone} />
               <CheckoutPaymentSelection />
               <CheckoutSummarySection
                 onSubmit={handleSubmit}

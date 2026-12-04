@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { GuestCheckoutFormState } from '@/lib/checkout/guestCheckoutValidation';
 import {
   clearGuestCheckoutRemember,
@@ -16,17 +16,16 @@ export function useGuestCheckoutRememberHydration(
   isAuthenticated: boolean,
   authLoading: boolean,
   setGuestForm: Dispatch<SetStateAction<GuestCheckoutFormState>>,
-): void {
+): boolean {
   const didHydrateRef = useRef(false);
   const wasAuthenticatedRef = useRef(false);
+  const [guestRememberHydrated, setGuestRememberHydrated] = useState(false);
 
   useEffect(() => {
-    if (authLoading) {
-      return;
-    }
-
-    if (isAuthenticated) {
-      wasAuthenticatedRef.current = true;
+    if (authLoading || isAuthenticated) {
+      if (isAuthenticated) {
+        wasAuthenticatedRef.current = true;
+      }
       return;
     }
 
@@ -37,6 +36,7 @@ export function useGuestCheckoutRememberHydration(
       didHydrateRef.current = true;
       clearGuestCheckoutRemember();
       setGuestForm((prev) => blankGuestCheckoutForm(prev));
+      setGuestRememberHydrated(true);
       return;
     }
 
@@ -49,7 +49,16 @@ export function useGuestCheckoutRememberHydration(
     if (remembered?.form) {
       setGuestForm((prev) => ({ ...prev, ...remembered.form }));
     }
+    setGuestRememberHydrated(true);
   }, [authLoading, isAuthenticated, setGuestForm]);
+
+  if (authLoading) {
+    return false;
+  }
+  if (isAuthenticated) {
+    return true;
+  }
+  return guestRememberHydrated;
 }
 
 function blankGuestCheckoutForm(prev: GuestCheckoutFormState): GuestCheckoutFormState {

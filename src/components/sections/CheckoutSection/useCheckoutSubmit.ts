@@ -477,12 +477,14 @@ export async function applyCheckoutPromotionCode({
   setPromotionMaxDiscountAmount?: (value: number | null) => void;
   setPromotionFreeUnits?: (freeUnits: number | null) => void;
   setPromotionProductId?: (productId: string | null) => void;
+  guestPhone?: string | null;
 }): Promise<void> {
   const validation = await validateCheckoutPromotionCode({
     code,
     subtotal,
     shippingFee,
     lines,
+    guestPhone,
     validatePromotion,
   });
 

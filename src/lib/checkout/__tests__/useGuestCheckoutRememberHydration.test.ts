@@ -55,14 +55,15 @@ describe('useGuestCheckoutRememberHydration', () => {
 
     const { result } = renderHook(() => {
       const [guestForm, setGuestForm] = useState(EMPTY);
-      useGuestCheckoutRememberHydration(false, false, setGuestForm);
-      return guestForm;
+      const ready = useGuestCheckoutRememberHydration(false, false, setGuestForm);
+      return { guestForm, ready };
     });
 
     await waitFor(() => {
-      expect(result.current.recipientFullName).toBe('Somchai');
-      expect(result.current.address).toBe('123 Sukhumvit');
-      expect(result.current.contactPhone).toBe('0812345678');
+      expect(result.current.ready).toBe(true);
+      expect(result.current.guestForm.recipientFullName).toBe('Somchai');
+      expect(result.current.guestForm.address).toBe('123 Sukhumvit');
+      expect(result.current.guestForm.contactPhone).toBe('0812345678');
     });
   });
 
@@ -74,14 +75,15 @@ describe('useGuestCheckoutRememberHydration', () => {
 
     const { result } = renderHook(() => {
       const [guestForm, setGuestForm] = useState(EMPTY);
-      useGuestCheckoutRememberHydration(true, false, setGuestForm);
-      return guestForm;
+      const ready = useGuestCheckoutRememberHydration(true, false, setGuestForm);
+      return { guestForm, ready };
     });
 
     await waitFor(() => {
       expect(mockLoad).not.toHaveBeenCalled();
+      expect(result.current.ready).toBe(true);
     });
-    expect(result.current.recipientFullName).toBe('');
+    expect(result.current.guestForm.recipientFullName).toBe('');
   });
 
   it('clears account and pre-login contact after logout without restoring the snapshot (AF-ADDR-15)', async () => {

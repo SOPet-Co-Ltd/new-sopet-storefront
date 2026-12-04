@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
@@ -21,7 +21,10 @@ import {
   type GuestCheckoutField,
   type GuestCheckoutFormState,
 } from '@/lib/checkout/guestCheckoutValidation';
-import { parseStorePromotionConditions } from '@/lib/checkout/storePromotionUtils';
+import {
+  parseStorePromotionConditions,
+  toPromotionEstimateCartLines,
+} from '@/lib/checkout/storePromotionUtils';
 import {
   prepareCardPayment,
   SavedCardCvvCancelledError,
@@ -65,6 +68,7 @@ export function useCheckoutSubmit(
   const { isAuthenticated, customer } = useAuth();
   const {
     selectedItems: items,
+    selectedItemsByStore,
     selectedSubtotal: subtotal,
     refetch,
     pruneDeselectedIds,
@@ -82,9 +86,19 @@ export function useCheckoutSubmit(
     canAdvanceToReview,
     setStep,
     setAddress,
+    setPromotion,
+    setPromotionName,
+    setPromotionDiscount,
+    setPromotionType,
+    setPromotionDiscountValue,
+    setPromotionMaxDiscountAmount,
+    setPromotionFreeUnits,
+    setPromotionProductId,
+    setStorePromotion,
     isSubmitting,
     setIsSubmitting,
   } = useCheckout();
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const { finalPrice: payableTotalThb } = useCheckoutTotals();
   const submitGuardRef = useRef(createSubmitCheckoutGuard());
   /** Sync lock so double-clicks before React re-renders are ignored. */
@@ -208,6 +222,20 @@ export function useCheckoutSubmit(
             subtotal,
             payableTotalThb,
             checkoutHook: checkoutMutations,
+            storePromotions: (selectedItemsByStore ?? []).flatMap((group) => {
+              const selection = storePromotionsByStoreId[group.storeId];
+              const code = selection?.code?.trim();
+              if (!code) return [];
+              return [
+                {
+                  storeId: group.storeId,
+                  code,
+                  subtotal: group.subtotal,
+                  shippingFee: shippingByStoreId[group.storeId]?.shippingFee ?? 0,
+                  lines: toPromotionEstimateCartLines(group.items),
+                },
+              ];
+            }),
             cardToken: finalCardToken,
             cardSecurityCodeCipher: finalCardSecurityCodeCipher,
             savedPaymentMethodId: finalSavedPaymentMethodId,
@@ -253,11 +281,29 @@ export function useCheckoutSubmit(
           await addressSubmitContext.refetchAddresses();
         }
 
-        const message =
+        let message =
           error instanceof SubmitCheckoutError
             ? error.message
             : getErrorMessage(error, 'ไม่สามารถดำเนินการชำระเงินได้');
 
+        if (error instanceof SubmitCheckoutError && error.code === 'promotion_invalid') {
+          const removed = clearRejectedCheckoutPromotion(error.promotion, {
+            setPromotion,
+            setPromotionName,
+            setPromotionDiscount,
+            setPromotionType,
+            setPromotionDiscountValue,
+            setPromotionMaxDiscountAmount,
+            setPromotionFreeUnits,
+            setPromotionProductId,
+            setStorePromotion,
+          });
+          if (removed) {
+            message = `${message} ระบบนำคูปองนี้ออกแล้ว กรุณากดชำระเงินอีกครั้ง`;
+          }
+        }
+
+        setSubmitError(message);
         if (error instanceof SubmitCheckoutError && error.code === 'price_changed') {
           toast.warning(message);
         } else {
@@ -281,6 +327,18 @@ export function useCheckoutSubmit(
       step,
       subtotal,
       payableTotalThb,
+      selectedItemsByStore,
+      setPromotion,
+      setPromotionDiscount,
+      setPromotionDiscountValue,
+      setPromotionFreeUnits,
+      setPromotionMaxDiscountAmount,
+      setPromotionName,
+      setPromotionProductId,
+      setPromotionType,
+      setStorePromotion,
+      shippingByStoreId,
+      storePromotionsByStoreId,
     ],
   );
 
@@ -288,6 +346,8 @@ export function useCheckoutSubmit(
     if (submittingRef.current || isSubmitting) {
       return;
     }
+
+    setSubmitError(null);
 
     if (!canSubmit) {
       if (isAuthErrorMode) {
@@ -438,7 +498,40 @@ export function useCheckoutSubmit(
     isSubmitting,
     canSubmit,
     step,
+    submitError,
   };
+}
+
+function clearRejectedCheckoutPromotion(
+  promotion: { code: string; storeId?: string } | undefined,
+  setters: {
+    setPromotion: (code: string | null) => void;
+    setPromotionName: (name: string | null) => void;
+    setPromotionDiscount: (amount: number) => void;
+    setPromotionType: (type: string | null) => void;
+    setPromotionDiscountValue: (value: number | null) => void;
+    setPromotionMaxDiscountAmount: (value: number | null) => void;
+    setPromotionFreeUnits: (freeUnits: number | null) => void;
+    setPromotionProductId: (productId: string | null) => void;
+    setStorePromotion: (storeId: string, promotion: null) => void;
+  },
+): boolean {
+  if (!promotion?.code) return false;
+
+  if (promotion.storeId) {
+    setters.setStorePromotion(promotion.storeId, null);
+    return true;
+  }
+
+  setters.setPromotion(null);
+  setters.setPromotionName(null);
+  setters.setPromotionDiscount(0);
+  setters.setPromotionType(null);
+  setters.setPromotionDiscountValue(null);
+  setters.setPromotionMaxDiscountAmount(null);
+  setters.setPromotionFreeUnits(null);
+  setters.setPromotionProductId(null);
+  return true;
 }
 
 export async function applyCheckoutPromotionCode({

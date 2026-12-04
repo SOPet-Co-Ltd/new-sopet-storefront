@@ -234,6 +234,37 @@ describe('submitCheckout', () => {
     expect(checkoutHook.createPayment).toHaveBeenCalledTimes(1);
   });
 
+  it('does not call createOrder when a store coupon was already used by this phone', async () => {
+    const checkoutHook = createCheckoutHook({
+      validatePromotion: vi.fn().mockResolvedValue({
+        ...samplePromotionValidation,
+        code: 'ONCE',
+        ineligibilityReason: 'PROMOTION_CUSTOMER_LIMIT',
+        discountAmount: 0,
+      }),
+    });
+
+    const params = createSubmitParams({
+      checkoutHook,
+      storePromotions: [
+        {
+          storeId: CATALOG_STORE_ID,
+          code: 'ONCE',
+          subtotal: 890,
+          shippingFee: 0,
+          lines: [],
+        },
+      ],
+    });
+
+    await expect(submitCheckout(params)).rejects.toMatchObject({
+      code: 'promotion_invalid',
+      message: 'คุณใช้โค้ดส่วนลดนี้ครบจำนวนครั้งแล้ว',
+      promotion: { code: 'ONCE', storeId: CATALOG_STORE_ID },
+    });
+    expect(checkoutHook.createOrder).not.toHaveBeenCalled();
+  });
+
   it('does not call createOrder when promotion validation fails', async () => {
     const checkoutHook = createCheckoutHook({
       validatePromotion: vi.fn().mockResolvedValue(undefined),

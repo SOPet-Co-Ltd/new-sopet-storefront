@@ -1052,6 +1052,37 @@ input[type='range'].slider-thumb:focus::-moz-range-thumb {
   }
 }
 
+@keyframes status-check-digit {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.88);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-status-check-digit {
+  animation: status-check-digit 250ms ease-out;
+}
+
+@keyframes payment-status-orbit-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.animate-payment-status-orbit-pulse {
+  animation: payment-status-orbit-pulse 1s ease-in-out infinite;
+}
+
 .animate-cart-bump {
   animation: cart-bump 0.42s cubic-bezier(0.25, 1, 0.5, 1);
 }

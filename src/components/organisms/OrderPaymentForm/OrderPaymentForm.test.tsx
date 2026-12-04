@@ -86,6 +86,7 @@ describe('OrderPaymentForm', () => {
       'https://example.com/qr.png',
     );
     expect(screen.getByRole('heading', { name: 'สแกน QR เพื่อชำระเงิน' })).toBeInTheDocument();
+    expect(screen.getByTestId('payment-status-check-indicator')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'บันทึก QR Code' })).toBeInTheDocument();
     expect(screen.queryByText('QR Code หมดอายุแล้ว กำลังอัปเดตสถานะ...')).not.toBeInTheDocument();
   });
@@ -147,41 +148,8 @@ describe('OrderPaymentForm', () => {
     expect(
       screen.queryByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'ชำระเงินเสร็จสิ้น' })).toBeDisabled();
-  });
-
-  it('enables ชำระเงินเสร็จสิ้น after 5 seconds and completes payment', () => {
-    vi.useFakeTimers();
-    const onPromptPayComplete = vi.fn();
-
-    renderForm(
-      <OrderPaymentForm
-        payment={{
-          ...basePayment,
-          qrCodeUrl: 'https://example.com/qr.png',
-          expiresAt: futureExpiresAt,
-        }}
-        loading={false}
-        error={undefined}
-        onPromptPayComplete={onPromptPayComplete}
-      />,
-    );
-
-    const complete = screen.getByRole('button', { name: 'ชำระเงินเสร็จสิ้น' });
-    expect(complete).toBeDisabled();
-
-    act(() => {
-      vi.advanceTimersByTime(4_999);
-    });
-    expect(complete).toBeDisabled();
-
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(complete).toBeEnabled();
-
-    fireEvent.click(complete);
-    expect(onPromptPayComplete).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'ชำระเงินเสร็จสิ้น' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'เปลี่ยนช่องทางการชำระเงิน' })).toBeInTheDocument();
   });
 
   it('keeps QR and hides retry panel while pending PromptPay countdown has expired', () => {
@@ -695,7 +663,7 @@ describe('OrderPaymentForm', () => {
     expect(screen.queryByTestId('payment-busy-back')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'กลับไปที่คำสั่งซื้อ' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /คัดลอกบัญชีธนาคาร/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'ยืนยันชำระเงินแล้ว' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' })).toBeInTheDocument();
   });
 
   it('hides bank-transfer instructions while choosing a new payment method', async () => {
@@ -723,7 +691,9 @@ describe('OrderPaymentForm', () => {
     await user.click(screen.getByRole('button', { name: 'เปลี่ยนวิธีชำระเงิน' }));
 
     expect(screen.queryByTestId('bank-transfer-waiting')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'ยืนยันชำระเงินแล้ว' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('payment-retry-panel')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'เลือกวิธีชำระเงินใหม่' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /QR Code \/ PromptPay/i })).toBeInTheDocument();
@@ -732,6 +702,6 @@ describe('OrderPaymentForm', () => {
 
     expect(screen.getByTestId('bank-transfer-waiting')).toBeInTheDocument();
     expect(screen.queryByTestId('payment-retry-panel')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'ยืนยันชำระเงินแล้ว' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' })).toBeInTheDocument();
   });
 });

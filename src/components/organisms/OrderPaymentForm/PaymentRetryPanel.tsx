@@ -385,15 +385,12 @@ export function PaymentRetryPanel({
 
   return (
     <div
-      className="mt-4 w-full rounded-sop-20 border border-sop-neutral-grayalpha-200 bg-sop-base-white p-sop-24px"
+      className="mt-4 w-full rounded-[20px] bg-sop-neutral-gray-500 p-4"
       data-testid="payment-retry-panel"
     >
-      <div className="flex items-center gap-sop-8px">
-        <WalletIcon size={{ mobile: 24 }} color="#9C6ADE" />
-        <h2 className="sop-body-lg-medium text-gray-900">เลือกวิธีชำระเงินใหม่</h2>
-      </div>
+      <h2 className="text-lg font-semibold leading-7 text-gray-900">เลือกวิธีชำระเงินใหม่</h2>
 
-      <div className="mt-sop-16px flex flex-col gap-sop-20px">
+      <div className="mt-4 flex flex-col gap-5">
         <div role="radiogroup" aria-label="วิธีการชำระเงิน" className="flex flex-col gap-sop-12px">
           {visibleOptions.map((option) => {
             const isSelected = selectedPaymentMethod === option.value;
@@ -415,7 +412,7 @@ export function PaymentRetryPanel({
               >
                 <span className="flex items-center gap-sop-12px">
                   <PaymentMethodRadio checked={isSelected} />
-                  <span className="sop-body-sm-regular text-sop-neutral-gray-200">
+                  <span className="text-base font-medium text-sop-neutral-gray-200">
                     {option.label}
                   </span>
                 </span>
@@ -434,11 +431,13 @@ export function PaymentRetryPanel({
             {showSavedCards ? (
               <div className="flex flex-col gap-sop-20px">
                 <div className="flex items-center justify-between gap-sop-12px">
-                  <p className="sop-body-md-regular text-sop-neutral-gray-300">บัตรที่บันทึกไว้</p>
+                  <p className="text-base font-medium text-sop-neutral-gray-300">
+                    บัตรที่บันทึกไว้
+                  </p>
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="md"
                     rounded="full"
                     disabled={isSubmitting}
                     data-testid="retry-add-new-card-button"
@@ -449,7 +448,7 @@ export function PaymentRetryPanel({
                       setCardEntryMode('new');
                       clearCardForm();
                     }}
-                    className="h-8 border-sop-secondary-500 px-sop-20px text-sop-secondary-500 hover:bg-sop-secondary-50"
+                    className="border-sop-secondary-500 px-sop-20px text-sop-secondary-500 hover:bg-sop-secondary-50"
                     iconLeft={<PlusIcon size={{ mobile: 16 }} color="#FF6F61" />}
                   >
                     เพิ่มบัตรใหม่
@@ -483,7 +482,7 @@ export function PaymentRetryPanel({
 
             {showNewCardForm ? (
               <div className="flex flex-col gap-sop-20px">
-                <p className="sop-body-md-regular text-sop-neutral-gray-300">ข้อมูลบัตรของคุณ</p>
+                <p className="text-base font-medium text-sop-neutral-gray-300">ข้อมูลบัตรของคุณ</p>
                 <CardPaymentForm
                   value={cardForm}
                   disabled={isSubmitting}
@@ -516,13 +515,15 @@ export function PaymentRetryPanel({
             role="alert"
             aria-live="polite"
           >
-            <p className="text-sm text-red-600">{displayError}</p>
+            <p className="text-base text-red-600">{displayError}</p>
           </div>
         ) : null}
 
         <Button
           type="button"
           variant="primary"
+          size="xl"
+          fill
           className="w-full"
           loading={isSubmitting}
           disabled={isSubmitting}

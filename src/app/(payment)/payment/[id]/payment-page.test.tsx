@@ -143,16 +143,23 @@ const paymentState = {
     | typeof samplePendingBankTransferPayment,
 };
 
-vi.mock('@/lib/hooks/usePayment', () => ({
-  usePayment: () => ({
-    payment: paymentState.payment,
-    loading: false,
-    error: undefined,
-    refetch: vi.fn(),
-    poll: vi.fn(),
-    confirmingLateSuccess: false,
-  }),
-}));
+const mockRefetchPayment = vi.fn();
+
+vi.mock('@/lib/hooks/usePayment', async () => {
+  const actual =
+    await vi.importActual<typeof import('@/lib/hooks/usePayment')>('@/lib/hooks/usePayment');
+  return {
+    ...actual,
+    usePayment: () => ({
+      payment: paymentState.payment,
+      loading: false,
+      error: undefined,
+      refetch: mockRefetchPayment,
+      poll: vi.fn(),
+      confirmingLateSuccess: false,
+    }),
+  };
+});
 
 const createWrapper = createApolloTestWrapper;
 
@@ -184,6 +191,7 @@ describe('PaymentPage', () => {
   beforeEach(() => {
     mockReplace.mockReset();
     mockPush.mockReset();
+    mockRefetchPayment.mockReset();
     mockCreatePayment.mockReset();
     mockCreatePayment.mockResolvedValue(sampleRetryPendingPayment);
     checkoutState.creatingPayment = false;
@@ -351,8 +359,9 @@ describe('PaymentPage', () => {
     expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 
-  it('bank transfer pending CTA navigates to thank-you without waiting for paid', async () => {
+  it('bank transfer status check refetches and stays on page while pending', async () => {
     const user = userEvent.setup();
+    mockRefetchPayment.mockResolvedValue(undefined);
     paymentState.payment = {
       ...samplePendingPayment,
       paymentMethod: 'bank_transfer',
@@ -364,18 +373,49 @@ describe('PaymentPage', () => {
     render(<PaymentPage />, { wrapper: createWrapper() });
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'ยืนยันชำระเงินแล้ว' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' })).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: 'ยืนยันชำระเงินแล้ว' }));
+    await user.click(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' }));
+
+    await waitFor(() => {
+      expect(mockRefetchPayment).toHaveBeenCalledTimes(1);
+    });
+    expect(mockReplace).not.toHaveBeenCalledWith(`/thank-you/${CHECKOUT_ORDER_ID}`);
+    expect(paymentState.payment.status).toBe('pending');
+  });
+
+  it('bank transfer status check navigates to thank-you after refetch returns paid', async () => {
+    const user = userEvent.setup();
+    mockRefetchPayment.mockResolvedValue(undefined);
+    paymentState.payment = {
+      ...samplePendingPayment,
+      paymentMethod: 'bank_transfer',
+      qrCodeUrl: null,
+      authorizeUri: null,
+      expiresAt: null,
+    };
+
+    const { rerender } = render(<PaymentPage />, { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' }));
+
+    paymentState.payment = {
+      ...samplePendingBankTransferPayment,
+      status: 'paid',
+    };
+    rerender(<PaymentPage />);
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith(`/thank-you/${CHECKOUT_ORDER_ID}`);
     });
-    expect(paymentState.payment.status).toBe('pending');
   });
 
-  it('PromptPay QR wait keeps ชำระเงินเสร็จสิ้น disabled and does not navigate yet', async () => {
+  it('PromptPay QR wait has no complete CTA and does not navigate to thank-you', async () => {
     paymentState.payment = samplePendingPayment;
 
     render(<PaymentPage />, { wrapper: createWrapper() });
@@ -384,29 +424,12 @@ describe('PaymentPage', () => {
       expect(screen.getByRole('img', { name: 'PromptPay QR Code' })).toBeInTheDocument();
     });
 
-    expect(screen.getByRole('button', { name: 'ชำระเงินเสร็จสิ้น' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'ชำระเงินเสร็จสิ้น' })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'เปลี่ยนช่องทางการชำระเงิน' })).toBeInTheDocument();
     expect(mockReplace).not.toHaveBeenCalledWith(`/thank-you/${CHECKOUT_ORDER_ID}`);
-  });
-
-  it('PromptPay ชำระเงินเสร็จสิ้น redirects to thank-you after 5 seconds', () => {
-    vi.useFakeTimers();
-    paymentState.payment = samplePendingPayment;
-
-    render(<PaymentPage />, { wrapper: createWrapper() });
-
-    const complete = screen.getByRole('button', { name: 'ชำระเงินเสร็จสิ้น' });
-    expect(complete).toBeDisabled();
-
-    act(() => {
-      vi.advanceTimersByTime(5_000);
-    });
-    expect(complete).toBeEnabled();
-
-    fireEvent.click(complete);
-    expect(mockReplace).toHaveBeenCalledWith(`/thank-you/${CHECKOUT_ORDER_ID}`);
   });
 
   it('falls back to paymentByOrderId when payment id lookup is not found', async () => {

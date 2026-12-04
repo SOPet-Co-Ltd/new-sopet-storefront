@@ -4,7 +4,7 @@ import { Button } from '@/components/atoms/Button';
 import { SpinnerIcon } from '@/components/atoms/icons/outline';
 import type { PaymentRecord } from '@/lib/hooks/usePayment';
 import { usePaymentCountdown } from '@/lib/hooks/usePaymentCountdown';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { isAllowed3dsAuthorizeUri } from '@/lib/payment/authorizeUri';
 import { hasQrExpiredAt } from '@/lib/payment/orderNotPayable';
 import { Payment3dsAutoRedirect, threeDSAutoRedirectStorageKey } from './Payment3dsAutoRedirect';
@@ -12,7 +12,7 @@ import { Payment3dsRedirectingState } from './Payment3dsRedirectingState';
 import { PaymentFailedState } from './PaymentFailedState';
 import { PaymentManual3dsLink } from './PaymentManual3dsLink';
 import { PaymentOrderNotPayableState } from './PaymentOrderNotPayableState';
-import { PaymentStatusCheckButton } from './PaymentStatusCheckButton';
+import { PAYMENT_STATUS_CHECK_LABEL, PaymentStatusCheckButton } from './PaymentStatusCheckButton';
 import { PaymentWaitingAfterReturnState } from './PaymentWaitingAfterReturnState';
 import { PaymentWaitingFrictionlessState } from './PaymentWaitingFrictionlessState';
 import { resolvePromptPayQrSrc, resolvePromptPayReferenceId } from '@/lib/payment/promptPayQr';
@@ -30,8 +30,6 @@ export type OrderPaymentFormProps = {
   onRetry?: () => void;
   /** One-shot refetch of payment status from the backend (no continuous polling). */
   onCheckStatus?: () => void | Promise<unknown>;
-  /** PromptPay QR: customer confirms they finished paying and goes to the success page. */
-  onPromptPayComplete?: () => void;
   onExpired?: () => void;
   /** Test seam / optional override for 3DS auto-redirect navigation */
   navigateToAuthorizeUri?: (uri: string) => void;
@@ -152,7 +150,7 @@ function BankTransferActionsChrome({
             });
           }}
         >
-          ยืนยันชำระเงินแล้ว
+          {PAYMENT_STATUS_CHECK_LABEL}
         </Button>
       ) : null}
       {onRetrySubmit ? (
@@ -183,18 +181,14 @@ function BankTransferActionsChrome({
   );
 }
 
-const PROMPT_PAY_COMPLETE_DELAY_MS = 5_000;
-
 /** Inline Mid-QR chrome (UI-LOCK-01 B) — local state resets when branch unmounts. */
 function MidQrChangeMethodChrome({
-  onComplete,
   onRetrySubmit,
   submitError,
   isSubmitting,
   onSubmittingChange,
   amountLabel,
 }: {
-  onComplete?: () => void;
   onRetrySubmit?: PaymentRetryPanelProps['onSubmit'];
   submitError?: PaymentRetryPanelProps['submitError'];
   isSubmitting?: PaymentRetryPanelProps['isSubmitting'];
@@ -202,28 +196,9 @@ function MidQrChangeMethodChrome({
   amountLabel?: string;
 }) {
   const [recoveryExpanded, setRecoveryExpanded] = useState(false);
-  const [completeEnabled, setCompleteEnabled] = useState(false);
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      setCompleteEnabled(true);
-    }, PROMPT_PAY_COMPLETE_DELAY_MS);
-    return () => window.clearTimeout(timeoutId);
-  }, []);
 
   return (
     <div className="flex flex-col items-stretch gap-3">
-      <Button
-        type="button"
-        variant="primary"
-        size="xl"
-        fill
-        className="w-full"
-        disabled={!completeEnabled}
-        onClick={onComplete}
-      >
-        ชำระเงินเสร็จสิ้น
-      </Button>
       <Button
         type="button"
         variant="neutral"
@@ -255,7 +230,6 @@ export function OrderPaymentForm({
   error,
   onRetry,
   onCheckStatus,
-  onPromptPayComplete,
   onExpired,
   navigateToAuthorizeUri,
   onRetryPayment,
@@ -421,7 +395,7 @@ export function OrderPaymentForm({
         title="สแกน QR เพื่อชำระเงิน"
         busy={false}
         hideTitle
-        className="max-w-[500px] px-4 py-5 md:max-w-[960px] md:px-6 md:py-6"
+        className="max-w-[500px] px-3 py-4 md:max-w-[960px] md:px-4 md:py-4"
       >
         <PromptPayQrWaitingState
           qrCodeSrc={qrCodeSrc ?? ''}
@@ -549,7 +523,7 @@ export function OrderPaymentForm({
         title="สแกน QR เพื่อชำระเงิน"
         busy={isRetryBusy}
         hideTitle
-        className="max-w-[500px] px-4 py-5 md:max-w-[960px] md:px-6 md:py-6"
+        className="max-w-[500px] px-3 py-4 md:max-w-[960px] md:px-4 md:py-4"
       >
         <PromptPayQrWaitingState
           qrCodeSrc={qrCodeSrc ?? ''}
@@ -561,7 +535,6 @@ export function OrderPaymentForm({
           actions={
             <MidQrChangeMethodChrome
               amountLabel={formatAmount(payment.amount, payment.currency)}
-              onComplete={onPromptPayComplete}
               onRetrySubmit={onRetryPayment}
               submitError={retrySubmitError}
               isSubmitting={retrySubmitting}

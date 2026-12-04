@@ -4,6 +4,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { formatThaiDateTime } from '@/lib/datetime/formatThaiDatetime';
 import { formatCountdown } from '@/lib/hooks/usePaymentCountdown';
+import { PaymentStatusCheckIndicator } from '@/components/organisms/OrderPaymentForm/PaymentStatusCheckIndicator';
 
 type PromptPayQrWaitingStateProps = {
   qrCodeSrc: string;
@@ -229,10 +230,14 @@ export function PromptPayQrWaitingState({
 
   return (
     <div
-      className="flex w-full flex-col gap-4 md:grid md:grid-cols-[minmax(260px,320px)_minmax(0,1fr)] md:items-start md:gap-6"
+      className="relative flex w-full flex-col gap-3 md:grid md:grid-cols-[minmax(260px,320px)_minmax(0,1fr)] md:items-start md:gap-4"
       data-testid="promptpay-qr-waiting"
     >
-      <div className="flex flex-col gap-1 text-center md:order-2 md:col-start-2 md:row-start-1 md:text-left">
+      <div className="absolute top-0 right-0 z-10">
+        <PaymentStatusCheckIndicator />
+      </div>
+
+      <div className="min-w-0 flex flex-col gap-1 pr-9 text-center md:order-2 md:col-start-2 md:row-start-1 md:text-left">
         <h1
           id="payment-waiting-title"
           className="text-lg font-semibold leading-7 text-sop-neutral-gray-200"

@@ -148,23 +148,9 @@ export default function PaymentPage() {
     [router],
   );
 
-  const handlePromptPayComplete = useCallback(() => {
-    if (!payment?.orderId) {
-      return;
-    }
-    // Customer ack before paid — allow Back onto the payment page until the order is paid.
-    redirectToThankYou(payment.orderId, false);
-  }, [payment, redirectToThankYou]);
-
   const handleCheckStatus = useCallback(() => {
-    // Bank transfer: customer acknowledges they transferred. Admin still confirms paid —
-    // do not wait for status===paid and do not call any mark-paid mutation.
-    if (payment?.paymentMethod === 'bank_transfer' && payment.orderId) {
-      redirectToThankYou(payment.orderId, false);
-      return;
-    }
     return refetch();
-  }, [payment, refetch, redirectToThankYou]);
+  }, [refetch]);
 
   useEffect(() => {
     if (lookupMode !== 'paymentId' || hasTriedFallback.current || loading) {
@@ -306,7 +292,6 @@ export default function PaymentPage() {
           void refetch();
         }}
         onCheckStatus={handleCheckStatus}
-        onPromptPayComplete={handlePromptPayComplete}
         onExpired={() => {
           void refetch();
         }}

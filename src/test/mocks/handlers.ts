@@ -304,6 +304,28 @@ export const handlers = [
     });
   }),
 
+  graphql.query('ValidatePromotions', () => {
+    return HttpResponse.json({
+      data: {
+        validatePromotions: {
+          __typename: 'ValidatePromotionsResult',
+          items: [
+            {
+              __typename: 'PromotionEligibilityResult',
+              id: 'promo-platform-1',
+              code: 'SAVE10',
+              name: samplePromotionValidation.name,
+              eligible: true,
+              ineligibilityReason: null,
+              discountAmount: samplePromotionValidation.discountAmount,
+              freeUnits: 0,
+            },
+          ],
+        },
+      },
+    });
+  }),
+
   graphql.query('ActiveStorePromotions', () => {
     return HttpResponse.json({
       data: { activeStorePromotions: [sampleStorePromotion] },

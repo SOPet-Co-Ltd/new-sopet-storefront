@@ -162,6 +162,7 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
         code: params.checkoutContext.promotionCode,
         subtotal: params.subtotal,
         lines: toPromotionEstimateCartLines(params.cart.items),
+        guestPhone: params.guestForm?.contactPhone ?? null,
         validatePromotion: params.checkoutHook.validatePromotion,
       });
     } catch (error) {

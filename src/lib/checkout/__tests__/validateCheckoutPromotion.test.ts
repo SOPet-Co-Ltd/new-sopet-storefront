@@ -22,6 +22,34 @@ describe('mapSoftIneligibilityReason (validate soft map)', () => {
 });
 
 describe('validateCheckoutPromotionCode lines + soft UX', () => {
+  it('passes guestPhone when provided for guest usage-limit preview', async () => {
+    const validatePromotion = vi.fn().mockResolvedValue({
+      code: 'ONCE10',
+      name: 'Once',
+      discountAmount: 0,
+      ineligibilityReason: 'PROMOTION_CUSTOMER_LIMIT',
+      freeUnits: 0,
+    });
+
+    await expect(
+      validateCheckoutPromotionCode({
+        code: 'ONCE10',
+        subtotal: 500,
+        guestPhone: '0812345678',
+        validatePromotion,
+      }),
+    ).rejects.toMatchObject({
+      name: 'SoftPromotionIneligibilityError',
+      message: 'คุณใช้โค้ดส่วนลดนี้ครบจำนวนครั้งแล้ว',
+    });
+
+    expect(validatePromotion).toHaveBeenCalledWith({
+      code: 'ONCE10',
+      subtotal: 500,
+      guestPhone: '0812345678',
+    });
+  });
+
   it('passes cart lines into validatePromotion input', async () => {
     const validatePromotion = vi.fn().mockResolvedValue({
       code: 'BUY2GET1',

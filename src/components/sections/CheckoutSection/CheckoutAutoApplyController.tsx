@@ -11,6 +11,11 @@ import {
 import { runCheckoutAutoApply } from '@/lib/checkout/runCheckoutAutoApply';
 import { toPromotionEstimateCartLines } from '@/lib/checkout/storePromotionUtils';
 import {
+  SoftPromotionIneligibilityError,
+  guestPhoneForPromotionValidation,
+  validateCheckoutPromotionCode,
+} from '@/lib/checkout/validateCheckoutPromotion';
+import {
   ActivePlatformPromotionsDocument,
   ValidatePromotionDocument,
   type ValidatePromotionInput,
@@ -19,6 +24,12 @@ import { useAuth } from '@/lib/hooks/useAuth';
 import { useCheckoutCartSelection } from '@/lib/hooks/useCheckoutCartSelection';
 import { useCheckout } from '@/lib/providers/CheckoutProvider';
 
+type CheckoutAutoApplyControllerProps = {
+  guestContactPhone?: string;
+  /** False while guest remember hydration is pending — avoids auto-apply before phone restore. */
+  guestIdentityReady: boolean;
+};
+
 /**
  * Invisible checkout orchestrator (UI Spec CheckoutAutoApplyController).
  * No toast / banner / spinner — FR-8 confirmation via existing applied surfaces only.
@@ -26,7 +37,10 @@ import { useCheckout } from '@/lib/providers/CheckoutProvider';
  * Once-gate is scoped to selected-cart fingerprint: remount/refresh with the same
  * cart does not re-run; a new order or cart content change does.
  */
-export function CheckoutAutoApplyController() {
+export function CheckoutAutoApplyController({
+  guestContactPhone = '',
+  guestIdentityReady,
+}: CheckoutAutoApplyControllerProps) {
   const client = useApolloClient();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const {
@@ -81,6 +95,11 @@ export function CheckoutAutoApplyController() {
   const storePromotionsRef = useRef(storePromotionsByStoreId);
   const shippingByStoreIdRef = useRef(shippingByStoreId);
 
+  const guestPhone = useMemo(
+    () => guestPhoneForPromotionValidation(isAuthenticated, guestContactPhone),
+    [guestContactPhone, isAuthenticated],
+  );
+
   // Keep C1 / shipping snapshots current without putting promotion or shipping
   // state in the auto-apply deps (sibling store writes / per-store shipping
   // defaults must not re-enter the orchestrator).
@@ -123,11 +142,99 @@ export function CheckoutAutoApplyController() {
   const platformSettled =
     Boolean(platformError) || (platformData !== undefined && !platformLoading);
   // Wait for auth hydration so members-only validates see the bearer token (or confirmed guest).
-  const ready = cartReady && platformSettled && !authLoading;
+  const ready = cartReady && platformSettled && !authLoading && guestIdentityReady;
   const platformPromotions = useMemo(
     () => platformData?.activePlatformPromotions ?? [],
     [platformData?.activePlatformPromotions],
   );
+
+  // Drop applied promos when guest phone identity shows per-customer limit exhausted.
+  useEffect(() => {
+    if (isAuthenticated || !guestPhone) {
+      return;
+    }
+
+    const storeSubtotals = Object.fromEntries(
+      selectedItemsByStore.map((group) => [group.storeId, group.subtotal]),
+    );
+    const shippingSnapshot = shippingByStoreIdRef.current;
+
+    void (async () => {
+      const platformCode = promotionCodeRef.current;
+      if (platformCode) {
+        try {
+          await validateCheckoutPromotionCode({
+            code: platformCode,
+            subtotal: selectedSubtotal,
+            shippingFee: Object.values(shippingSnapshot).reduce(
+              (sum, row) => sum + (row.shippingFee ?? 0),
+              0,
+            ),
+            lines: toPromotionEstimateCartLines(selectedItems),
+            guestPhone,
+            validatePromotion,
+          });
+        } catch (error) {
+          if (
+            error instanceof SoftPromotionIneligibilityError &&
+            error.ineligibilityReason === 'PROMOTION_CUSTOMER_LIMIT'
+          ) {
+            setPromotion(null);
+            setPromotionName(null);
+            setPromotionDiscount(0);
+            setPromotionType(null);
+            setPromotionDiscountValue(null);
+            setPromotionMaxDiscountAmount(null);
+            setPromotionFreeUnits(null);
+            setPromotionProductId(null);
+          }
+        }
+      }
+
+      for (const [storeId, selection] of Object.entries(storePromotionsRef.current)) {
+        if (!selection?.code) {
+          continue;
+        }
+
+        try {
+          await validateCheckoutPromotionCode({
+            code: selection.code,
+            subtotal: storeSubtotals[storeId] ?? 0,
+            storeId,
+            shippingFee: shippingSnapshot[storeId]?.shippingFee ?? 0,
+            lines: toPromotionEstimateCartLines(
+              selectedItemsByStore.find((group) => group.storeId === storeId)?.items ?? [],
+            ),
+            guestPhone,
+            validatePromotion,
+          });
+        } catch (error) {
+          if (
+            error instanceof SoftPromotionIneligibilityError &&
+            error.ineligibilityReason === 'PROMOTION_CUSTOMER_LIMIT'
+          ) {
+            setStorePromotion(storeId, null);
+          }
+        }
+      }
+    })();
+  }, [
+    guestPhone,
+    isAuthenticated,
+    selectedItems,
+    selectedItemsByStore,
+    selectedSubtotal,
+    setPromotion,
+    setPromotionDiscount,
+    setPromotionDiscountValue,
+    setPromotionFreeUnits,
+    setPromotionMaxDiscountAmount,
+    setPromotionName,
+    setPromotionProductId,
+    setPromotionType,
+    setStorePromotion,
+    validatePromotion,
+  ]);
 
   useEffect(() => {
     if (!ready || !cartFingerprint) {
@@ -201,6 +308,7 @@ export function CheckoutAutoApplyController() {
           platformLines: toPromotionEstimateCartLines(selectedItems),
           storeLinesByStoreId,
           platformPromotions,
+          guestPhone,
           validatePromotion,
           client,
           setPromotion,
@@ -223,6 +331,7 @@ export function CheckoutAutoApplyController() {
   }, [
     ready,
     cartFingerprint,
+    guestPhone,
     isAuthenticated,
     selectedItemsByStore,
     selectedItems,

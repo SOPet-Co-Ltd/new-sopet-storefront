@@ -121,6 +121,37 @@ describe('useCheckout', () => {
     expect(validation).toEqual(samplePromotionValidation);
   });
 
+  it('returns promotion validation with shipping fee and guest phone on input', async () => {
+    server.use(
+      graphql.query('ValidatePromotion', ({ variables }) => {
+        expect(variables).toMatchObject({
+          input: {
+            code: 'SAVE10',
+            subtotal: 0,
+            shippingFee: 0,
+            guestPhone: '0812345678',
+          },
+        });
+        return HttpResponse.json({
+          data: { validatePromotion: samplePromotionValidation },
+        });
+      }),
+    );
+
+    const { result } = renderHook(() => useCheckout(), {
+      wrapper: createWrapper(),
+    });
+
+    const validation = await result.current.validatePromotion({
+      code: 'SAVE10',
+      subtotal: 0,
+      shippingFee: 0,
+      guestPhone: '0812345678',
+    });
+
+    expect(validation?.code).toBe('SAVE10');
+  });
+
   it('calls createOrder and createPayment with typed variables', async () => {
     server.use(
       graphql.mutation('CreateOrder', ({ variables }) => {

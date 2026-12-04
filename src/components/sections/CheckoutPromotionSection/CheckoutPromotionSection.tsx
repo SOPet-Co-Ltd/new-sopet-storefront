@@ -149,7 +149,11 @@ function PlatformPromotionBottomCard({
   );
 }
 
-export function CheckoutPromotionSection() {
+type CheckoutPromotionSectionProps = {
+  guestContactPhone?: string;
+};
+
+export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotionSectionProps) {
   const isMobile = useIsMobile(768);
   const { isAuthenticated } = useAuth();
   const isGuest = !isAuthenticated;
@@ -304,6 +308,7 @@ export function CheckoutPromotionSection() {
         shippingFee: platformShippingFee,
         lines: cartLines,
         promotions: promotions as StorePromotion[],
+        ...(isGuest && guestContactPhone ? { guestPhone: guestContactPhone } : {}),
         validatePromotion,
         setPromotion,
         setPromotionName,
@@ -438,6 +443,7 @@ export function CheckoutPromotionSection() {
         shippingFee={platformShippingFee}
         cartLines={cartLines}
         appliedPromotion={appliedPromotion}
+        guestContactPhone={guestContactPhone}
         onClose={() => setIsModalOpen(false)}
         onConfirm={handleModalConfirm}
         sharedListTime={{

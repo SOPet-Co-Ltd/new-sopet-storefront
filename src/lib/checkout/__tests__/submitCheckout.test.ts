@@ -78,6 +78,7 @@ function createSubmitParams(overrides?: Partial<SubmitCheckoutParams>): SubmitCh
     cart: sampleCart,
     guestForm,
     subtotal: 890,
+    payableTotalThb: 890,
     checkoutHook: createCheckoutHook(),
     ...overrides,
   };
@@ -454,6 +455,54 @@ describe('submitCheckout', () => {
     await expect(submitCheckout(createSubmitParams({ step: 'shipping' }))).rejects.toBeInstanceOf(
       SubmitCheckoutError,
     );
+  });
+
+  it('blocks submit before createOrder when payable total is ฿0 (iss-0091)', async () => {
+    const createOrder = vi.fn();
+    const createPayment = vi.fn();
+
+    await expect(
+      submitCheckout(
+        createSubmitParams({
+          payableTotalThb: 0,
+          checkoutHook: createCheckoutHook({ createOrder, createPayment }),
+        }),
+        createSubmitCheckoutGuard(),
+      ),
+    ).rejects.toMatchObject({
+      code: 'order_failed',
+      message: 'ไม่สามารถชำระเงินออนไลน์ได้เมื่อยอดชำระเป็น 0 บาท',
+    });
+
+    expect(createOrder).not.toHaveBeenCalled();
+    expect(createPayment).not.toHaveBeenCalled();
+  });
+
+  it('does not retry createOrder or call createPayment when ZERO_AMOUNT_NOT_CHARGEABLE (iss-0091)', async () => {
+    const createOrder = vi.fn().mockRejectedValue({
+      graphQLErrors: [
+        {
+          extensions: { code: 'ZERO_AMOUNT_NOT_CHARGEABLE' },
+          message: 'ZERO_AMOUNT_NOT_CHARGEABLE',
+        },
+      ],
+    });
+    const createPayment = vi.fn().mockResolvedValue(samplePendingPayment);
+
+    await expect(
+      submitCheckout(
+        createSubmitParams({
+          checkoutHook: createCheckoutHook({ createOrder, createPayment }),
+        }),
+        createSubmitCheckoutGuard(),
+      ),
+    ).rejects.toMatchObject({
+      code: 'order_failed',
+      message: 'ไม่สามารถชำระเงินออนไลน์ได้เมื่อยอดชำระเป็น 0 บาท',
+    });
+
+    expect(createOrder).toHaveBeenCalledTimes(1);
+    expect(createPayment).not.toHaveBeenCalled();
   });
 
   it('retries createOrder without promos when INSUFFICIENT_QTY is thrown (not order_failed)', async () => {

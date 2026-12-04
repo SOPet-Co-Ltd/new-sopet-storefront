@@ -96,6 +96,10 @@ vi.mock('@/lib/hooks/useCheckoutCartSelection', () => ({
   useCheckoutCartSelection: () => cartSelectionState,
 }));
 
+vi.mock('@/lib/hooks/useCheckoutTotals', () => ({
+  useCheckoutTotals: () => ({ finalPrice: 100 }),
+}));
+
 vi.mock('@/lib/hooks/useCheckout', () => ({
   useCheckout: () => ({
     validatePromotion: vi.fn(),

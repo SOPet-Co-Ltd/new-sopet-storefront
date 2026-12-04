@@ -78,6 +78,8 @@ export type SubmitCheckoutParams = {
   cart: Parameters<typeof toCreateOrderInput>[1];
   guestForm: GuestCheckoutFormState | null;
   subtotal: number;
+  /** Checkout summary payable total (THB) — used to block ฿0 online payment before createOrder. */
+  payableTotalThb: number;
   checkoutHook: Pick<UseCheckoutResult, 'validatePromotion' | 'createOrder' | 'createPayment'>;
   cardToken?: string | null;
   /** RSA-encrypted CVV for the card token or saved card; sent with createPayment only, never persisted. */
@@ -127,6 +129,25 @@ function resolvePaymentRedirectId(paymentId: string | undefined, orderId: string
   return paymentId ?? orderId;
 }
 
+function rejectZeroPayableOnlineCheckout(
+  payableTotalThb: number,
+  paymentMethod: CreateOrderCheckoutContext['paymentMethod'],
+): void {
+  if (Math.round(payableTotalThb * 100) !== 0) {
+    return;
+  }
+  if (paymentMethod) {
+    const apiMethod = mapCheckoutPaymentMethodForApi(paymentMethod);
+    if (isNonOmiseApiPaymentMethod(apiMethod)) {
+      return;
+    }
+  }
+  throw new SubmitCheckoutError(
+    getErrorMessageByCode(ERROR_CODES.ZERO_AMOUNT_NOT_CHARGEABLE, 'ไม่สามารถดำเนินการชำระเงินได้'),
+    'order_failed',
+  );
+}
+
 async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCheckoutResult> {
   if (params.step !== 'review') {
     throw new SubmitCheckoutError(
@@ -160,6 +181,8 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
     throw new SubmitCheckoutError(emailErrors.email ?? 'รูปแบบอีเมลไม่ถูกต้อง', 'order_failed');
   }
 
+  rejectZeroPayableOnlineCheckout(params.payableTotalThb, params.checkoutContext.paymentMethod);
+
   const orderInput = toCreateOrderInput(params.guestForm, params.cart, params.checkoutContext);
 
   let order: Awaited<ReturnType<UseCheckoutResult['createOrder']>>;
@@ -174,6 +197,12 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
     }
 
     const code = extractPromotionErrorCode(error);
+    if (code === ERROR_CODES.ZERO_AMOUNT_NOT_CHARGEABLE) {
+      throw new SubmitCheckoutError(
+        getErrorMessage(error, 'ไม่สามารถดำเนินการชำระเงินได้'),
+        'order_failed',
+      );
+    }
     if (code === ORDER_CONTAINS_SUSPENDED_STORE_ERROR_CODE) {
       throw new SubmitCheckoutError(
         STORE_SUSPENSION_HOLD_COPY.checkoutCreateSuspended,
@@ -269,7 +298,18 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
           : {}),
   };
 
-  const payment = await params.checkoutHook.createPayment(paymentInput);
+  let payment: Awaited<ReturnType<UseCheckoutResult['createPayment']>>;
+  try {
+    payment = await params.checkoutHook.createPayment(paymentInput);
+  } catch (error) {
+    if (extractErrorCode(error) === ERROR_CODES.ZERO_AMOUNT_NOT_CHARGEABLE) {
+      throw new SubmitCheckoutError(
+        getErrorMessage(error, 'ไม่สามารถดำเนินการชำระเงินได้'),
+        'payment_failed',
+      );
+    }
+    throw error;
+  }
   if (!payment?.id) {
     throw new SubmitCheckoutError('ไม่สามารถสร้างรายการชำระเงินได้', 'payment_failed');
   }

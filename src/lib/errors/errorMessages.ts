@@ -264,6 +264,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.VARIANT_REQUIRED]: 'กรุณาเลือกตัวเลือกสินค้า',
   [ERROR_CODES.VENDOR_NOT_FOUND]: 'ไม่พบผู้ขาย',
   [ERROR_CODES.WEBHOOK_NOT_FOUND]: 'ไม่พบ webhook',
+  [ERROR_CODES.ZERO_AMOUNT_NOT_CHARGEABLE]: 'ไม่สามารถชำระเงินออนไลน์ได้เมื่อยอดชำระเป็น 0 บาท',
 } as const satisfies Record<ErrorCode, string>;
 
 export type ErrorMessageCode = keyof typeof ERROR_MESSAGES;

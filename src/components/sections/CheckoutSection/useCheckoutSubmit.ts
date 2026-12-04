@@ -32,6 +32,7 @@ import { useAuth } from '@/lib/hooks/useAuth';
 import type { UseAddressesResult } from '@/lib/hooks/useAddresses';
 import { useCheckout as useCheckoutMutations } from '@/lib/hooks/useCheckout';
 import { useCheckoutCartSelection } from '@/lib/hooks/useCheckoutCartSelection';
+import { useCheckoutTotals } from '@/lib/hooks/useCheckoutTotals';
 import { useCheckout } from '@/lib/providers/CheckoutProvider';
 import {
   checkoutLoginRedirectUrl,
@@ -84,6 +85,7 @@ export function useCheckoutSubmit(
     isSubmitting,
     setIsSubmitting,
   } = useCheckout();
+  const { finalPrice: payableTotalThb } = useCheckoutTotals();
   const submitGuardRef = useRef(createSubmitCheckoutGuard());
   /** Sync lock so double-clicks before React re-renders are ignored. */
   const submittingRef = useRef(false);
@@ -204,6 +206,7 @@ export function useCheckoutSubmit(
             // Keep form so checkout email reaches createOrder for guest and logged-in.
             guestForm,
             subtotal,
+            payableTotalThb,
             checkoutHook: checkoutMutations,
             cardToken: finalCardToken,
             cardSecurityCodeCipher: finalCardSecurityCodeCipher,
@@ -277,6 +280,7 @@ export function useCheckoutSubmit(
       router,
       step,
       subtotal,
+      payableTotalThb,
     ],
   );
 

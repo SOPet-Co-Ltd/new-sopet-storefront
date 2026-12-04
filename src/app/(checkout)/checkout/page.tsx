@@ -154,7 +154,7 @@ export default function CheckoutPage() {
     ],
   );
 
-  const { handleSubmit, isSubmitting, canSubmit } = useCheckoutSubmit(guestForm, {
+  const { handleSubmit, isSubmitting, canSubmit, submitError } = useCheckoutSubmit(guestForm, {
     addressSubmitContext,
   });
   const cardPaymentReady = useCheckoutCardPaymentReady();
@@ -234,6 +234,7 @@ export default function CheckoutPage() {
                 onSubmit={handleSubmit}
                 isSubmitting={isSubmitting}
                 canSubmit={canPay}
+                submitError={submitError}
               />
             </div>
           </div>
@@ -242,6 +243,7 @@ export default function CheckoutPage() {
           onSubmit={handleSubmit}
           isSubmitting={isSubmitting}
           canSubmit={canPay}
+          submitError={submitError}
         />
       </div>
       {isSubmitting ? <CheckoutProcessingShield /> : null}

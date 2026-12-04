@@ -9,12 +9,13 @@ import {
   resetAutoApplyOnceGateMemory,
 } from '@/lib/checkout/autoApplyOnceGate';
 
-const { runCheckoutAutoApply } = vi.hoisted(() => ({
+const { runCheckoutAutoApply, apolloQuery } = vi.hoisted(() => ({
   runCheckoutAutoApply: vi.fn(async () => ({
     settled: true as const,
     appliedPlatformCode: null,
     appliedStoreCodes: {},
   })),
+  apolloQuery: vi.fn(),
 }));
 
 vi.mock('@/lib/checkout/runCheckoutAutoApply', () => ({
@@ -28,7 +29,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@apollo/client/react', () => ({
-  useApolloClient: () => ({ query: vi.fn() }),
+  useApolloClient: () => ({ query: apolloQuery }),
   useQuery: () => ({
     data: {
       activePlatformPromotions: [{ id: 'p1', code: 'PLAT', autoApply: true, priority: 1 }],
@@ -252,5 +253,34 @@ describe('CheckoutAutoApplyController', () => {
       setTimeout(resolve, 50);
     });
     expect(runCheckoutAutoApply).not.toHaveBeenCalled();
+  });
+
+  it('removes a coupon the guest phone already used, including one applied after the phone is known', async () => {
+    apolloQuery.mockResolvedValue({
+      data: {
+        validatePromotion: {
+          code: 'ONCE',
+          name: 'ใช้ได้ครั้งเดียว',
+          discountAmount: 0,
+          ineligibilityReason: 'PROMOTION_CUSTOMER_LIMIT',
+          freeUnits: 0,
+        },
+      },
+    });
+
+    const view = renderController({ guestContactPhone: '0932937667' });
+
+    await waitFor(() => {
+      expect(runCheckoutAutoApply).toHaveBeenCalled();
+    });
+
+    mockCheckout.promotionCode = 'ONCE';
+    view.rerender(
+      <CheckoutAutoApplyController guestIdentityReady guestContactPhone="0932937667" />,
+    );
+
+    await waitFor(() => {
+      expect(mockCheckout.setPromotion).toHaveBeenCalledWith(null);
+    });
   });
 });

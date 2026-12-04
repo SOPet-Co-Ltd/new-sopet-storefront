@@ -109,6 +109,16 @@ export function CheckoutAutoApplyController({
     shippingByStoreIdRef.current = shippingByStoreId;
   }, [promotionCode, storePromotionsByStoreId, shippingByStoreId]);
 
+  const appliedStorePromotionKey = useMemo(
+    () =>
+      Object.entries(storePromotionsByStoreId)
+        .filter(([, selection]) => selection?.code)
+        .map(([storeId, selection]) => `${storeId}:${selection?.code}`)
+        .sort()
+        .join('|'),
+    [storePromotionsByStoreId],
+  );
+
   const cartFingerprint = useMemo(
     () =>
       buildAutoApplyCartFingerprint(
@@ -234,6 +244,8 @@ export function CheckoutAutoApplyController({
     setPromotionType,
     setStorePromotion,
     validatePromotion,
+    promotionCode,
+    appliedStorePromotionKey,
   ]);
 
   useEffect(() => {

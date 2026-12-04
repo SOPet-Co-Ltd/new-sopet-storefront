@@ -51,12 +51,14 @@ type CheckoutSummarySectionProps = {
   onSubmit: () => void | Promise<void>;
   isSubmitting: boolean;
   canSubmit: boolean;
+  submitError?: string | null;
 };
 
 export function CheckoutSummarySection({
   onSubmit,
   isSubmitting,
   canSubmit,
+  submitError,
 }: CheckoutSummarySectionProps) {
   const { isAuthenticated } = useAuth();
   const totals = useCheckoutTotals();
@@ -147,6 +149,16 @@ export function CheckoutSummarySection({
             คุณประหยัดไป {formatPrice(totals.savingsTotal)} จากออเดอร์นี้
           </p>
         </div>
+      ) : null}
+
+      {submitError ? (
+        <p
+          className="mt-sop-16px hidden sop-body-sm-regular text-sop-system-error-500 md:block"
+          role="alert"
+          data-testid="checkout-submit-error"
+        >
+          {submitError}
+        </p>
       ) : null}
 
       <Button

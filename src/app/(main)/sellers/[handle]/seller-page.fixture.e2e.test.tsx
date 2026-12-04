@@ -36,4 +36,22 @@ describe('Seller page fixture-e2e', () => {
     expect(screen.getByText(sampleProductCard.name)).toBeInTheDocument();
     expect(screen.queryByTestId('seller-storefront-skeleton')).not.toBeInTheDocument();
   });
+
+  // iss-0078: catalog total must come from SSR pagination, not 0 while products render.
+  it('shows สินค้าทั้งหมด with SSR total when client products query is skipped', () => {
+    render(
+      <SellerStorefront
+        handle={sampleStore.slug}
+        activeTab="products"
+        initialStore={sampleStore}
+        initialProducts={[sampleProductCard]}
+        initialTotal={12}
+        initialTotalPages={1}
+      />,
+      { wrapper: createApolloTestWrapper() },
+    );
+
+    expect(screen.getByText('สินค้าทั้งหมด 12')).toBeInTheDocument();
+    expect(screen.queryByText('สินค้าทั้งหมด 0')).not.toBeInTheDocument();
+  });
 });

@@ -25,6 +25,8 @@ type SellerTabsProps = {
   storeHandle: string;
   storeId: string;
   initialProducts?: ProductsQuery['products']['items'];
+  initialTotal?: number;
+  initialTotalPages?: number;
 };
 
 type TabItem = {
@@ -76,7 +78,14 @@ function TabContent({
   return <div className="mt-6">{children}</div>;
 }
 
-export function SellerTabs({ activeTab, storeHandle, storeId, initialProducts }: SellerTabsProps) {
+export function SellerTabs({
+  activeTab,
+  storeHandle,
+  storeId,
+  initialProducts,
+  initialTotal,
+  initialTotalPages,
+}: SellerTabsProps) {
   const tabs: TabItem[] = [
     { label: 'products', href: buildSellerHref(storeHandle) },
     { label: 'reviews', href: buildSellerReviewsHref(storeHandle) },
@@ -107,7 +116,12 @@ export function SellerTabs({ activeTab, storeHandle, storeId, initialProducts }:
 
       <TabContent activeTab={activeTab} value="products">
         <Suspense fallback={<ProductListingSkeleton />}>
-          <ProductListing storeId={storeId} initialProducts={initialProducts} />
+          <ProductListing
+            storeId={storeId}
+            initialProducts={initialProducts}
+            initialTotal={initialTotal}
+            initialTotalPages={initialTotalPages}
+          />
         </Suspense>
       </TabContent>
 
@@ -123,6 +137,8 @@ type SellerStorefrontProps = {
   activeTab: SellerTab;
   initialStore?: StoreDetail | null;
   initialProducts?: ProductsQuery['products']['items'];
+  initialTotal?: number;
+  initialTotalPages?: number;
 };
 
 function SellerStorefrontSkeleton() {
@@ -147,6 +163,8 @@ export function SellerStorefront({
   activeTab,
   initialStore,
   initialProducts,
+  initialTotal,
+  initialTotalPages,
 }: SellerStorefrontProps) {
   const { store: fetchedStore, loading, error } = useStore({ slug: handle });
   const store = fetchedStore ?? initialStore ?? null;
@@ -180,6 +198,8 @@ export function SellerStorefront({
         storeHandle={store.slug}
         storeId={store.id}
         initialProducts={initialProducts}
+        initialTotal={initialTotal}
+        initialTotalPages={initialTotalPages}
       />
     </>
   );

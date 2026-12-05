@@ -36,6 +36,7 @@ import {
   resolvePurchaseVariant,
   type VariantOptions,
 } from './variantUtils';
+import { cartActionLabel, priceUnavailableLabel } from './purchaseAvailability';
 import type { ProductVariantPickerIntent } from '@/components/organisms/ProductVariantPickerSheet';
 
 function formatThPrice(value: number): string {
@@ -122,13 +123,24 @@ export default function ProductDetailsVariantSelection({
         })
       : null;
 
-  const hasAnyPrice = variantUnitPrice > 0;
+  const isZeroPrice = variantUnitPrice <= 0;
+  // No product field represents a region restriction. Price 0 must not imply one.
+  const isRegionRestricted = false;
+  const hasAnyPrice = !isZeroPrice && !isRegionRestricted;
+  const isOutOfStock = variantId != null && variantStock <= 0;
+  const cartLabel = cartActionLabel({
+    regionRestricted: isRegionRestricted,
+    zeroPrice: isZeroPrice,
+    outOfStock: isOutOfStock,
+  });
+  const unavailableLabel = priceUnavailableLabel({
+    regionRestricted: isRegionRestricted,
+    zeroPrice: isZeroPrice,
+  });
 
   const variantRequired = hasAnyPrice && variantId == null;
 
   const shouldOpenMobileVariantSheet = isBelowLg && (variantRequired || !isPurchaseSectionInView);
-
-  const isOutOfStock = variantId != null && variantStock <= 0;
 
   const safeQuantity = purchaseVariant
     ? Math.min(Math.max(productQuantity, 1), Math.max(variantStock, 1))
@@ -283,14 +295,12 @@ export default function ProductDetailsVariantSelection({
 
   return (
     <div className="flex flex-col gap-4 lg:gap-8" data-testid="product-variant-selection">
-      {hasAnyPrice && (
-        <ProductVariants
-          product={product}
-          selectedOptions={selectedOptions}
-          onOptionChange={handleOptionChange}
-          findVariantStock={findVariantStock}
-        />
-      )}
+      <ProductVariants
+        product={product}
+        selectedOptions={selectedOptions}
+        onOptionChange={handleOptionChange}
+        findVariantStock={findVariantStock}
+      />
 
       <ProductDetailQuantitySelection
         variantStock={variantStock}
@@ -319,6 +329,13 @@ export default function ProductDetailsVariantSelection({
                 </span>
               ) : null}
             </div>
+          ) : unavailableLabel ? (
+            <span
+              className="text-sm font-medium text-sop-neutral-gray-400 lg:hidden"
+              data-testid="mobile-sticky-variant-price"
+            >
+              {unavailableLabel}
+            </span>
           ) : null}
 
           <div className="flex w-full items-center gap-3">
@@ -340,8 +357,8 @@ export default function ProductDetailsVariantSelection({
               aria-label={
                 isAddingToCart
                   ? 'กำลังเพิ่มสินค้าลงตะกร้า กรุณารอสักครู่'
-                  : isOutOfStock
-                    ? 'สินค้าหมด'
+                  : !hasAnyPrice || isOutOfStock
+                    ? cartLabel
                     : `เพิ่ม ${product.name} ลงตะกร้า`
               }
             >
@@ -361,11 +378,7 @@ export default function ProductDetailsVariantSelection({
                       : 'hidden lg:inline',
                   )}
                 >
-                  {!hasAnyPrice
-                    ? 'NOT AVAILABLE IN YOUR REGION'
-                    : isOutOfStock
-                      ? 'สินค้าหมด'
-                      : 'เพิ่มใส่ตะกร้า'}
+                  {cartLabel}
                 </span>
               </span>
             </Button>
@@ -382,9 +395,11 @@ export default function ProductDetailsVariantSelection({
               aria-label={
                 isBuyingNow
                   ? 'กำลังดำเนินการซื้อสินค้า กรุณารอสักครู่'
-                  : isOutOfStock
-                    ? 'สินค้าหมด'
-                    : `ซื้อ ${product.name} เลย`
+                  : !hasAnyPrice
+                    ? cartLabel
+                    : isOutOfStock
+                      ? 'สินค้าหมด'
+                      : `ซื้อ ${product.name} เลย`
               }
             >
               <span className="block text-center leading-tight">ซื้อเลย</span>

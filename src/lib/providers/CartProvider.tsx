@@ -66,6 +66,11 @@ export type CartContextValue = {
   removeItem: (itemId: string) => Promise<void>;
   pruneDeselectedIds: (itemIds: string[]) => void;
   refetch: () => Promise<unknown>;
+  /**
+   * Set remaining quantities after a pinned checkout order, without success toasts.
+   * Quantity <= 0 removes the line.
+   */
+  adjustCheckoutLines: (adjustments: Array<{ itemId: string; quantity: number }>) => Promise<void>;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -477,6 +482,39 @@ export function CartProvider({ children }: { children: ReactNode }) {
     ],
   );
 
+  const adjustCheckoutLines = useCallback(
+    async (adjustments: Array<{ itemId: string; quantity: number }>) => {
+      if (adjustments.length === 0) return;
+
+      const activeSessionId = getSessionIdForCart();
+      const sessionArg = isAuthenticated ? undefined : activeSessionId;
+
+      await runCartMutation(async () => {
+        for (const adjustment of adjustments) {
+          if (adjustment.quantity <= 0) {
+            await removeCartItemMutation({
+              variables: {
+                input: { itemId: adjustment.itemId, sessionId: sessionArg },
+              },
+            });
+            continue;
+          }
+
+          await updateCartItemMutation({
+            variables: {
+              input: {
+                itemId: adjustment.itemId,
+                quantity: adjustment.quantity,
+                sessionId: sessionArg,
+              },
+            },
+          });
+        }
+      }, 'ไม่สามารถอัปเดตจำนวนสินค้าได้');
+    },
+    [isAuthenticated, removeCartItemMutation, runCartMutation, updateCartItemMutation],
+  );
+
   const removeItem = useCallback(
     async (itemId: string) => {
       const activeSessionId = getSessionIdForCart();
@@ -552,6 +590,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem,
       pruneDeselectedIds,
       refetch: () => refetchCart(),
+      adjustCheckoutLines,
     }),
     [
       addItem,
@@ -567,6 +606,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items,
       itemsByStore,
       loading,
+      adjustCheckoutLines,
       pruneDeselectedIds,
       refetchCart,
       removeItem,

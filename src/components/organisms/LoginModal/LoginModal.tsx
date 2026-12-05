@@ -9,6 +9,7 @@ import { XIcon } from '@/components/atoms/icons/inline/XIcon';
 import { NOTICE_MESSAGES, type LoginNotice } from '@/components/molecules/LoginForm/LoginForm';
 import { ThaiPhoneInput } from '@/components/molecules/ThaiPhoneInput/ThaiPhoneInput';
 import { storeOtpPhone } from '@/lib/auth/otpPhone';
+import { holdCheckoutSelectionPinForLogin } from '@/lib/checkout/checkoutSelectionPin';
 import { getOtpSendErrorMessage } from '@/lib/errors/getErrorMessage';
 import { LoginPageImagesDocument } from '@/lib/graphql/generated/graphql';
 import { isValidThaiPhoneNumber, normalizeThaiPhoneNumber } from '@/lib/helpers/phone';
@@ -77,6 +78,8 @@ function LoginPhoneForm({ notice, onSuccess }: { notice: LoginNotice; onSuccess:
       const otpResult = await sendOtp(normalizedPhone);
       storeOtpPhone(normalizedPhone, otpResult.referenceCode);
       onSuccess();
+      // closeLoginModal clears the hold; set it again now that navigation is real.
+      holdCheckoutSelectionPinForLogin();
       router.push('/login/otp');
     } catch (submitError) {
       setError(getOtpSendErrorMessage(submitError));

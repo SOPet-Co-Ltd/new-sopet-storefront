@@ -21,6 +21,10 @@ import type {
 } from '@/lib/checkout/guestCheckoutValidation';
 import { useGuestCheckoutRememberHydration } from '@/lib/checkout/useGuestCheckoutRememberHydration';
 import { clearBuyNowCheckout } from '@/lib/checkout/buyNowCheckout';
+import {
+  holdCheckoutSelectionPinForLogin,
+  releaseCheckoutSelectionPinOnLeave,
+} from '@/lib/checkout/checkoutSelectionPin';
 import { clearAutoApplyAttempted } from '@/lib/checkout/autoApplyOnceGate';
 import { clearPendingCheckout, getPendingCheckout } from '@/lib/checkout/pendingCheckout';
 import { useAddresses } from '@/lib/hooks/useAddresses';
@@ -77,6 +81,8 @@ function CheckoutPageReset() {
           clearAutoApplyAttempted();
           // Leaving checkout abandons buy-now; the item was never added to cart.
           clearBuyNowCheckout();
+          // Login keeps the guest line pin. Any other leave ends this checkout.
+          releaseCheckoutSelectionPinOnLeave();
         }
       });
     };
@@ -108,6 +114,21 @@ export default function CheckoutPage() {
       clearBuyNowCheckout();
     }
   }, [isBuyNowMode]);
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest('a[href]');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') ?? '';
+      if (href === '/login' || href.startsWith('/login/') || href.startsWith('/login?')) {
+        holdCheckoutSelectionPinForLogin();
+      }
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
 
   useEffect(() => {
     if (loading || beginCheckoutTrackedRef.current || selectedItems.length === 0) {

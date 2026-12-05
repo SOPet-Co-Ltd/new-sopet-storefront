@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { type RefObject, useMemo, useState } from 'react';
+import { type RefObject, useState } from 'react';
 import { toast } from 'sonner';
 
 import { showSavedProductToast } from '@/components/atoms/SavedProductToast/SavedProductToast';
@@ -12,7 +12,6 @@ import { ProductShareModal } from '@/components/organisms/ProductShareModal/Prod
 import { ProductShowPrice } from '@/components/sections/ProductShowPrice/ProductShowPrice';
 
 import {
-  getDefaultVariant,
   readClientSearchParams,
   resolveSelectedOptionsFromSearchParams,
   toSearchParamsGetter,
@@ -83,12 +82,6 @@ export function ProductDetails({
 
   const setShareModalOpen = onShareModalOpenChange ?? setInternalShareOpen;
 
-  const hasAnyPrice = useMemo(() => {
-    const defaultVariant = getDefaultVariant(product.variants);
-
-    return (defaultVariant?.price ?? product.basePrice) > 0;
-  }, [product.basePrice, product.variants]);
-
   const isWishlisted = isFavorite(product.id);
 
   const handleWishlist = async () => {
@@ -151,9 +144,7 @@ export function ProductDetails({
           />
         </div>
 
-        {hasAnyPrice ? (
-          <ProductShowPrice product={product} selectedOptions={selectedOptions} />
-        ) : null}
+        <ProductShowPrice product={product} selectedOptions={selectedOptions} />
       </div>
 
       <ProductDetailsVariantSelection

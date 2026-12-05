@@ -106,7 +106,11 @@ const SAMPLE_PRODUCT: ProductDetail = {
   ],
 };
 
-function renderSelection(isMobile: boolean, selectedOptions: Record<string, string> = {}) {
+function renderSelection(
+  isMobile: boolean,
+  selectedOptions: Record<string, string> = {},
+  product: ProductDetail = SAMPLE_PRODUCT,
+) {
   useIsMobileMock.mockReturnValue(isMobile);
   const onSelectedOptionsChange = vi.fn();
   const ApolloWrapper = createApolloTestWrapper();
@@ -115,7 +119,7 @@ function renderSelection(isMobile: boolean, selectedOptions: Record<string, stri
     <ApolloWrapper>
       <CartProvider>
         <ProductDetailsVariantSelection
-          product={SAMPLE_PRODUCT}
+          product={product}
           selectedOptions={selectedOptions}
           onSelectedOptionsChange={onSelectedOptionsChange}
         />
@@ -174,6 +178,42 @@ describe('ProductDetailsVariantSelection variant prompt', () => {
 
     expect(screen.queryByTestId('product-variant-picker-sheet')).not.toBeInTheDocument();
     expect(mockAddItem).toHaveBeenCalledWith('var-1kg', 1);
+  });
+
+  // iss-0079 — selecting a 0 baht variant must not say the region is blocked.
+  it('does not label a zero-price variant as unavailable in the region', () => {
+    const product: ProductDetail = {
+      ...SAMPLE_PRODUCT,
+      variants: [
+        {
+          id: 'var-free',
+          sku: 'BS-FREE',
+          price: 0,
+          compareAtPrice: null,
+          stockQuantity: 10,
+          optionsJson: JSON.stringify({ Size: '500g' }),
+        },
+        {
+          id: 'var-1kg',
+          sku: 'BS-1KG',
+          price: 159,
+          compareAtPrice: null,
+          stockQuantity: 8,
+          optionsJson: JSON.stringify({ Size: '1kg' }),
+        },
+      ],
+    };
+
+    renderSelection(false, { Size: '500g' }, product);
+
+    const blockedButtons = screen.getAllByRole('button', { name: 'ไม่พร้อมจำหน่าย' });
+    expect(blockedButtons.length).toBeGreaterThan(0);
+    for (const button of blockedButtons) {
+      expect(button).toBeDisabled();
+    }
+    expect(screen.getAllByText('ไม่พร้อมจำหน่าย').length).toBeGreaterThan(0);
+    expect(screen.queryByText('NOT AVAILABLE IN YOUR REGION')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not available in your region')).not.toBeInTheDocument();
   });
 
   it('opens variant picker sheet on mobile when article is off-screen even if variant is complete', async () => {

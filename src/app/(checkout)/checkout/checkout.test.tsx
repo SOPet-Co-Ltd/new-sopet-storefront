@@ -233,6 +233,7 @@ describe('CheckoutPage', () => {
           {
             request: { query: CartDocument, variables: { sessionId: TEST_SESSION_ID } },
             result: { data: { cart: sampleCart } },
+            maxUsageCount: 10,
           },
         ]}
       >
@@ -268,6 +269,7 @@ describe('CheckoutPage', () => {
           {
             request: { query: CartDocument, variables: { sessionId: TEST_SESSION_ID } },
             result: { data: { cart: sampleCart } },
+            maxUsageCount: 10,
           },
         ]}
       >

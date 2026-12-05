@@ -30,6 +30,11 @@ import {
   SavedCardCvvCancelledError,
 } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
 import { clearPendingCheckout, setPendingCheckout } from '@/lib/checkout/pendingCheckout';
+import {
+  CHECKOUT_PRICE_CHANGED_MESSAGE,
+  CHECKOUT_PRICE_REFRESH_FAILED_MESSAGE,
+} from '@/lib/checkout/refreshCheckoutPrices';
+import { useRefreshCheckoutPrices } from '@/lib/checkout/useRefreshCheckoutPrices';
 import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 import type { UseAddressesResult } from '@/lib/hooks/useAddresses';
@@ -100,6 +105,7 @@ export function useCheckoutSubmit(
   } = useCheckout();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { finalPrice: payableTotalThb } = useCheckoutTotals();
+  const refreshCheckoutPrices = useRefreshCheckoutPrices();
   const submitGuardRef = useRef(createSubmitCheckoutGuard());
   /** Sync lock so double-clicks before React re-renders are ignored. */
   const submittingRef = useRef(false);
@@ -342,6 +348,38 @@ export function useCheckoutSubmit(
     ],
   );
 
+  const confirmLiveCheckoutPrices = useCallback(async (): Promise<boolean> => {
+    // Hold the submit lock across the await so a second click cannot create
+    // an order at the price still on screen. Do not set isSubmitting here —
+    // that freezes the summary on the stale total (iss-0080).
+    if (submittingRef.current || isSubmitting) {
+      return false;
+    }
+    submittingRef.current = true;
+    try {
+      const refreshed = await refreshCheckoutPrices();
+      if (!refreshed) {
+        setSubmitError(CHECKOUT_PRICE_REFRESH_FAILED_MESSAGE);
+        toast.error(CHECKOUT_PRICE_REFRESH_FAILED_MESSAGE);
+        submittingRef.current = false;
+        return false;
+      }
+      if (refreshed.priceChanged) {
+        setSubmitError(CHECKOUT_PRICE_CHANGED_MESSAGE);
+        toast.warning(CHECKOUT_PRICE_CHANGED_MESSAGE);
+        submittingRef.current = false;
+        return false;
+      }
+      submittingRef.current = false;
+      return true;
+    } catch {
+      setSubmitError(CHECKOUT_PRICE_REFRESH_FAILED_MESSAGE);
+      toast.error(CHECKOUT_PRICE_REFRESH_FAILED_MESSAGE);
+      submittingRef.current = false;
+      return false;
+    }
+  }, [isSubmitting, refreshCheckoutPrices]);
+
   const handleSubmit = useCallback(async () => {
     if (submittingRef.current || isSubmitting) {
       return;
@@ -384,6 +422,10 @@ export function useCheckoutSubmit(
         addressSubmitContext.setShowFieldErrors(true);
         addressSubmitContext.setFieldErrors(validation.errors);
         toast.error('กรุณากรอกข้อมูลการจัดส่งให้ครบถ้วน');
+        return;
+      }
+
+      if (!(await confirmLiveCheckoutPrices())) {
         return;
       }
 
@@ -461,6 +503,10 @@ export function useCheckoutSubmit(
       }
     }
 
+    if (!(await confirmLiveCheckoutPrices())) {
+      return;
+    }
+
     if (!beginSubmitting()) {
       return;
     }
@@ -477,6 +523,7 @@ export function useCheckoutSubmit(
     addressCount,
     addressSubmitContext,
     beginSubmitting,
+    confirmLiveCheckoutPrices,
     canSubmit,
     customer,
     endSubmitting,

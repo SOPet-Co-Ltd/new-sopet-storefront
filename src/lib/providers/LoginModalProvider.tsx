@@ -2,6 +2,10 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { LoginNotice } from '@/components/molecules/LoginForm/LoginForm';
+import {
+  holdCheckoutSelectionPinForLogin,
+  cancelCheckoutSelectionPinHold,
+} from '@/lib/checkout/checkoutSelectionPin';
 import { LoginModal } from '@/components/organisms/LoginModal/LoginModal';
 
 export type OpenLoginModalOptions = {
@@ -22,11 +26,13 @@ export function LoginModalProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<LoginNotice>(null);
 
   const openLoginModal = useCallback((options?: OpenLoginModalOptions) => {
+    holdCheckoutSelectionPinForLogin();
     setNotice(options?.notice ?? null);
     setIsOpen(true);
   }, []);
 
   const closeLoginModal = useCallback(() => {
+    cancelCheckoutSelectionPinHold();
     setIsOpen(false);
     setNotice(null);
   }, []);

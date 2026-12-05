@@ -51,6 +51,10 @@ import { encryptCardSecurityCodeTransport } from '@/lib/payment/cardTransport';
 import { buildSaveCardPayload } from '@/lib/payment/saveCard';
 import { ensureSessionId } from '@/lib/session';
 
+async function noopReconcilePinnedCart(): Promise<void> {
+  return undefined;
+}
+
 export type AddressSubmitContext = {
   createAddress: UseAddressesResult['createAddress'];
   refetchAddresses: UseAddressesResult['refetch'];
@@ -78,6 +82,8 @@ export function useCheckoutSubmit(
     refetch,
     pruneDeselectedIds,
     isBuyNow,
+    includeCartItemIds: pinIncludesCartItemIds = true,
+    reconcilePinnedCart = noopReconcilePinnedCart,
   } = useCheckoutCartSelection();
   const checkoutMutations = useCheckoutMutations();
   const {
@@ -222,7 +228,7 @@ export function useCheckoutSubmit(
               selectedAddressId: resolvedAddressId,
               sessionId: submitAsGuest ? ensureSessionId() : null,
             },
-            cart: { items, includeCartItemIds: !isBuyNow },
+            cart: { items, includeCartItemIds: !isBuyNow && pinIncludesCartItemIds },
             // Keep form so checkout email reaches createOrder for guest and logged-in.
             guestForm,
             subtotal,
@@ -259,6 +265,7 @@ export function useCheckoutSubmit(
         // Buy-now: keep session payload until checkout unmounts (CheckoutPageReset)
         // so the summary does not flash the account cart before navigation.
         if (!isBuyNow) {
+          await reconcilePinnedCart();
           pruneDeselectedIds(checkedOutItemIds);
           await refetch();
         }
@@ -326,6 +333,8 @@ export function useCheckoutSubmit(
       isAuthenticated,
       isBuyNow,
       items,
+      pinIncludesCartItemIds,
+      reconcilePinnedCart,
       paymentMethod,
       pruneDeselectedIds,
       refetch,

@@ -7,6 +7,7 @@ import { ApolloClient, InMemoryCache } from '@apollo/client-integration-nextjs';
 import { from } from '@apollo/client/link';
 import { createClient } from 'graphql-ws';
 import { getGraphqlWsUrl, GRAPHQL_URL } from '@/lib/config';
+import { createCartQueryGuardLink } from '@/lib/cart/cartQueryGuardLink';
 import { createAuthLink } from '@/lib/graphql/authLink';
 import { typePolicies } from '@/lib/graphql/cachePolicies';
 import { fragmentRegistry } from '@/lib/graphql/fragmentRegistry';
@@ -36,15 +37,16 @@ function createWsLink(): GraphQLWsLink | null {
   );
 }
 
-function createApolloLink() {
+function createApolloLink(cache: InMemoryCache) {
   const httpLink = new HttpLink({
     uri: GRAPHQL_URL,
     credentials: 'include',
   });
 
   const wsLink = createWsLink();
+  const httpChain = from([createCartQueryGuardLink(cache), createAuthLink(), httpLink]);
   if (!wsLink) {
-    return from([createAuthLink(), httpLink]);
+    return httpChain;
   }
 
   const splitLink = split(
@@ -53,16 +55,17 @@ function createApolloLink() {
       return definition.kind === 'OperationDefinition' && definition.operation === 'subscription';
     },
     wsLink,
-    from([createAuthLink(), httpLink]),
+    httpChain,
   );
 
   return splitLink;
 }
 
 export function makeApolloClient(): ApolloClient {
+  const cache = new InMemoryCache({ typePolicies, fragments: fragmentRegistry });
   return new ApolloClient({
-    link: createApolloLink(),
-    cache: new InMemoryCache({ typePolicies, fragments: fragmentRegistry }),
+    link: createApolloLink(cache),
+    cache,
   });
 }
 

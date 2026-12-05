@@ -10,6 +10,10 @@ import {
   resolvePurchaseVariant,
   type VariantOptions,
 } from '@/components/organisms/ProductDetailsVariantSelection/variantUtils';
+import {
+  cartActionLabel,
+  priceUnavailableLabel,
+} from '@/components/organisms/ProductDetailsVariantSelection/purchaseAvailability';
 import { showVariantRequiredToast } from '@/components/atoms/VariantRequiredToast/showVariantRequiredToast';
 import { scrollToProductDetails } from '@/lib/product/scrollToProductDetails';
 import { trackAddToCart } from '@/lib/analytics';
@@ -146,9 +150,20 @@ export function ProductFloatingBuyCard({
         })
       : null;
 
-  const hasAnyPrice = variantPrice > 0;
-  const variantRequired = hasAnyPrice && variantId == null;
+  const isZeroPrice = variantPrice <= 0;
+  const isRegionRestricted = false;
+  const hasAnyPrice = !isZeroPrice && !isRegionRestricted;
   const isOutOfStock = variantId != null && variantStock <= 0;
+  const cartLabel = cartActionLabel({
+    regionRestricted: isRegionRestricted,
+    zeroPrice: isZeroPrice,
+    outOfStock: isOutOfStock,
+  });
+  const unavailableLabel = priceUnavailableLabel({
+    regionRestricted: isRegionRestricted,
+    zeroPrice: isZeroPrice,
+  });
+  const variantRequired = hasAnyPrice && variantId == null;
   const safeQuantity = purchaseVariant
     ? Math.min(Math.max(productQuantity, 1), Math.max(variantStock, 1))
     : 1;
@@ -307,7 +322,7 @@ export function ProductFloatingBuyCard({
               )}
             </>
           ) : (
-            <span className="text-sm text-sop-neutral-gray-400">Not available</span>
+            <span className="text-sm text-sop-neutral-gray-400">{unavailableLabel}</span>
           )}
         </div>
       </div>
@@ -333,9 +348,7 @@ export function ProductFloatingBuyCard({
         >
           <span className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
             <Bag5Icon size={{ mobile: 20, desktop: 20 }} color="#FF6F61" />
-            <span className="whitespace-nowrap">
-              {isOutOfStock ? 'สินค้าหมด' : 'เพิ่มใส่ตะกร้า'}
-            </span>
+            <span className="whitespace-nowrap">{cartLabel}</span>
           </span>
         </Button>
 

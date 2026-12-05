@@ -11,6 +11,7 @@ import {
   resolvePurchaseVariant,
   type VariantOptions,
 } from '@/components/organisms/ProductDetailsVariantSelection/variantUtils';
+import { priceUnavailableLabel } from '@/components/organisms/ProductDetailsVariantSelection/purchaseAvailability';
 
 type ProductShowPriceProps = {
   product: ProductDetail;
@@ -53,6 +54,10 @@ export function ProductShowPrice({ product, selectedOptions }: ProductShowPriceP
     : null;
 
   const hasPrice = displayPrice > 0;
+  const unavailableLabel = priceUnavailableLabel({
+    regionRestricted: false,
+    zeroPrice: !hasPrice,
+  });
   const hasDiscount = showVariantPricing && compareAtPrice != null && compareAtPrice > displayPrice;
   const discountPercent =
     campaignItem?.discountPercent != null && saleUnit != null
@@ -86,7 +91,7 @@ export function ProductShowPrice({ product, selectedOptions }: ProductShowPriceP
             )}
           </>
         ) : (
-          <span className="label-md text-secondary pt-2 pb-4">Not available in your region</span>
+          <span className="label-md text-secondary pt-2 pb-4">{unavailableLabel}</span>
         )}
       </div>
       {hasDiscount && saleUnit != null ? (

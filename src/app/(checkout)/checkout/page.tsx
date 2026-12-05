@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { toast } from 'sonner';
 import { CheckoutErrorToast } from '@/components/atoms/CheckoutErrorToast/CheckoutErrorToast';
 import { CheckoutMobileBottomBar } from '@/components/molecules/CheckoutMobileBottomBar/CheckoutMobileBottomBar';
 import { CheckoutProcessingShield } from '@/components/molecules/CheckoutProcessingShield/CheckoutProcessingShield';
@@ -25,6 +26,8 @@ import {
   holdCheckoutSelectionPinForLogin,
   releaseCheckoutSelectionPinOnLeave,
 } from '@/lib/checkout/checkoutSelectionPin';
+import { CHECKOUT_PRICE_CHANGED_MESSAGE } from '@/lib/checkout/refreshCheckoutPrices';
+import { useRefreshCheckoutPrices } from '@/lib/checkout/useRefreshCheckoutPrices';
 import { clearAutoApplyAttempted } from '@/lib/checkout/autoApplyOnceGate';
 import { clearPendingCheckout, getPendingCheckout } from '@/lib/checkout/pendingCheckout';
 import { useAddresses } from '@/lib/hooks/useAddresses';
@@ -98,6 +101,7 @@ export default function CheckoutPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { selectedItemCount, selectedItems, selectedSubtotal, loading } =
     useCheckoutCartSelection();
+  const refreshCheckoutPrices = useRefreshCheckoutPrices();
   const { setAddress } = useCheckout();
   const {
     addresses,
@@ -107,6 +111,22 @@ export default function CheckoutPage() {
     refetch: refetchAddresses,
   } = useAddresses();
   const beginCheckoutTrackedRef = useRef(false);
+  const priceRefreshOnceRef = useRef(false);
+
+  // iss-0080: cart is cache-first, and buy-now keeps the price from the product
+  // page. Re-read the catalog once checkout is showing lines so the summary is
+  // not the price from when the cart was first loaded.
+  useEffect(() => {
+    if (loading || priceRefreshOnceRef.current || selectedItemCount === 0) {
+      return;
+    }
+    priceRefreshOnceRef.current = true;
+    void refreshCheckoutPrices().then((result) => {
+      if (result?.priceChanged) {
+        toast.warning(CHECKOUT_PRICE_CHANGED_MESSAGE);
+      }
+    });
+  }, [loading, refreshCheckoutPrices, selectedItemCount]);
 
   // Cart checkout must not reuse a stale buy-now session from a closed tab.
   useEffect(() => {

@@ -24,6 +24,13 @@ describe('checkoutCardPaymentBridge inline validation', () => {
     expect(validateCheckoutCardForm(form)).toBe('บัตรหมดอายุแล้ว กรุณาใช้บัตรอื่น');
   });
 
+  // ACC-SAVECARD-10 / SAVECARD-Account-10: month 13 is a bad date, not an expired card.
+  it('flags invalid expiry month as a date error instead of expired', () => {
+    const form = { ...validForm, expiry: '13/30' };
+    expect(getCheckoutCardFieldErrors(form).expiry).toBe('ใส่วันหมดอายุผิด ลองเช็คอีกที');
+    expect(validateCheckoutCardForm(form)).toBe('ใส่วันหมดอายุผิด ลองเช็คอีกที');
+  });
+
   it('flags short CVV when digits present', () => {
     const form = { ...validForm, cvv: '12' };
     expect(getCheckoutCardFieldErrors(form).cvv).toBe('กรุณากรอกรหัส CVV 3 หลัก');

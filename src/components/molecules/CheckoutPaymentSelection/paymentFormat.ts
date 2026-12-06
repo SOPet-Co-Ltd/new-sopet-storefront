@@ -66,12 +66,18 @@ export function isCompleteExpiry(expiry: string): boolean {
   return /^\d{2}\/\d{2}$/.test(expiry.trim());
 }
 
+export function isExpiryMonthValid(expiry: string): boolean {
+  const [monthPart] = expiry.split('/');
+  const month = Number.parseInt(monthPart?.trim() ?? '', 10);
+  return Number.isFinite(month) && month >= 1 && month <= 12;
+}
+
 export function isExpiryDateValid(expiry: string, referenceDate = new Date()): boolean {
   const [monthPart, yearPart] = expiry.split('/');
   const month = Number.parseInt(monthPart?.trim() ?? '', 10);
   const year = Number.parseInt(`20${yearPart?.trim() ?? ''}`, 10);
 
-  if (!Number.isFinite(month) || !Number.isFinite(year) || month < 1 || month > 12) {
+  if (!Number.isFinite(month) || !Number.isFinite(year) || !isExpiryMonthValid(expiry)) {
     return false;
   }
 

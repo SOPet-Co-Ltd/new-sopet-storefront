@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   computeCartItemCount,
@@ -16,6 +16,14 @@ import {
   subscribeBuyNowCheckout,
   toBuyNowCartItem,
 } from '@/lib/checkout/buyNowCheckout';
+import {
+  getCheckoutSelectionPinSnapshot,
+  projectCartToCheckoutPin,
+  readCheckoutSelectionPin,
+  setCheckoutSelectionPin,
+  subscribeCheckoutSelectionPin,
+} from '@/lib/checkout/checkoutSelectionPin';
+import { useAuth } from '@/lib/hooks/useAuth';
 import { useCart } from '@/lib/providers/CartProvider';
 import { useCheckout } from '@/lib/providers/CheckoutProvider';
 
@@ -32,7 +40,18 @@ export type CheckoutCartSelection = {
   clearBuyNow: () => void;
   refetch: () => Promise<unknown>;
   pruneDeselectedIds: (itemIds: string[]) => void;
+  /**
+   * False when login merged extra quantity onto a guest variant. Those cart
+   * line ids must not be sent to createOrder, which deletes the whole line.
+   */
+  includeCartItemIds: boolean;
+  /** After a pinned order, shrink merged lines back to the member's remainder. */
+  reconcilePinnedCart: () => Promise<void>;
 };
+
+async function noopReconcilePinnedCart(): Promise<void> {
+  return undefined;
+}
 
 /**
  * Checkout line selection: either an active buy-now payload (cart untouched)
@@ -46,6 +65,7 @@ export type CheckoutCartSelection = {
  */
 export function useCheckoutCartSelection(): CheckoutCartSelection {
   const cart = useCart();
+  const { isAuthenticated } = useAuth();
   const { isSubmitting } = useCheckout();
   const searchParams = useSearchParams();
   const isBuyNowMode = searchParams.get('mode') === BUY_NOW_CHECKOUT_MODE;
@@ -69,6 +89,38 @@ export function useCheckoutCartSelection(): CheckoutCartSelection {
     clearBuyNowCheckout();
   }, []);
 
+  const pinSnapshot = useSyncExternalStore(
+    subscribeCheckoutSelectionPin,
+    getCheckoutSelectionPinSnapshot,
+    () => null,
+  );
+
+  // Record the guest selection while checkout is open. Login merges the member
+  // cart afterwards; this snapshot is what the in-progress checkout keeps.
+  useEffect(() => {
+    if (isBuyNowMode || buyNowItems || isAuthenticated || cart.loading) return;
+    if (cart.selectedItems.length === 0) return;
+    setCheckoutSelectionPin(
+      cart.selectedItems.map((item) => ({
+        variantId: item.variantId,
+        quantity: item.quantity,
+      })),
+    );
+  }, [buyNowItems, cart.loading, cart.selectedItems, isAuthenticated, isBuyNowMode]);
+
+  const pinnedPlan = useMemo(() => {
+    if (buyNowItems || !isAuthenticated || !pinSnapshot) return null;
+    const lines = readCheckoutSelectionPin();
+    if (!lines) return null;
+    return projectCartToCheckoutPin(cart.selectedItems, lines);
+  }, [buyNowItems, cart.selectedItems, isAuthenticated, pinSnapshot]);
+
+  const reconcilePinnedCart = useCallback(async () => {
+    const adjustments = pinnedPlan?.adjustments ?? [];
+    if (adjustments.length === 0) return;
+    await cart.adjustCheckoutLines(adjustments);
+  }, [cart, pinnedPlan]);
+
   const liveSelection = useMemo((): CheckoutCartSelection => {
     if (buyNowItems) {
       return {
@@ -82,20 +134,28 @@ export function useCheckoutCartSelection(): CheckoutCartSelection {
         clearBuyNow,
         refetch: async () => undefined,
         pruneDeselectedIds: () => undefined,
+        includeCartItemIds: false,
+        reconcilePinnedCart: noopReconcilePinnedCart,
       };
     }
 
+    const visibleItems = pinnedPlan ? pinnedPlan.items : cart.selectedItems;
+
     return {
-      selectedItems: cart.selectedItems,
-      selectedItemsByStore: cart.selectedItemsByStore,
-      selectedItemCount: cart.selectedItemCount,
-      selectedSubtotal: cart.selectedSubtotal,
+      selectedItems: visibleItems,
+      selectedItemsByStore: pinnedPlan
+        ? groupCartItemsByStore(visibleItems)
+        : cart.selectedItemsByStore,
+      selectedItemCount: pinnedPlan ? computeCartItemCount(visibleItems) : cart.selectedItemCount,
+      selectedSubtotal: pinnedPlan ? computeCartSubtotal(visibleItems) : cart.selectedSubtotal,
       loading: cart.loading,
       error: cart.error,
       isBuyNow: false,
       clearBuyNow,
       refetch: cart.refetch,
       pruneDeselectedIds: cart.pruneDeselectedIds,
+      includeCartItemIds: pinnedPlan ? pinnedPlan.includeCartItemIds : true,
+      reconcilePinnedCart: pinnedPlan ? reconcilePinnedCart : noopReconcilePinnedCart,
     };
   }, [
     buyNowItems,
@@ -108,6 +168,8 @@ export function useCheckoutCartSelection(): CheckoutCartSelection {
     cart.error,
     cart.refetch,
     cart.pruneDeselectedIds,
+    pinnedPlan,
+    reconcilePinnedCart,
   ]);
 
   const [frozenSelection, setFrozenSelection] = useState<{

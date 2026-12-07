@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CheckoutAutoApplyController } from '@/components/sections/CheckoutSection/CheckoutAutoApplyController';
@@ -8,12 +9,13 @@ import {
   resetAutoApplyOnceGateMemory,
 } from '@/lib/checkout/autoApplyOnceGate';
 
-const { runCheckoutAutoApply } = vi.hoisted(() => ({
+const { runCheckoutAutoApply, apolloQuery } = vi.hoisted(() => ({
   runCheckoutAutoApply: vi.fn(async () => ({
     settled: true as const,
     appliedPlatformCode: null,
     appliedStoreCodes: {},
   })),
+  apolloQuery: vi.fn(),
 }));
 
 vi.mock('@/lib/checkout/runCheckoutAutoApply', () => ({
@@ -27,7 +29,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@apollo/client/react', () => ({
-  useApolloClient: () => ({ query: vi.fn() }),
+  useApolloClient: () => ({ query: apolloQuery }),
   useQuery: () => ({
     data: {
       activePlatformPromotions: [{ id: 'p1', code: 'PLAT', autoApply: true, priority: 1 }],
@@ -98,6 +100,10 @@ vi.mock('@/lib/hooks/useAuth', () => ({
 const AUTO_APPLY_KEY = 'sopet.checkout.autoApplyAttempted';
 const CART_FP = buildAutoApplyCartFingerprint([{ variantId: 'var-a', quantity: 1 }]);
 
+function renderController(props: Partial<ComponentProps<typeof CheckoutAutoApplyController>> = {}) {
+  return render(<CheckoutAutoApplyController guestIdentityReady guestContactPhone="" {...props} />);
+}
+
 describe('CheckoutAutoApplyController', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -126,7 +132,7 @@ describe('CheckoutAutoApplyController', () => {
   });
 
   it('renders no UI chrome (no spinner/toast)', () => {
-    const { container } = render(<CheckoutAutoApplyController />);
+    const { container } = renderController();
     expect(container).toBeEmptyDOMElement();
     expect(container.querySelector('[data-testid*="auto-apply"]')).toBeNull();
   });
@@ -135,7 +141,7 @@ describe('CheckoutAutoApplyController', () => {
     markAutoApplyAttempted(CART_FP);
     expect(hasAutoApplyAttempted(CART_FP)).toBe(true);
 
-    render(<CheckoutAutoApplyController />);
+    renderController();
 
     await waitFor(() => {
       expect(runCheckoutAutoApply).not.toHaveBeenCalled();
@@ -143,7 +149,7 @@ describe('CheckoutAutoApplyController', () => {
   });
 
   it('runs once when ready and marks gate with cart fingerprint after settle', async () => {
-    render(<CheckoutAutoApplyController />);
+    renderController();
 
     await waitFor(() => {
       expect(runCheckoutAutoApply).toHaveBeenCalledTimes(1);
@@ -156,7 +162,7 @@ describe('CheckoutAutoApplyController', () => {
   });
 
   it('does not re-run after remount when gate matches same cart fingerprint', async () => {
-    const first = render(<CheckoutAutoApplyController />);
+    const first = renderController();
     await waitFor(() => {
       expect(runCheckoutAutoApply).toHaveBeenCalledTimes(1);
       expect(hasAutoApplyAttempted(CART_FP)).toBe(true);
@@ -165,7 +171,7 @@ describe('CheckoutAutoApplyController', () => {
     first.unmount();
     runCheckoutAutoApply.mockClear();
 
-    render(<CheckoutAutoApplyController />);
+    renderController();
 
     await waitFor(() => {
       expect(runCheckoutAutoApply).not.toHaveBeenCalled();
@@ -173,7 +179,7 @@ describe('CheckoutAutoApplyController', () => {
   });
 
   it('re-runs and clears lanes when cart content fingerprint changes', async () => {
-    const first = render(<CheckoutAutoApplyController />);
+    const first = renderController();
     await waitFor(() => {
       expect(runCheckoutAutoApply).toHaveBeenCalledTimes(1);
       expect(hasAutoApplyAttempted(CART_FP)).toBe(true);
@@ -201,7 +207,7 @@ describe('CheckoutAutoApplyController', () => {
     const nextFp = buildAutoApplyCartFingerprint([{ variantId: 'var-a', quantity: 3 }]);
     expect(nextFp).not.toBe(CART_FP);
 
-    render(<CheckoutAutoApplyController />);
+    renderController();
 
     await waitFor(() => {
       expect(runCheckoutAutoApply).toHaveBeenCalledTimes(1);
@@ -222,8 +228,16 @@ describe('CheckoutAutoApplyController', () => {
     });
   });
 
+  it('waits for guest identity hydration before auto-apply', async () => {
+    renderController({ guestIdentityReady: false });
+
+    await waitFor(() => {
+      expect(runCheckoutAutoApply).not.toHaveBeenCalled();
+    });
+  });
+
   it('does not re-run when a sibling store promotion is written after settle', async () => {
-    const { rerender } = render(<CheckoutAutoApplyController />);
+    const { rerender } = renderController();
     await waitFor(() => {
       expect(runCheckoutAutoApply).toHaveBeenCalledTimes(1);
     });
@@ -233,11 +247,40 @@ describe('CheckoutAutoApplyController', () => {
       'store-a': { code: 'AUTO_A', name: 'Auto A', discountAmount: 30 },
       'store-b': { code: 'MANUAL_B', name: 'Manual B', discountAmount: 15 },
     };
-    rerender(<CheckoutAutoApplyController />);
+    rerender(<CheckoutAutoApplyController guestIdentityReady guestContactPhone="" />);
 
     await new Promise((resolve) => {
       setTimeout(resolve, 50);
     });
     expect(runCheckoutAutoApply).not.toHaveBeenCalled();
+  });
+
+  it('removes a coupon the guest phone already used, including one applied after the phone is known', async () => {
+    apolloQuery.mockResolvedValue({
+      data: {
+        validatePromotion: {
+          code: 'ONCE',
+          name: 'ใช้ได้ครั้งเดียว',
+          discountAmount: 0,
+          ineligibilityReason: 'PROMOTION_CUSTOMER_LIMIT',
+          freeUnits: 0,
+        },
+      },
+    });
+
+    const view = renderController({ guestContactPhone: '0932937667' });
+
+    await waitFor(() => {
+      expect(runCheckoutAutoApply).toHaveBeenCalled();
+    });
+
+    mockCheckout.promotionCode = 'ONCE';
+    view.rerender(
+      <CheckoutAutoApplyController guestIdentityReady guestContactPhone="0932937667" />,
+    );
+
+    await waitFor(() => {
+      expect(mockCheckout.setPromotion).toHaveBeenCalledWith(null);
+    });
   });
 });

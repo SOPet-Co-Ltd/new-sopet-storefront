@@ -11,6 +11,7 @@ import {
   isCompleteCardNumber,
   isCompleteExpiry,
   isExpiryDateValid,
+  isExpiryMonthValid,
   isValidCardNumberLuhn,
   isValidCvv,
 } from './paymentFormat';
@@ -136,7 +137,9 @@ export function getCheckoutCardFieldErrors(
       errors.expiry = 'กรุณากรอกวันหมดอายุ';
     }
   } else if (isCompleteExpiry(expiry)) {
-    if (!isExpiryDateValid(expiry)) {
+    if (!isExpiryMonthValid(expiry)) {
+      errors.expiry = 'ใส่วันหมดอายุผิด ลองเช็คอีกที';
+    } else if (!isExpiryDateValid(expiry)) {
       errors.expiry = 'บัตรหมดอายุแล้ว กรุณาใช้บัตรอื่น';
     }
   } else if (expiry.length >= 4) {

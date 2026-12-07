@@ -27,6 +27,21 @@ import {
 } from '@/test/mocks/fixtures/checkout';
 import { server } from '@/test/mocks/server';
 
+const checkoutSubmitMocks = vi.hoisted(() => ({
+  applyCheckoutPromotionCode: vi.fn(),
+}));
+
+vi.mock('@/components/sections/CheckoutSection/useCheckoutSubmit', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('@/components/sections/CheckoutSection/useCheckoutSubmit')
+    >();
+  return {
+    ...actual,
+    applyCheckoutPromotionCode: checkoutSubmitMocks.applyCheckoutPromotionCode,
+  };
+});
+
 const mockReplace = vi.fn();
 
 vi.mock('next/navigation', () => ({
@@ -218,6 +233,7 @@ describe('CheckoutPage', () => {
           {
             request: { query: CartDocument, variables: { sessionId: TEST_SESSION_ID } },
             result: { data: { cart: sampleCart } },
+            maxUsageCount: 10,
           },
         ]}
       >
@@ -253,6 +269,7 @@ describe('CheckoutPage', () => {
           {
             request: { query: CartDocument, variables: { sessionId: TEST_SESSION_ID } },
             result: { data: { cart: sampleCart } },
+            maxUsageCount: 10,
           },
         ]}
       >
@@ -337,6 +354,16 @@ describe('CheckoutPromotionSection', () => {
   const ApolloTestWrapper = createApolloTestWrapper();
 
   beforeEach(() => {
+    checkoutSubmitMocks.applyCheckoutPromotionCode.mockImplementation(async (params) => {
+      params.setPromotion(samplePromotionValidation.code);
+      params.setPromotionName(samplePromotionValidation.name);
+      params.setPromotionDiscount(samplePromotionValidation.discountAmount);
+      params.setPromotionType?.('fixed_amount');
+      params.setPromotionDiscountValue?.(50);
+      params.setPromotionMaxDiscountAmount?.(null);
+      params.setPromotionFreeUnits?.(null);
+      params.setPromotionProductId?.(null);
+    });
     document.cookie = `${SESSION_ID_COOKIE}=${TEST_SESSION_ID}; path=/`;
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
@@ -388,6 +415,10 @@ describe('CheckoutPromotionSection', () => {
 
     await user.type(screen.getByTestId('promotion-code-input'), 'SAVE10');
     await user.click(screen.getByTestId('promotion-apply-button'));
+
+    await waitFor(() => {
+      expect(checkoutSubmitMocks.applyCheckoutPromotionCode).toHaveBeenCalled();
+    });
 
     expect(await screen.findByTestId('applied-platform-promotion')).toHaveTextContent('ลด 10 บาท');
   });

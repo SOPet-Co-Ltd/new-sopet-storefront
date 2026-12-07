@@ -106,6 +106,8 @@ export type RunCheckoutAutoApplyParams = {
    */
   platformPromotions: AutoApplyListPromotion[];
   validatePromotion: (input: ValidatePromotionInput) => Promise<PromotionValidation | undefined>;
+  /** Guest contact phone for usagePerCustomer preview during auto-apply. */
+  guestPhone?: string | null;
   /** Apollo client for per-store (and optional platform) `client.query` prefetch. */
   client?: AutoApplyApolloClient;
   /** Test seam — overrides platform list fetch. */
@@ -160,6 +162,7 @@ async function scoreLaneCandidates(
     storeId?: string;
     shippingFee?: number;
     lines?: PromotionEstimateCartLine[];
+    guestPhone?: string | null;
     validatePromotion: RunCheckoutAutoApplyParams['validatePromotion'];
   },
 ): Promise<ScoredWithConditions[]> {
@@ -177,6 +180,7 @@ async function scoreLaneCandidates(
           storeId: options.storeId,
           shippingFee: options.shippingFee,
           lines: options.lines,
+          guestPhone: options.guestPhone,
           validatePromotion: options.validatePromotion,
         });
 
@@ -337,6 +341,7 @@ export async function runCheckoutAutoApply(
         subtotal: params.platformSubtotal,
         shippingFee: params.platformShippingFee ?? 0,
         lines: params.platformLines,
+        guestPhone: params.guestPhone,
         validatePromotion: params.validatePromotion,
       });
       const ranked = rankAutoApplyPromotions(scored);
@@ -359,6 +364,7 @@ export async function runCheckoutAutoApply(
           storeId,
           shippingFee: params.storeShippingFees?.[storeId] ?? 0,
           lines: params.storeLinesByStoreId?.[storeId],
+          guestPhone: params.guestPhone,
           validatePromotion: params.validatePromotion,
         });
         const ranked = rankAutoApplyPromotions(scored);

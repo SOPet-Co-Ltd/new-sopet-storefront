@@ -14,6 +14,7 @@ import {
 } from '@/lib/hooks/useValidatePromotions';
 import {
   SoftPromotionIneligibilityError,
+  guestPhoneForPromotionValidation,
   validateCheckoutPromotionCode,
 } from '@/lib/checkout/validateCheckoutPromotion';
 import {
@@ -67,6 +68,7 @@ type CheckoutStorePromotionModalProps = {
   /** Cart lines for BxGy Rule A/B preview (optional; omit → BxGy estimate ฿0). */
   cartLines?: PromotionEstimateCartLine[];
   appliedPromotion: StorePromotionSelection;
+  guestContactPhone?: string;
   onClose: () => void;
   onConfirm: (promotion: StorePromotionSelection) => void;
 };
@@ -79,12 +81,14 @@ export function CheckoutStorePromotionModal({
   shippingFee = 0,
   cartLines,
   appliedPromotion,
+  guestContactPhone,
   onClose,
   onConfirm,
 }: CheckoutStorePromotionModalProps) {
   const isMobile = useIsMobile(768);
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const isGuest = !isAuthenticated;
+  const guestPhone = guestPhoneForPromotionValidation(isAuthenticated, guestContactPhone);
   const { promotions, loading, error } = useActiveStorePromotions(isOpen ? storeId : null);
   const { validatePromotion, validatingPromotion } = useCheckoutMutations();
   const { validatePromotions } = useValidatePromotions();
@@ -239,6 +243,7 @@ export function CheckoutStorePromotionModal({
         storeId,
         shippingFee,
         lines: cartLines,
+        guestPhone,
         validatePromotion,
       });
 
@@ -296,6 +301,7 @@ export function CheckoutStorePromotionModal({
         storeId,
         shippingFee,
         lines: cartLines,
+        guestPhone,
         validatePromotion,
       });
 

@@ -5,7 +5,11 @@ import type { GuestCheckoutFormState } from '@/lib/checkout/guestCheckoutValidat
 import { hasClientSession } from '@/lib/graphql/authLink';
 import type { PaymentMethod } from '@/lib/providers/CheckoutProvider';
 import { SavedCardCvvCancelledError } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
-import { useCheckoutSubmit } from '@/components/sections/CheckoutSection/useCheckoutSubmit';
+import {
+  applyCheckoutPromotionCode,
+  useCheckoutSubmit,
+} from '@/components/sections/CheckoutSection/useCheckoutSubmit';
+import { CHECKOUT_PRICE_CHANGED_MESSAGE } from '@/lib/checkout/refreshCheckoutPrices';
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
@@ -20,7 +24,13 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('sonner', () => ({
-  toast: { error: vi.fn(), success: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
+}));
+
+const mockRefreshCheckoutPrices = vi.hoisted(() => vi.fn(async () => ({ priceChanged: false })));
+
+vi.mock('@/lib/checkout/useRefreshCheckoutPrices', () => ({
+  useRefreshCheckoutPrices: () => mockRefreshCheckoutPrices,
 }));
 
 const mockClearPendingCheckout = vi.fn();
@@ -96,6 +106,10 @@ vi.mock('@/lib/hooks/useCheckoutCartSelection', () => ({
   useCheckoutCartSelection: () => cartSelectionState,
 }));
 
+vi.mock('@/lib/hooks/useCheckoutTotals', () => ({
+  useCheckoutTotals: () => ({ finalPrice: 100 }),
+}));
+
 vi.mock('@/lib/hooks/useCheckout', () => ({
   useCheckout: () => ({
     validatePromotion: vi.fn(),
@@ -117,6 +131,15 @@ const checkoutState = {
   setAddress: vi.fn(),
   canAdvanceToPayment: () => true,
   canAdvanceToReview: () => true,
+  setPromotion: vi.fn(),
+  setPromotionName: vi.fn(),
+  setPromotionDiscount: vi.fn(),
+  setPromotionType: vi.fn(),
+  setPromotionDiscountValue: vi.fn(),
+  setPromotionMaxDiscountAmount: vi.fn(),
+  setPromotionFreeUnits: vi.fn(),
+  setPromotionProductId: vi.fn(),
+  setStorePromotion: vi.fn(),
 };
 
 vi.mock('@/lib/providers/CheckoutProvider', () => ({
@@ -153,6 +176,8 @@ describe('useCheckoutSubmit', () => {
     mockCreatePayment.mockReset();
     mockRefetchAddresses.mockReset();
     mockRefetchAddresses.mockResolvedValue(undefined);
+    mockRefreshCheckoutPrices.mockReset();
+    mockRefreshCheckoutPrices.mockResolvedValue({ priceChanged: false });
   });
 
   it('shows toast when createAddress rejects long recipient name (SF-CHK-026)', async () => {
@@ -340,6 +365,65 @@ describe('useCheckoutSubmit', () => {
     expect(mockReplace).toHaveBeenCalledWith('/payment/pay-1');
   });
 
+  it('does not place the order when the store changes the price before pay (iss-0080)', async () => {
+    mockRefreshCheckoutPrices.mockResolvedValue({ priceChanged: true });
+    mockCreateOrder.mockResolvedValue({ id: 'ord-1', orderNumber: 'ORD-TEST' });
+
+    const { result } = renderHook(() =>
+      useCheckoutSubmit(guestForm, {
+        addressSubmitContext: {
+          createAddress: mockCreateAddress,
+          refetchAddresses: mockRefetchAddresses,
+          setAddress: vi.fn(),
+          saveAddressChecked: false,
+          setFieldErrors: vi.fn(),
+          setShowFieldErrors: vi.fn(),
+          addressQueryError: undefined,
+          addressQueryLoading: false,
+          addressCount: 0,
+        },
+      }),
+    );
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(mockRefreshCheckoutPrices).toHaveBeenCalled();
+    expect(mockCreateOrder).not.toHaveBeenCalled();
+    expect(mockCreatePayment).not.toHaveBeenCalled();
+    expect(toast.warning).toHaveBeenCalledWith(CHECKOUT_PRICE_CHANGED_MESSAGE);
+    expect(result.current.submitError).toBe(CHECKOUT_PRICE_CHANGED_MESSAGE);
+    expect(checkoutState.setIsSubmitting).not.toHaveBeenCalledWith(true);
+  });
+
+  it('does not place the order when the live price cannot be loaded (iss-0080)', async () => {
+    mockRefreshCheckoutPrices.mockResolvedValue(null);
+
+    const { result } = renderHook(() =>
+      useCheckoutSubmit(guestForm, {
+        addressSubmitContext: {
+          createAddress: mockCreateAddress,
+          refetchAddresses: mockRefetchAddresses,
+          setAddress: vi.fn(),
+          saveAddressChecked: false,
+          setFieldErrors: vi.fn(),
+          setShowFieldErrors: vi.fn(),
+          addressQueryError: undefined,
+          addressQueryLoading: false,
+          addressCount: 0,
+        },
+      }),
+    );
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(mockCreateOrder).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('ไม่สามารถตรวจสอบราคาล่าสุดได้ กรุณาลองอีกครั้ง');
+  });
+
   it('refetches addresses when saved address was deleted elsewhere (AF-ADDR-14)', async () => {
     checkoutState.selectedAddressId = 'addr-deleted';
     mockCreateOrder.mockRejectedValue({
@@ -509,5 +593,33 @@ describe('useCheckoutSubmit', () => {
     expect(mockCreateOrder).not.toHaveBeenCalled();
     expect(mockCreatePayment).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith('กรุณากรอกข้อมูลการจัดส่งให้ครบถ้วน');
+  });
+});
+
+describe('applyCheckoutPromotionCode', () => {
+  it('forwards guestPhone into promotion validation', async () => {
+    const validatePromotion = vi.fn().mockResolvedValue({
+      code: 'ONCE10',
+      name: 'Once',
+      discountAmount: 10,
+    });
+
+    await applyCheckoutPromotionCode({
+      code: 'ONCE10',
+      subtotal: 500,
+      guestPhone: '0812345678',
+      validatePromotion,
+      setPromotion: vi.fn(),
+      setPromotionName: vi.fn(),
+      setPromotionDiscount: vi.fn(),
+    });
+
+    expect(validatePromotion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 'ONCE10',
+        subtotal: 500,
+        guestPhone: '0812345678',
+      }),
+    );
   });
 });

@@ -6,6 +6,7 @@ import {
   RemoveCartItemDocument,
   UpdateCartItemDocument,
 } from '@/lib/graphql/generated/graphql';
+import { useAuth } from '@/lib/hooks/useAuth';
 import { CartProvider, useCart } from '@/lib/providers/CartProvider';
 import { sampleCart, sampleCartItem } from '@/test/mocks/fixtures/cart';
 
@@ -113,14 +114,16 @@ describe('CartProvider updateItem', () => {
     await user.click(screen.getByRole('button', { name: 'decrement-to-zero' }));
 
     await waitFor(() => {
-      expect(removeCartItemMutation).toHaveBeenCalledWith({
-        variables: {
-          input: {
-            itemId: sampleCartItem.id,
-            sessionId: 'a1b2c3d4-e5f6-4789-a012-3456789abcde',
+      expect(removeCartItemMutation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: {
+            input: {
+              itemId: sampleCartItem.id,
+              sessionId: 'a1b2c3d4-e5f6-4789-a012-3456789abcde',
+            },
           },
-        },
-      });
+        }),
+      );
     });
     expect(updateCartItemMutation).not.toHaveBeenCalled();
   });
@@ -155,5 +158,55 @@ describe('CartProvider updateItem', () => {
       );
       expect(quantities[quantities.length - 1]).toBe(5);
     });
+  });
+
+  it('iss-0076 sends sessionId even when the client believes the shopper is signed in', async () => {
+    updateCartItemMutation.mockClear();
+    vi.mocked(useAuth).mockReturnValue({
+      customer: null,
+      isAuthenticated: true,
+      isLoading: false,
+      pendingDeletion: false,
+      sendOtp: vi.fn(),
+      verifyOtp: vi.fn(),
+      changeCustomerPhone: vi.fn(),
+      reactivateAccount: vi.fn(),
+      logout: vi.fn(),
+    });
+
+    const user = userEvent.setup();
+    render(
+      <CartProvider>
+        <CartRapidUpdateProbe />
+      </CartProvider>,
+    );
+
+    try {
+      await user.click(screen.getByRole('button', { name: 'rapid-update' }));
+
+      await waitFor(() => {
+        expect(updateCartItemMutation).toHaveBeenCalledWith(
+          expect.objectContaining({
+            variables: {
+              input: expect.objectContaining({
+                sessionId: 'a1b2c3d4-e5f6-4789-a012-3456789abcde',
+              }),
+            },
+          }),
+        );
+      });
+    } finally {
+      vi.mocked(useAuth).mockReturnValue({
+        customer: null,
+        isAuthenticated: false,
+        isLoading: false,
+        pendingDeletion: false,
+        sendOtp: vi.fn(),
+        verifyOtp: vi.fn(),
+        changeCustomerPhone: vi.fn(),
+        reactivateAccount: vi.fn(),
+        logout: vi.fn(),
+      });
+    }
   });
 });

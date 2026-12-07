@@ -2021,6 +2021,7 @@ export type OrderType = {
   storeShippings: Array<OrderStoreShippingType>;
   subtotal: Scalars['Float']['output'];
   total: Scalars['Float']['output'];
+  viewerStoreDiscountAmount?: Maybe<Scalars['Float']['output']>;
 };
 
 export type PaginationMeta = {
@@ -3870,6 +3871,7 @@ export type UserProfile = {
 
 export type ValidatePromotionInput = {
   code: Scalars['String']['input'];
+  guestPhone?: InputMaybe<Scalars['String']['input']>;
   lines?: InputMaybe<Array<ValidatePromotionLineInput>>;
   shippingFee?: InputMaybe<Scalars['Float']['input']>;
   storeId?: InputMaybe<Scalars['String']['input']>;
@@ -3932,6 +3934,7 @@ export type VendorCustomerDetailType = {
   fullName?: Maybe<Scalars['String']['output']>;
   id: Scalars['String']['output'];
   insights: VendorCustomerStoreInsightsType;
+  isGuest: Scalars['Boolean']['output'];
   isVerified: Scalars['Boolean']['output'];
   lastLoginAt?: Maybe<Scalars['DateTime']['output']>;
   phone: Scalars['String']['output'];
@@ -3971,6 +3974,7 @@ export type VendorCustomerType = {
   email?: Maybe<Scalars['String']['output']>;
   fullName?: Maybe<Scalars['String']['output']>;
   id: Scalars['String']['output'];
+  isGuest: Scalars['Boolean']['output'];
   isVerified: Scalars['Boolean']['output'];
   lastLoginAt?: Maybe<Scalars['DateTime']['output']>;
   phone: Scalars['String']['output'];

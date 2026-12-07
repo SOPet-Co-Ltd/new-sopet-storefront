@@ -12,6 +12,7 @@ import { CheckoutOrderItems } from './CheckoutOrderItems';
 
 type CheckoutSectionProps = {
   guestForm: GuestCheckoutFormState;
+  guestContactPhone?: string;
   onGuestFormChange: (field: keyof GuestCheckoutFormState, value: string) => void;
   fieldErrors?: Partial<Record<GuestCheckoutField, string>>;
   showFieldErrors?: boolean;
@@ -21,6 +22,7 @@ type CheckoutSectionProps = {
 
 export function CheckoutSection({
   guestForm,
+  guestContactPhone,
   onGuestFormChange,
   fieldErrors,
   showFieldErrors,
@@ -61,7 +63,7 @@ export function CheckoutSection({
         saveAddressChecked={saveAddressChecked}
         onSaveAddressPreferenceChange={onSaveAddressPreferenceChange}
       />
-      <CheckoutOrderItems groups={itemsByStore} />
+      <CheckoutOrderItems groups={itemsByStore} guestContactPhone={guestContactPhone} />
     </div>
   );
 }

@@ -161,9 +161,13 @@ describe('PaymentRetryPanel', () => {
     renderWithApollo(<PaymentRetryPanel />);
 
     const heading = screen.getByRole('heading', { name: 'เลือกวิธีชำระเงินใหม่' });
-    expect(heading).toHaveClass('sop-body-lg-medium');
+    expect(heading).toHaveClass('text-lg');
+    expect(heading).toHaveClass('font-semibold');
     expect(heading).toHaveClass('text-gray-900');
     expect(heading).not.toHaveClass('text-sop-primary-500');
+
+    const submitButton = screen.getByRole('button', { name: 'ยืนยันการชำระเงิน' });
+    expect(submitButton).toHaveClass('h-[48px]');
   });
 
   it('empty saved cards → new-card form only when card selected (empty state)', async () => {

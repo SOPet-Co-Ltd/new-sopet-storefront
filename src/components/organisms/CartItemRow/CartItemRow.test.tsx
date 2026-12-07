@@ -17,32 +17,54 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+function rowProps(
+  item: typeof sampleCartItem,
+  onUpdateQuantity: ReturnType<typeof vi.fn>,
+  disabled = false,
+) {
+  return {
+    item,
+    disabled,
+    selected: true,
+    onToggleSelect: vi.fn(),
+    onUpdateQuantity,
+    onChangeVariant: vi.fn().mockResolvedValue(undefined),
+    onRemove: vi.fn().mockResolvedValue(undefined),
+  };
+}
+
 function renderRow(
   overrides: {
     quantity?: number;
     disabled?: boolean;
+    onUpdateQuantity?: ReturnType<typeof vi.fn>;
   } = {},
 ) {
-  const onUpdateQuantity = vi.fn().mockResolvedValue(undefined);
+  const onUpdateQuantity = overrides.onUpdateQuantity ?? vi.fn().mockResolvedValue(undefined);
   const onRemove = vi.fn().mockResolvedValue(undefined);
   const item = {
     ...sampleCartItem,
     quantity: overrides.quantity ?? sampleCartItem.quantity,
   };
 
-  render(
-    <CartItemRow
-      item={item}
-      disabled={overrides.disabled}
-      selected
-      onToggleSelect={vi.fn()}
-      onUpdateQuantity={onUpdateQuantity}
-      onChangeVariant={vi.fn().mockResolvedValue(undefined)}
-      onRemove={onRemove}
-    />,
+  const view = render(
+    <CartItemRow {...rowProps(item, onUpdateQuantity, overrides.disabled)} onRemove={onRemove} />,
   );
 
-  return { onUpdateQuantity, onRemove, item };
+  return {
+    ...view,
+    onUpdateQuantity,
+    onRemove,
+    item,
+    rerenderQuantity(quantity: number) {
+      view.rerender(
+        <CartItemRow
+          {...rowProps({ ...item, quantity }, onUpdateQuantity, overrides.disabled)}
+          onRemove={onRemove}
+        />,
+      );
+    },
+  };
 }
 
 describe('CartItemRow quantity controls', () => {
@@ -87,6 +109,43 @@ describe('CartItemRow quantity controls', () => {
     expect(onUpdateQuantity).toHaveBeenNthCalledWith(2, sampleCartItem.id, 3);
     expect(onUpdateQuantity).toHaveBeenNthCalledWith(3, sampleCartItem.id, 4);
     expect(screen.getByText('4')).toBeInTheDocument();
+  });
+
+  it('iss-0076 does not snap the quantity back to a stale server response after rapid increments', async () => {
+    const user = userEvent.setup();
+    // Keep the update in flight so a newer click is still the pending intent.
+    const onUpdateQuantity = vi.fn(() => new Promise<void>(() => {}));
+    const { rerenderQuantity } = renderRow({ quantity: 1, onUpdateQuantity });
+
+    const increment = screen.getByRole('button', { name: 'เพิ่มจำนวน' });
+    await user.click(increment);
+    await user.click(increment);
+    await user.click(increment);
+
+    expect(screen.getByText('4')).toBeInTheDocument();
+
+    // First click's response (qty 2) arrives after the shopper has already reached 4.
+    rerenderQuantity(2);
+
+    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.queryByText('2')).not.toBeInTheDocument();
+  });
+
+  it('iss-0076 does not restore a decremented quantity when a stale server snapshot arrives', async () => {
+    const user = userEvent.setup();
+    const onUpdateQuantity = vi.fn(() => new Promise<void>(() => {}));
+    const { rerenderQuantity } = renderRow({ quantity: 2, onUpdateQuantity });
+
+    await user.click(screen.getByRole('button', { name: 'ลดจำนวน' }));
+    await user.click(screen.getByRole('button', { name: 'ลดจำนวน' }));
+
+    expect(screen.getByText('0')).toBeInTheDocument();
+
+    // In-flight update still reports the previous quantity, then the line should stay at 0.
+    rerenderQuantity(1);
+
+    expect(screen.getByText('0')).toBeInTheDocument();
+    expect(screen.queryByText('1')).not.toBeInTheDocument();
   });
 
   it('formats unit price with two decimal places', () => {

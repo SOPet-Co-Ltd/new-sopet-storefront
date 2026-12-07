@@ -14,6 +14,7 @@ import {
 } from '@/lib/hooks/useValidatePromotions';
 import {
   SoftPromotionIneligibilityError,
+  guestPhoneForPromotionValidation,
   validateCheckoutPromotionCode,
 } from '@/lib/checkout/validateCheckoutPromotion';
 import {
@@ -75,6 +76,7 @@ type CheckoutPlatformPromotionModalProps = {
   /** Cart lines for BxGy Rule A/B preview (optional; omit → BxGy estimate ฿0). */
   cartLines?: PromotionEstimateCartLine[];
   appliedPromotion: PlatformPromotionSelection;
+  guestContactPhone?: string;
   onClose: () => void;
   onConfirm: (promotion: PlatformPromotionSelection) => void;
   /** Section-level list-time batch — avoids duplicate validatePromotions + keeps banner parity. */
@@ -87,6 +89,7 @@ export function CheckoutPlatformPromotionModal({
   shippingFee = 0,
   cartLines,
   appliedPromotion,
+  guestContactPhone,
   onClose,
   onConfirm,
   sharedListTime,
@@ -94,6 +97,7 @@ export function CheckoutPlatformPromotionModal({
   const isMobile = useIsMobile(768);
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const isGuest = !isAuthenticated;
+  const guestPhone = guestPhoneForPromotionValidation(isAuthenticated, guestContactPhone);
   const { promotions, loading, error } = useActivePlatformPromotions(isOpen);
   const { validatePromotion, validatingPromotion } = useCheckoutMutations();
   const { validatePromotions } = useValidatePromotions();
@@ -267,6 +271,7 @@ export function CheckoutPlatformPromotionModal({
         subtotal,
         shippingFee,
         lines: cartLines,
+        guestPhone,
         validatePromotion,
       });
 
@@ -323,6 +328,7 @@ export function CheckoutPlatformPromotionModal({
         subtotal,
         shippingFee,
         lines: cartLines,
+        guestPhone,
         validatePromotion,
       });
 

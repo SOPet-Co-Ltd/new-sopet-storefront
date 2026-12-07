@@ -78,6 +78,7 @@ function createSubmitParams(overrides?: Partial<SubmitCheckoutParams>): SubmitCh
     cart: sampleCart,
     guestForm,
     subtotal: 890,
+    payableTotalThb: 890,
     checkoutHook: createCheckoutHook(),
     ...overrides,
   };
@@ -231,6 +232,37 @@ describe('submitCheckout', () => {
     expect(checkoutHook.validatePromotion).not.toHaveBeenCalled();
     expect(checkoutHook.createOrder).toHaveBeenCalledTimes(1);
     expect(checkoutHook.createPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call createOrder when a store coupon was already used by this phone', async () => {
+    const checkoutHook = createCheckoutHook({
+      validatePromotion: vi.fn().mockResolvedValue({
+        ...samplePromotionValidation,
+        code: 'ONCE',
+        ineligibilityReason: 'PROMOTION_CUSTOMER_LIMIT',
+        discountAmount: 0,
+      }),
+    });
+
+    const params = createSubmitParams({
+      checkoutHook,
+      storePromotions: [
+        {
+          storeId: CATALOG_STORE_ID,
+          code: 'ONCE',
+          subtotal: 890,
+          shippingFee: 0,
+          lines: [],
+        },
+      ],
+    });
+
+    await expect(submitCheckout(params)).rejects.toMatchObject({
+      code: 'promotion_invalid',
+      message: 'คุณใช้โค้ดส่วนลดนี้ครบจำนวนครั้งแล้ว',
+      promotion: { code: 'ONCE', storeId: CATALOG_STORE_ID },
+    });
+    expect(checkoutHook.createOrder).not.toHaveBeenCalled();
   });
 
   it('does not call createOrder when promotion validation fails', async () => {
@@ -454,6 +486,54 @@ describe('submitCheckout', () => {
     await expect(submitCheckout(createSubmitParams({ step: 'shipping' }))).rejects.toBeInstanceOf(
       SubmitCheckoutError,
     );
+  });
+
+  it('blocks submit before createOrder when payable total is ฿0 (iss-0091)', async () => {
+    const createOrder = vi.fn();
+    const createPayment = vi.fn();
+
+    await expect(
+      submitCheckout(
+        createSubmitParams({
+          payableTotalThb: 0,
+          checkoutHook: createCheckoutHook({ createOrder, createPayment }),
+        }),
+        createSubmitCheckoutGuard(),
+      ),
+    ).rejects.toMatchObject({
+      code: 'order_failed',
+      message: 'ไม่สามารถชำระเงินออนไลน์ได้เมื่อยอดชำระเป็น 0 บาท',
+    });
+
+    expect(createOrder).not.toHaveBeenCalled();
+    expect(createPayment).not.toHaveBeenCalled();
+  });
+
+  it('does not retry createOrder or call createPayment when ZERO_AMOUNT_NOT_CHARGEABLE (iss-0091)', async () => {
+    const createOrder = vi.fn().mockRejectedValue({
+      graphQLErrors: [
+        {
+          extensions: { code: 'ZERO_AMOUNT_NOT_CHARGEABLE' },
+          message: 'ZERO_AMOUNT_NOT_CHARGEABLE',
+        },
+      ],
+    });
+    const createPayment = vi.fn().mockResolvedValue(samplePendingPayment);
+
+    await expect(
+      submitCheckout(
+        createSubmitParams({
+          checkoutHook: createCheckoutHook({ createOrder, createPayment }),
+        }),
+        createSubmitCheckoutGuard(),
+      ),
+    ).rejects.toMatchObject({
+      code: 'order_failed',
+      message: 'ไม่สามารถชำระเงินออนไลน์ได้เมื่อยอดชำระเป็น 0 บาท',
+    });
+
+    expect(createOrder).toHaveBeenCalledTimes(1);
+    expect(createPayment).not.toHaveBeenCalled();
   });
 
   it('retries createOrder without promos when INSUFFICIENT_QTY is thrown (not order_failed)', async () => {

@@ -1,3 +1,4 @@
+import type { ApolloClient } from '@apollo/client';
 import {
   computeSaleUnitPrice,
   pickCampaignItem,
@@ -32,13 +33,7 @@ export type RefreshCheckoutPricesResult = {
   priceChanged: boolean;
 };
 
-type PriceQueryClient = {
-  query: (options: {
-    query: unknown;
-    variables: Record<string, unknown>;
-    fetchPolicy: 'network-only';
-  }) => Promise<{ data?: unknown }>;
-};
+type PriceQueryClient = Pick<ApolloClient, 'query'>;
 
 function priceSatang(price: number): number {
   return Math.round(price * 100);

@@ -5,7 +5,10 @@ import type { GuestCheckoutFormState } from '@/lib/checkout/guestCheckoutValidat
 import { hasClientSession } from '@/lib/graphql/authLink';
 import type { PaymentMethod } from '@/lib/providers/CheckoutProvider';
 import { SavedCardCvvCancelledError } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
-import { useCheckoutSubmit } from '@/components/sections/CheckoutSection/useCheckoutSubmit';
+import {
+  applyCheckoutPromotionCode,
+  useCheckoutSubmit,
+} from '@/components/sections/CheckoutSection/useCheckoutSubmit';
 import { CHECKOUT_PRICE_CHANGED_MESSAGE } from '@/lib/checkout/refreshCheckoutPrices';
 
 const mockPush = vi.fn();
@@ -590,5 +593,33 @@ describe('useCheckoutSubmit', () => {
     expect(mockCreateOrder).not.toHaveBeenCalled();
     expect(mockCreatePayment).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith('กรุณากรอกข้อมูลการจัดส่งให้ครบถ้วน');
+  });
+});
+
+describe('applyCheckoutPromotionCode', () => {
+  it('forwards guestPhone into promotion validation', async () => {
+    const validatePromotion = vi.fn().mockResolvedValue({
+      code: 'ONCE10',
+      name: 'Once',
+      discountAmount: 10,
+    });
+
+    await applyCheckoutPromotionCode({
+      code: 'ONCE10',
+      subtotal: 500,
+      guestPhone: '0812345678',
+      validatePromotion,
+      setPromotion: vi.fn(),
+      setPromotionName: vi.fn(),
+      setPromotionDiscount: vi.fn(),
+    });
+
+    expect(validatePromotion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 'ONCE10',
+        subtotal: 500,
+        guestPhone: '0812345678',
+      }),
+    );
   });
 });

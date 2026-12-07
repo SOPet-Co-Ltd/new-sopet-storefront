@@ -184,7 +184,8 @@ function rejectZeroPayableOnlineCheckout(
   }
   if (paymentMethod) {
     const apiMethod = mapCheckoutPaymentMethodForApi(paymentMethod);
-    if (isNonOmiseApiPaymentMethod(apiMethod)) {
+    // COD may be a ฿0 order. Bank transfer still opens a payable instruction page (iss-0091).
+    if (apiMethod === 'cod') {
       return;
     }
   }

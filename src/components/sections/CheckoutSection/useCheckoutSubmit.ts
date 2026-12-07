@@ -595,6 +595,7 @@ export async function applyCheckoutPromotionCode({
   subtotal,
   shippingFee,
   lines,
+  guestPhone,
   promotions,
   validatePromotion,
   setPromotion,

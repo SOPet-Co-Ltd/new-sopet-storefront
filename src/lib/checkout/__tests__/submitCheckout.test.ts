@@ -488,26 +488,39 @@ describe('submitCheckout', () => {
     );
   });
 
-  it('blocks submit before createOrder when payable total is ฿0 (iss-0091)', async () => {
-    const createOrder = vi.fn();
-    const createPayment = vi.fn();
+  it.each(['promptpay', 'bank_transfer'] as const)(
+    'blocks submit before createOrder when payable total is ฿0 for %s (iss-0091)',
+    async (paymentMethod) => {
+      const createOrder = vi.fn();
+      const createPayment = vi.fn();
 
-    await expect(
-      submitCheckout(
-        createSubmitParams({
-          payableTotalThb: 0,
-          checkoutHook: createCheckoutHook({ createOrder, createPayment }),
-        }),
-        createSubmitCheckoutGuard(),
-      ),
-    ).rejects.toMatchObject({
-      code: 'order_failed',
-      message: 'ไม่สามารถชำระเงินออนไลน์ได้เมื่อยอดชำระเป็น 0 บาท',
-    });
+      await expect(
+        submitCheckout(
+          createSubmitParams({
+            payableTotalThb: 0,
+            checkoutContext: {
+              isAuthenticated: false,
+              shippingByStoreId: {
+                [CATALOG_STORE_ID]: { shippingOptionId: SHIPPING_OPTION_ID },
+              },
+              selectedAddressId: null,
+              promotionCode: null,
+              storePromotionCodes: [],
+              paymentMethod,
+            },
+            checkoutHook: createCheckoutHook({ createOrder, createPayment }),
+          }),
+          createSubmitCheckoutGuard(),
+        ),
+      ).rejects.toMatchObject({
+        code: 'order_failed',
+        message: 'ไม่สามารถชำระเงินออนไลน์ได้เมื่อยอดชำระเป็น 0 บาท',
+      });
 
-    expect(createOrder).not.toHaveBeenCalled();
-    expect(createPayment).not.toHaveBeenCalled();
-  });
+      expect(createOrder).not.toHaveBeenCalled();
+      expect(createPayment).not.toHaveBeenCalled();
+    },
+  );
 
   it('does not retry createOrder or call createPayment when ZERO_AMOUNT_NOT_CHARGEABLE (iss-0091)', async () => {
     const createOrder = vi.fn().mockRejectedValue({

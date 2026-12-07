@@ -10,6 +10,7 @@ import {
 import { DatePicker } from '@/components/molecules/DatePicker';
 import { Button } from '@/components/atoms/Button';
 import { CalendarIcon } from '@/components/atoms/icons';
+import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useProfile } from '@/lib/hooks/useProfile';
 import {
@@ -45,7 +46,7 @@ export default function CustomerDateOfBirthPage() {
       await updateProfile({ dateOfBirth: dateOfBirth.trim() });
       router.push('/user/profile');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกวันเกิดได้');
+      setError(getErrorMessage(err, 'ไม่สามารถบันทึกวันเกิดได้'));
     }
   };
 
@@ -57,7 +58,7 @@ export default function CustomerDateOfBirthPage() {
       await updateProfile({ dateOfBirth: null });
       router.push('/user/profile');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถลบวันเกิดได้');
+      setError(getErrorMessage(err, 'ไม่สามารถลบวันเกิดได้'));
     }
   };
 

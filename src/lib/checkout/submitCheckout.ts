@@ -1,5 +1,6 @@
 import {
   toCreateOrderInput,
+  validateOptionalCheckoutEmail,
   type CreateOrderCheckoutContext,
   type GuestCheckoutFormState,
 } from '@/lib/checkout/guestCheckoutValidation';
@@ -20,7 +21,10 @@ import {
   SoftPromotionIneligibilityError,
   validateCheckoutPromotionCode,
 } from '@/lib/checkout/validateCheckoutPromotion';
-import { toPromotionEstimateCartLines } from '@/lib/checkout/storePromotionUtils';
+import {
+  toPromotionEstimateCartLines,
+  type PromotionEstimateCartLine,
+} from '@/lib/checkout/storePromotionUtils';
 import type { UseCheckoutResult } from '@/lib/hooks/useCheckout';
 import type { CheckoutStep } from '@/lib/providers/CheckoutProvider';
 import {
@@ -43,12 +47,15 @@ export type SubmitCheckoutErrorCode =
   | 'order_failed'
   | 'payment_failed'
   | 'cart_stale'
-  | 'price_changed';
+  | 'price_changed'
+  | 'address_not_found';
 
 export class SubmitCheckoutError extends Error {
   constructor(
     message: string,
     public readonly code: SubmitCheckoutErrorCode,
+    /** Applied code that failed pre-check, so checkout can remove it and explain why. */
+    public readonly promotion?: { code: string; storeId?: string },
   ) {
     super(message);
     this.name = 'SubmitCheckoutError';
@@ -76,7 +83,17 @@ export type SubmitCheckoutParams = {
   cart: Parameters<typeof toCreateOrderInput>[1];
   guestForm: GuestCheckoutFormState | null;
   subtotal: number;
+  /** Checkout summary payable total (THB) — used to block ฿0 online payment before createOrder. */
+  payableTotalThb: number;
   checkoutHook: Pick<UseCheckoutResult, 'validatePromotion' | 'createOrder' | 'createPayment'>;
+  /** Store-lane coupons to re-check before createOrder. Platform uses checkoutContext.promotionCode. */
+  storePromotions?: Array<{
+    storeId: string;
+    code: string;
+    subtotal: number;
+    shippingFee?: number;
+    lines?: PromotionEstimateCartLine[];
+  }>;
   cardToken?: string | null;
   /** RSA-encrypted CVV for the card token or saved card; sent with createPayment only, never persisted. */
   cardSecurityCodeCipher?: string | null;
@@ -125,6 +142,58 @@ function resolvePaymentRedirectId(paymentId: string | undefined, orderId: string
   return paymentId ?? orderId;
 }
 
+async function assertAppliedPromotionEligible(params: {
+  code: string;
+  subtotal: number;
+  storeId?: string;
+  shippingFee?: number;
+  lines?: PromotionEstimateCartLine[];
+  guestPhone?: string | null;
+  validatePromotion: SubmitCheckoutParams['checkoutHook']['validatePromotion'];
+}): Promise<void> {
+  try {
+    await validateCheckoutPromotionCode({
+      code: params.code,
+      subtotal: params.subtotal,
+      storeId: params.storeId,
+      shippingFee: params.shippingFee,
+      lines: params.lines,
+      guestPhone: params.guestPhone,
+      validatePromotion: params.validatePromotion,
+    });
+  } catch (error) {
+    if (
+      error instanceof SoftPromotionIneligibilityError ||
+      error instanceof PromotionValidationError
+    ) {
+      throw new SubmitCheckoutError(error.message, 'promotion_invalid', {
+        code: params.code,
+        storeId: params.storeId,
+      });
+    }
+    throw error;
+  }
+}
+
+function rejectZeroPayableOnlineCheckout(
+  payableTotalThb: number,
+  paymentMethod: CreateOrderCheckoutContext['paymentMethod'],
+): void {
+  if (Math.round(payableTotalThb * 100) !== 0) {
+    return;
+  }
+  if (paymentMethod) {
+    const apiMethod = mapCheckoutPaymentMethodForApi(paymentMethod);
+    if (isNonOmiseApiPaymentMethod(apiMethod)) {
+      return;
+    }
+  }
+  throw new SubmitCheckoutError(
+    getErrorMessageByCode(ERROR_CODES.ZERO_AMOUNT_NOT_CHARGEABLE, 'ไม่สามารถดำเนินการชำระเงินได้'),
+    'order_failed',
+  );
+}
+
 async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCheckoutResult> {
   if (params.step !== 'review') {
     throw new SubmitCheckoutError(
@@ -133,25 +202,38 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
     );
   }
 
-  if (params.checkoutContext.promotionCode?.trim()) {
-    try {
-      await validateCheckoutPromotionCode({
-        code: params.checkoutContext.promotionCode,
-        subtotal: params.subtotal,
-        lines: toPromotionEstimateCartLines(params.cart.items),
-        validatePromotion: params.checkoutHook.validatePromotion,
-      });
-    } catch (error) {
-      if (error instanceof SoftPromotionIneligibilityError) {
-        // Soft fail ≠ invalid-code toast wording path — still blocks apply at submit.
-        throw new SubmitCheckoutError(error.message, 'promotion_invalid');
-      }
-      if (error instanceof PromotionValidationError) {
-        throw new SubmitCheckoutError(error.message, 'promotion_invalid');
-      }
-      throw error;
-    }
+  const guestPhone = params.guestForm?.contactPhone ?? null;
+  const platformCode = params.checkoutContext.promotionCode?.trim();
+  if (platformCode) {
+    await assertAppliedPromotionEligible({
+      code: platformCode,
+      subtotal: params.subtotal,
+      lines: toPromotionEstimateCartLines(params.cart.items),
+      guestPhone,
+      validatePromotion: params.checkoutHook.validatePromotion,
+    });
   }
+
+  for (const storePromotion of params.storePromotions ?? []) {
+    const code = storePromotion.code.trim();
+    if (!code) continue;
+    await assertAppliedPromotionEligible({
+      code,
+      subtotal: storePromotion.subtotal,
+      storeId: storePromotion.storeId,
+      shippingFee: storePromotion.shippingFee,
+      lines: storePromotion.lines,
+      guestPhone,
+      validatePromotion: params.checkoutHook.validatePromotion,
+    });
+  }
+
+  const emailErrors = validateOptionalCheckoutEmail(params.guestForm?.email);
+  if (Object.keys(emailErrors).length > 0) {
+    throw new SubmitCheckoutError(emailErrors.email ?? 'รูปแบบอีเมลไม่ถูกต้อง', 'order_failed');
+  }
+
+  rejectZeroPayableOnlineCheckout(params.payableTotalThb, params.checkoutContext.paymentMethod);
 
   const orderInput = toCreateOrderInput(params.guestForm, params.cart, params.checkoutContext);
 
@@ -167,10 +249,22 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
     }
 
     const code = extractPromotionErrorCode(error);
+    if (code === ERROR_CODES.ZERO_AMOUNT_NOT_CHARGEABLE) {
+      throw new SubmitCheckoutError(
+        getErrorMessage(error, 'ไม่สามารถดำเนินการชำระเงินได้'),
+        'order_failed',
+      );
+    }
     if (code === ORDER_CONTAINS_SUSPENDED_STORE_ERROR_CODE) {
       throw new SubmitCheckoutError(
         STORE_SUSPENSION_HOLD_COPY.checkoutCreateSuspended,
         'order_failed',
+      );
+    }
+    if (code === ERROR_CODES.SAVED_ADDRESS_NOT_FOUND) {
+      throw new SubmitCheckoutError(
+        getErrorMessage(error, 'ไม่พบที่อยู่ที่บันทึกไว้'),
+        'address_not_found',
       );
     }
     // Candidate-001: only hard eligibility / unknown → order_failed.
@@ -194,6 +288,13 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
       const retrySuspended = mapCheckoutSuspendedStoreError(retryError);
       if (retrySuspended) {
         throw new SubmitCheckoutError(retrySuspended, 'order_failed');
+      }
+      const retryCode = extractPromotionErrorCode(retryError);
+      if (retryCode === ERROR_CODES.SAVED_ADDRESS_NOT_FOUND) {
+        throw new SubmitCheckoutError(
+          getErrorMessage(retryError, 'ไม่พบที่อยู่ที่บันทึกไว้'),
+          'address_not_found',
+        );
       }
       throw new SubmitCheckoutError(
         getErrorMessage(retryError, 'ไม่สามารถสร้างคำสั่งซื้อได้'),
@@ -249,7 +350,18 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
           : {}),
   };
 
-  const payment = await params.checkoutHook.createPayment(paymentInput);
+  let payment: Awaited<ReturnType<UseCheckoutResult['createPayment']>>;
+  try {
+    payment = await params.checkoutHook.createPayment(paymentInput);
+  } catch (error) {
+    if (extractErrorCode(error) === ERROR_CODES.ZERO_AMOUNT_NOT_CHARGEABLE) {
+      throw new SubmitCheckoutError(
+        getErrorMessage(error, 'ไม่สามารถดำเนินการชำระเงินได้'),
+        'payment_failed',
+      );
+    }
+    throw error;
+  }
   if (!payment?.id) {
     throw new SubmitCheckoutError('ไม่สามารถสร้างรายการชำระเงินได้', 'payment_failed');
   }

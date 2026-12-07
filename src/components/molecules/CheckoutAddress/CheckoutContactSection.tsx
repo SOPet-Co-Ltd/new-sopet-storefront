@@ -58,6 +58,7 @@ export function CheckoutContactSection({
             value={contactPhone}
             onValueChange={onContactPhoneChange}
             onBlur={onContactPhoneBlur}
+            autoComplete="off"
             state={guestPhoneError ? 'error' : 'default'}
             description={guestPhoneError}
             data-testid="contact-phone-field"
@@ -71,6 +72,7 @@ export function CheckoutContactSection({
             type="email"
             placeholder="example@mail.com"
             value={email}
+            autoComplete="off"
             onChange={(event) => onEmailChange(event.target.value)}
             state={emailError ? 'error' : 'default'}
             description={emailError}

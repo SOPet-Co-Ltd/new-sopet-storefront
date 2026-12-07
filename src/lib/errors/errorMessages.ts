@@ -98,6 +98,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.INVALID_NEW_CUSTOMER_CONDITIONS]: 'เงื่อนไขลูกค้าใหม่ไม่ถูกต้อง',
   [ERROR_CODES.INVALID_ORDER_STATUS]: 'สถานะคำสั่งซื้อไม่ถูกต้อง',
   [ERROR_CODES.INVALID_OTP]: 'รหัส OTP ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง',
+  [ERROR_CODES.OTP_EXPIRED]: 'รหัส OTP หมดอายุแล้ว',
   [ERROR_CODES.INVALID_PASSWORD]: 'รหัสผ่านไม่ถูกต้อง',
   [ERROR_CODES.INVALID_PAYOUT_AMOUNT]: 'จำนวนเงินจ่ายไม่ถูกต้อง',
   [ERROR_CODES.INVALID_PHONE]: 'เบอร์โทรศัพท์ไม่ถูกต้อง',
@@ -263,6 +264,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.VARIANT_REQUIRED]: 'กรุณาเลือกตัวเลือกสินค้า',
   [ERROR_CODES.VENDOR_NOT_FOUND]: 'ไม่พบผู้ขาย',
   [ERROR_CODES.WEBHOOK_NOT_FOUND]: 'ไม่พบ webhook',
+  [ERROR_CODES.ZERO_AMOUNT_NOT_CHARGEABLE]: 'ไม่สามารถชำระเงินออนไลน์ได้เมื่อยอดชำระเป็น 0 บาท',
 } as const satisfies Record<ErrorCode, string>;
 
 export type ErrorMessageCode = keyof typeof ERROR_MESSAGES;
@@ -296,6 +298,7 @@ const CODE_GROUPS: Record<string, ErrorCode[]> = {
     ERROR_CODES.GUEST_PHONE_REQUIRED,
     ERROR_CODES.INVALID_CREDENTIALS,
     ERROR_CODES.INVALID_OTP,
+    ERROR_CODES.OTP_EXPIRED,
     ERROR_CODES.INVALID_PASSWORD,
     ERROR_CODES.INVALID_PHONE,
     ERROR_CODES.INVALID_REACTIVATION_TOKEN,

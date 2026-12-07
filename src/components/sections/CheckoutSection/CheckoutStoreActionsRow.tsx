@@ -54,12 +54,14 @@ type CheckoutStoreActionsRowProps = {
   storeId: string;
   storeName: string;
   storeSubtotal: number;
+  guestContactPhone?: string;
 };
 
 export function CheckoutStoreActionsRow({
   storeId,
   storeName,
   storeSubtotal,
+  guestContactPhone,
 }: CheckoutStoreActionsRowProps) {
   const { options, loading, error } = useShippingOptions(storeId);
   const { selectedItemsByStore } = useCheckoutCartSelection();
@@ -166,6 +168,7 @@ export function CheckoutStoreActionsRow({
           shippingFee={shippingByStoreId[storeId]?.shippingFee ?? 0}
           cartLines={cartLines}
           appliedPromotion={appliedPromotion}
+          guestContactPhone={guestContactPhone}
           onClose={() => setIsPromotionModalOpen(false)}
           onConfirm={(promotion) => setStorePromotion(storeId, promotion)}
         />

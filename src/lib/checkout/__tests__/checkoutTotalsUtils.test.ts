@@ -254,6 +254,61 @@ describe('calculateCheckoutTotals', () => {
     expect(totals.finalPrice).toBe(205);
   });
 
+  it('recomputes platform free shipping when auto-apply stored 0 before the fee was known', () => {
+    const totals = calculateCheckoutTotals({
+      subtotal: 2695,
+      itemCount: 1,
+      storeIds: ['store-1'],
+      shippingByStoreId: {
+        'store-1': { shippingOptionId: 'ship-1', shippingFee: 35 },
+      },
+      storePromotionsByStoreId: {},
+      platformPromotionDiscount: 0,
+      platformPromotionType: 'free_shipping',
+    });
+
+    expect(totals.platformPromotionDiscount).toBe(35);
+    expect(totals.shippingFeeTotal).toBe(35);
+    expect(totals.totalDiscount).toBe(35);
+    expect(totals.finalPrice).toBe(2695);
+  });
+
+  it('recomputes a platform fixed shipping discount from the catalog value when the stored amount is 0', () => {
+    const totals = calculateCheckoutTotals({
+      subtotal: 2695,
+      itemCount: 1,
+      storeIds: ['store-1'],
+      shippingByStoreId: {
+        'store-1': { shippingOptionId: 'ship-1', shippingFee: 35 },
+      },
+      storePromotionsByStoreId: {},
+      platformPromotionDiscount: 0,
+      platformPromotionType: 'fixed_shipping_discount',
+      platformPromotionDiscountValue: 35,
+    });
+
+    expect(totals.platformPromotionDiscount).toBe(35);
+    expect(totals.finalPrice).toBe(2695);
+  });
+
+  it('caps recomputed platform free shipping at maxDiscountAmount', () => {
+    const totals = calculateCheckoutTotals({
+      subtotal: 2695,
+      itemCount: 1,
+      storeIds: ['store-1'],
+      shippingByStoreId: {
+        'store-1': { shippingOptionId: 'ship-1', shippingFee: 80 },
+      },
+      storePromotionsByStoreId: {},
+      platformPromotionDiscount: 0,
+      platformPromotionType: 'free_shipping',
+      platformPromotionMaxDiscountAmount: 35,
+    });
+
+    expect(totals.platformPromotionDiscount).toBe(35);
+    expect(totals.finalPrice).toBe(2740);
+  });
+
   it('recomputes percentage shipping discount when store fee changes after apply', () => {
     const totals = calculateCheckoutTotals({
       subtotal: 200,

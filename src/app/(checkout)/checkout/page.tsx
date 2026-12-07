@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { toast } from 'sonner';
 import { CheckoutErrorToast } from '@/components/atoms/CheckoutErrorToast/CheckoutErrorToast';
 import { CheckoutMobileBottomBar } from '@/components/molecules/CheckoutMobileBottomBar/CheckoutMobileBottomBar';
 import { CheckoutProcessingShield } from '@/components/molecules/CheckoutProcessingShield/CheckoutProcessingShield';
@@ -21,8 +22,14 @@ import type {
 } from '@/lib/checkout/guestCheckoutValidation';
 import { useGuestCheckoutRememberHydration } from '@/lib/checkout/useGuestCheckoutRememberHydration';
 import { clearBuyNowCheckout } from '@/lib/checkout/buyNowCheckout';
+import {
+  holdCheckoutSelectionPinForLogin,
+  releaseCheckoutSelectionPinOnLeave,
+} from '@/lib/checkout/checkoutSelectionPin';
+import { CHECKOUT_PRICE_CHANGED_MESSAGE } from '@/lib/checkout/refreshCheckoutPrices';
+import { useRefreshCheckoutPrices } from '@/lib/checkout/useRefreshCheckoutPrices';
 import { clearAutoApplyAttempted } from '@/lib/checkout/autoApplyOnceGate';
-import { getPendingCheckout } from '@/lib/checkout/pendingCheckout';
+import { clearPendingCheckout, getPendingCheckout } from '@/lib/checkout/pendingCheckout';
 import { useAddresses } from '@/lib/hooks/useAddresses';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useCheckoutCardPaymentReady } from '@/lib/hooks/useCheckoutCardPaymentReady';
@@ -30,6 +37,7 @@ import {
   BUY_NOW_CHECKOUT_MODE,
   useCheckoutCartSelection,
 } from '@/lib/hooks/useCheckoutCartSelection';
+import { isPaymentOrderCompletedInSession } from '@/lib/payment/paymentRouteClosed';
 import { useCheckout } from '@/lib/providers/CheckoutProvider';
 
 const EMPTY_GUEST_FORM: GuestCheckoutFormState = {
@@ -76,6 +84,8 @@ function CheckoutPageReset() {
           clearAutoApplyAttempted();
           // Leaving checkout abandons buy-now; the item was never added to cart.
           clearBuyNowCheckout();
+          // Login keeps the guest line pin. Any other leave ends this checkout.
+          releaseCheckoutSelectionPinOnLeave();
         }
       });
     };
@@ -91,14 +101,32 @@ export default function CheckoutPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { selectedItemCount, selectedItems, selectedSubtotal, loading } =
     useCheckoutCartSelection();
+  const refreshCheckoutPrices = useRefreshCheckoutPrices();
   const { setAddress } = useCheckout();
   const {
     addresses,
     loading: addressesLoading,
     error: addressesError,
     createAddress,
+    refetch: refetchAddresses,
   } = useAddresses();
   const beginCheckoutTrackedRef = useRef(false);
+  const priceRefreshOnceRef = useRef(false);
+
+  // iss-0080: cart is cache-first, and buy-now keeps the price from the product
+  // page. Re-read the catalog once checkout is showing lines so the summary is
+  // not the price from when the cart was first loaded.
+  useEffect(() => {
+    if (loading || priceRefreshOnceRef.current || selectedItemCount === 0) {
+      return;
+    }
+    priceRefreshOnceRef.current = true;
+    void refreshCheckoutPrices().then((result) => {
+      if (result?.priceChanged) {
+        toast.warning(CHECKOUT_PRICE_CHANGED_MESSAGE);
+      }
+    });
+  }, [loading, refreshCheckoutPrices, selectedItemCount]);
 
   // Cart checkout must not reuse a stale buy-now session from a closed tab.
   useEffect(() => {
@@ -106,6 +134,21 @@ export default function CheckoutPage() {
       clearBuyNowCheckout();
     }
   }, [isBuyNowMode]);
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest('a[href]');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') ?? '';
+      if (href === '/login' || href.startsWith('/login/') || href.startsWith('/login?')) {
+        holdCheckoutSelectionPinForLogin();
+      }
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
 
   useEffect(() => {
     if (loading || beginCheckoutTrackedRef.current || selectedItems.length === 0) {
@@ -123,11 +166,16 @@ export default function CheckoutPage() {
   const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [saveAddressChecked, setSaveAddressChecked] = useState(true);
 
-  useGuestCheckoutRememberHydration(isAuthenticated, authLoading, setGuestForm);
+  const guestIdentityReady = useGuestCheckoutRememberHydration(
+    isAuthenticated,
+    authLoading,
+    setGuestForm,
+  );
 
   const addressSubmitContext = useMemo<AddressSubmitContext>(
     () => ({
       createAddress,
+      refetchAddresses,
       setAddress,
       saveAddressChecked,
       setFieldErrors,
@@ -141,12 +189,13 @@ export default function CheckoutPage() {
       addressesError,
       addressesLoading,
       createAddress,
+      refetchAddresses,
       saveAddressChecked,
       setAddress,
     ],
   );
 
-  const { handleSubmit, isSubmitting, canSubmit } = useCheckoutSubmit(guestForm, {
+  const { handleSubmit, isSubmitting, canSubmit, submitError } = useCheckoutSubmit(guestForm, {
     addressSubmitContext,
   });
   const cardPaymentReady = useCheckoutCardPaymentReady();
@@ -178,6 +227,11 @@ export default function CheckoutPage() {
     const pendingCheckout = getPendingCheckout();
 
     if (pendingCheckout && selectedItemCount === 0) {
+      if (isPaymentOrderCompletedInSession(pendingCheckout.orderId)) {
+        clearPendingCheckout();
+        router.replace(`/thank-you/${pendingCheckout.orderId}`);
+        return;
+      }
       router.replace(`/payment/${pendingCheckout.paymentId}`);
       return;
     }
@@ -195,13 +249,17 @@ export default function CheckoutPage() {
     <>
       <div data-testid="checkout-page" aria-busy={isSubmitting || undefined}>
         <CheckoutPageReset />
-        <CheckoutAutoApplyController />
+        <CheckoutAutoApplyController
+          guestContactPhone={guestForm.contactPhone}
+          guestIdentityReady={isAuthenticated || guestIdentityReady}
+        />
         <CheckoutErrorToast />
         <div className="lg:px-sop-80px flex flex-col px-0 pb-28 md:pb-0 lg:pb-sop-80px lg:pt-sop-20px">
           <div className="flex w-full flex-col gap-sop-16px xl:flex-row xl:items-start xl:gap-sop-20px">
             <div className="min-w-0 flex-1">
               <CheckoutSection
                 guestForm={guestForm}
+                guestContactPhone={guestForm.contactPhone}
                 onGuestFormChange={handleGuestFormChange}
                 fieldErrors={fieldErrors}
                 showFieldErrors={showFieldErrors}
@@ -211,12 +269,13 @@ export default function CheckoutPage() {
             </div>
 
             <div className="flex w-full shrink-0 flex-col gap-sop-12px px-sop-16px pb-sop-40px xl:w-[413px] xl:px-0 xl:pt-[60px]">
-              <CheckoutPromotionSection />
+              <CheckoutPromotionSection guestContactPhone={guestForm.contactPhone} />
               <CheckoutPaymentSelection />
               <CheckoutSummarySection
                 onSubmit={handleSubmit}
                 isSubmitting={isSubmitting}
                 canSubmit={canPay}
+                submitError={submitError}
               />
             </div>
           </div>
@@ -225,6 +284,7 @@ export default function CheckoutPage() {
           onSubmit={handleSubmit}
           isSubmitting={isSubmitting}
           canSubmit={canPay}
+          submitError={submitError}
         />
       </div>
       {isSubmitting ? <CheckoutProcessingShield /> : null}

@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { ApolloCache } from '@apollo/client';
-import { useMutation, useQuery } from '@apollo/client/react';
+import { getApolloContext, useMutation, useQuery } from '@apollo/client/react';
 import { toast } from 'sonner';
 import { showAddedToCartToast } from '@/components/atoms/SavedProductToast/SavedProductToast';
 import {
@@ -22,6 +22,7 @@ import {
   UpdateCartItemDocument,
   type CartQuery,
 } from '@/lib/graphql/generated/graphql';
+import { bumpCartEpoch } from '@/lib/cart/cartCacheGuard';
 import {
   computeCartItemCount,
   computeCartSubtotal,
@@ -66,6 +67,11 @@ export type CartContextValue = {
   removeItem: (itemId: string) => Promise<void>;
   pruneDeselectedIds: (itemIds: string[]) => void;
   refetch: () => Promise<unknown>;
+  /**
+   * Set remaining quantities after a pinned checkout order, without success toasts.
+   * Quantity <= 0 removes the line.
+   */
+  adjustCheckoutLines: (adjustments: Array<{ itemId: string; quantity: number }>) => Promise<void>;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -99,6 +105,8 @@ function getSessionIdForCart(): string {
  * keeps referencing the stale (often empty) cart until a full page refresh.
  */
 function writeCartToQuery(cache: ApolloCache, cart: CartQuery['cart']): void {
+  // Any cart we publish is newer than Cart queries already in flight.
+  bumpCartEpoch();
   cache.writeQuery({
     query: CartDocument,
     variables: { sessionId: getSessionIdForCart() },
@@ -106,8 +114,43 @@ function writeCartToQuery(cache: ApolloCache, cart: CartQuery['cart']): void {
   });
 }
 
+type CartWriteContext = {
+  cartItemId?: string;
+  cartGeneration?: number;
+};
+
+function readCartWriteContext(context: unknown): CartWriteContext {
+  if (!context || typeof context !== 'object') return {};
+  const record = context as CartWriteContext;
+  return {
+    cartItemId: typeof record.cartItemId === 'string' ? record.cartItemId : undefined,
+    cartGeneration: typeof record.cartGeneration === 'number' ? record.cartGeneration : undefined,
+  };
+}
+
+function withQuantity(
+  items: CartQuery['cart']['items'],
+  itemId: string,
+  quantity: number,
+): CartQuery['cart']['items'] {
+  if (quantity <= 0) {
+    return items.filter((item) => item.id !== itemId);
+  }
+  return items.map((item) => (item.id === itemId ? { ...item, quantity } : item));
+}
+
+/**
+ * Guest session is always sent. The backend prefers the JWT customer when that
+ * token is present. Omitting sessionId while the client thinks the shopper is
+ * signed in makes a request with no JWT fail as CART_IDENTITY_REQUIRED (iss-0076).
+ */
+function cartMutationSessionId(): string {
+  return getSessionIdForCart();
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
+  const apollo = useContext(getApolloContext());
   const wasAuthenticatedRef = useRef(isAuthenticated);
   const [sessionId, setSessionId] = useState<string | null>(null);
   // Serialize cart mutations against explicit refetches so a slow in-flight Cart
@@ -115,6 +158,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const cartOpLockRef = useRef(Promise.resolve());
   /** Latest absolute qty requested per line while update mutations are in flight. */
   const quantityIntentRef = useRef(new Map<string, number>());
+  /** Monotonic id of the latest quantity edit per line. Older responses must not write. */
+  const quantityGenerationRef = useRef(new Map<string, number>());
+  const quantityClockRef = useRef(0);
 
   // `sessionId` is null during SSR / before BFF hydrate, which flips the
   // derived `loading` state between the server and the first client render.
@@ -156,14 +202,40 @@ export function CartProvider({ children }: { children: ReactNode }) {
     },
   });
   const [updateCartItemMutation] = useMutation(UpdateCartItemDocument, {
-    update: (cache, { data }) => {
+    // Skip normalized writes so an older response cannot clobber a newer quantity.
+    // The update callback publishes a result only when it is still the latest edit.
+    fetchPolicy: 'no-cache',
+    update: (cache, { data }, options) => {
+      const ctx = readCartWriteContext(options?.context);
+      if (
+        ctx.cartItemId &&
+        ctx.cartGeneration != null &&
+        quantityGenerationRef.current.get(ctx.cartItemId) !== ctx.cartGeneration
+      ) {
+        return;
+      }
+      if (ctx.cartItemId) {
+        quantityIntentRef.current.delete(ctx.cartItemId);
+      }
       if (data?.updateCartItem) {
         writeCartToQuery(cache, data.updateCartItem);
       }
     },
   });
   const [removeCartItemMutation] = useMutation(RemoveCartItemDocument, {
-    update: (cache, { data }) => {
+    fetchPolicy: 'no-cache',
+    update: (cache, { data }, options) => {
+      const ctx = readCartWriteContext(options?.context);
+      if (
+        ctx.cartItemId &&
+        ctx.cartGeneration != null &&
+        quantityGenerationRef.current.get(ctx.cartItemId) !== ctx.cartGeneration
+      ) {
+        return;
+      }
+      if (ctx.cartItemId) {
+        quantityIntentRef.current.delete(ctx.cartItemId);
+      }
       if (data?.removeCartItem) {
         writeCartToQuery(cache, data.removeCartItem);
       }
@@ -205,7 +277,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return;
     }
     quantityCapToastKeyRef.current = key;
-    toast.message(QUANTITY_CAPPED_TOAST_MESSAGE);
+    toast.warning(QUANTITY_CAPPED_TOAST_MESSAGE);
   }, [warnings]);
 
   const itemsByStore = useMemo(() => groupCartItemsByStore(items), [items]);
@@ -362,16 +434,46 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const refetchCart = useCallback(() => withCartOpLock(() => refetch()), [refetch, withCartOpLock]);
 
+  const writeOptimisticQuantity = useCallback(
+    (itemId: string, quantity: number): CartQuery['cart'] | null => {
+      const cache = apollo.client?.cache;
+      if (!cache) return null;
+      const variables = { sessionId: getSessionIdForCart() };
+      const existing = cache.readQuery({ query: CartDocument, variables });
+      if (!existing?.cart) return null;
+      const snapshot = existing.cart;
+      bumpCartEpoch();
+      cache.writeQuery({
+        query: CartDocument,
+        variables,
+        data: {
+          cart: { ...snapshot, items: withQuantity(snapshot.items, itemId, quantity) },
+        },
+      });
+      return snapshot;
+    },
+    [apollo.client],
+  );
+
+  const restoreCartSnapshot = useCallback(
+    (itemId: string, generation: number, snapshot: CartQuery['cart'] | null) => {
+      const cache = apollo.client?.cache;
+      if (!cache || !snapshot) return;
+      if (quantityGenerationRef.current.get(itemId) !== generation) return;
+      writeCartToQuery(cache, snapshot);
+    },
+    [apollo.client],
+  );
+
   const addItem = useCallback(
     async (variantId: string, quantity = 1) => {
-      const activeSessionId = getSessionIdForCart();
       await runCartMutation(async () => {
         const result = await addToCartMutation({
           variables: {
             input: {
               variantId,
               quantity,
-              sessionId: isAuthenticated ? undefined : activeSessionId,
+              sessionId: cartMutationSessionId(),
             },
           },
         });
@@ -379,50 +481,71 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return result;
       }, 'ไม่สามารถเพิ่มสินค้าลงตะกร้าได้');
     },
-    [addToCartMutation, isAuthenticated, runCartMutation],
+    [addToCartMutation, runCartMutation],
   );
 
   const updateItem = useCallback(
     async (itemId: string, quantity: number) => {
-      // Coalesce rapid +/- clicks: always apply the latest absolute intent under the
-      // cart lock so intermediate stale bases (item.quantity + 1) are not lost (SF-CART-020).
+      // Coalesce rapid +/- clicks onto the latest absolute quantity (SF-CART-020).
+      // Publish that quantity immediately so an older response cannot bounce the
+      // control or put a removed line back (iss-0076).
+      const generation = ++quantityClockRef.current;
+      quantityGenerationRef.current.set(itemId, generation);
       quantityIntentRef.current.set(itemId, quantity);
+      const snapshot = writeOptimisticQuantity(itemId, quantity);
+      const sessionArg = cartMutationSessionId();
 
-      const activeSessionId = getSessionIdForCart();
-      const sessionArg = isAuthenticated ? undefined : activeSessionId;
+      try {
+        await runCartMutation(async () => {
+          if (quantityGenerationRef.current.get(itemId) !== generation) {
+            return {};
+          }
+          const target = quantityIntentRef.current.get(itemId);
+          if (target === undefined) {
+            return {};
+          }
+          quantityIntentRef.current.delete(itemId);
+          const context = { cartItemId: itemId, cartGeneration: generation };
 
-      await runCartMutation(async () => {
-        const target = quantityIntentRef.current.get(itemId);
-        if (target === undefined) {
-          return {};
-        }
-        quantityIntentRef.current.delete(itemId);
+          if (target <= 0) {
+            const result = await removeCartItemMutation({
+              context,
+              variables: {
+                input: {
+                  itemId,
+                  sessionId: sessionArg,
+                },
+              },
+            });
+            if (quantityGenerationRef.current.get(itemId) === generation) {
+              toast.success('ลบสินค้าออกจากตะกร้าแล้ว');
+            }
+            return result;
+          }
 
-        if (target <= 0) {
-          const result = await removeCartItemMutation({
+          return updateCartItemMutation({
+            context,
             variables: {
               input: {
                 itemId,
+                quantity: target,
                 sessionId: sessionArg,
               },
             },
           });
-          toast.success('ลบสินค้าออกจากตะกร้าแล้ว');
-          return result;
-        }
-
-        return updateCartItemMutation({
-          variables: {
-            input: {
-              itemId,
-              quantity: target,
-              sessionId: sessionArg,
-            },
-          },
-        });
-      }, 'ไม่สามารถอัปเดตจำนวนสินค้าได้');
+        }, 'ไม่สามารถอัปเดตจำนวนสินค้าได้');
+      } catch (mutationError) {
+        restoreCartSnapshot(itemId, generation, snapshot);
+        throw mutationError;
+      }
     },
-    [isAuthenticated, removeCartItemMutation, runCartMutation, updateCartItemMutation],
+    [
+      removeCartItemMutation,
+      restoreCartSnapshot,
+      runCartMutation,
+      updateCartItemMutation,
+      writeOptimisticQuantity,
+    ],
   );
 
   // The backend has no dedicated "change variant" mutation. Changing only the
@@ -441,8 +564,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const activeSessionId = getSessionIdForCart();
-      const sessionArg = isAuthenticated ? undefined : activeSessionId;
+      const sessionArg = cartMutationSessionId();
 
       if (sameVariant) {
         await runCartMutation(
@@ -467,34 +589,73 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       toast.success('เปลี่ยนตัวเลือกสินค้าแล้ว');
     },
-    [
-      addToCartMutation,
-      isAuthenticated,
-      items,
-      removeCartItemMutation,
-      runCartMutation,
-      updateCartItemMutation,
-    ],
+    [addToCartMutation, items, removeCartItemMutation, runCartMutation, updateCartItemMutation],
+  );
+
+  const adjustCheckoutLines = useCallback(
+    async (adjustments: Array<{ itemId: string; quantity: number }>) => {
+      if (adjustments.length === 0) return;
+
+      const activeSessionId = getSessionIdForCart();
+      const sessionArg = isAuthenticated ? undefined : activeSessionId;
+
+      await runCartMutation(async () => {
+        for (const adjustment of adjustments) {
+          if (adjustment.quantity <= 0) {
+            await removeCartItemMutation({
+              variables: {
+                input: { itemId: adjustment.itemId, sessionId: sessionArg },
+              },
+            });
+            continue;
+          }
+
+          await updateCartItemMutation({
+            variables: {
+              input: {
+                itemId: adjustment.itemId,
+                quantity: adjustment.quantity,
+                sessionId: sessionArg,
+              },
+            },
+          });
+        }
+      }, 'ไม่สามารถอัปเดตจำนวนสินค้าได้');
+    },
+    [isAuthenticated, removeCartItemMutation, runCartMutation, updateCartItemMutation],
   );
 
   const removeItem = useCallback(
     async (itemId: string) => {
-      const activeSessionId = getSessionIdForCart();
-      await runCartMutation(
-        () =>
-          removeCartItemMutation({
-            variables: {
-              input: {
-                itemId,
-                sessionId: isAuthenticated ? undefined : activeSessionId,
+      const generation = ++quantityClockRef.current;
+      quantityGenerationRef.current.set(itemId, generation);
+      quantityIntentRef.current.set(itemId, 0);
+      const snapshot = writeOptimisticQuantity(itemId, 0);
+      const sessionArg = cartMutationSessionId();
+
+      try {
+        await runCartMutation(
+          () =>
+            removeCartItemMutation({
+              context: { cartItemId: itemId, cartGeneration: generation },
+              variables: {
+                input: {
+                  itemId,
+                  sessionId: sessionArg,
+                },
               },
-            },
-          }),
-        'ไม่สามารถลบสินค้าออกจากตะกร้าได้',
-      );
-      toast.success('ลบสินค้าออกจากตะกร้าแล้ว');
+            }),
+          'ไม่สามารถลบสินค้าออกจากตะกร้าได้',
+        );
+        if (quantityGenerationRef.current.get(itemId) === generation) {
+          toast.success('ลบสินค้าออกจากตะกร้าแล้ว');
+        }
+      } catch (mutationError) {
+        restoreCartSnapshot(itemId, generation, snapshot);
+        throw mutationError;
+      }
     },
-    [isAuthenticated, removeCartItemMutation, runCartMutation],
+    [removeCartItemMutation, restoreCartSnapshot, runCartMutation, writeOptimisticQuantity],
   );
 
   useEffect(() => {
@@ -552,6 +713,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem,
       pruneDeselectedIds,
       refetch: () => refetchCart(),
+      adjustCheckoutLines,
     }),
     [
       addItem,
@@ -567,6 +729,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items,
       itemsByStore,
       loading,
+      adjustCheckoutLines,
       pruneDeselectedIds,
       refetchCart,
       removeItem,

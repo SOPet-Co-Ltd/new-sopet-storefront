@@ -18,9 +18,29 @@ import {
 import { SESSION_ID_COOKIE } from '@/lib/session';
 import { createApolloTestWrapper } from '@/test/createApolloTestWrapper';
 import { setPendingCheckout } from '@/lib/checkout/pendingCheckout';
+import { markPaymentOrderCompleted } from '@/lib/payment/paymentRouteClosed';
 import { sampleCart } from '@/test/mocks/fixtures/cart';
-import { CHECKOUT_PAYMENT_ID, samplePromotionValidation } from '@/test/mocks/fixtures/checkout';
+import {
+  CHECKOUT_ORDER_ID,
+  CHECKOUT_PAYMENT_ID,
+  samplePromotionValidation,
+} from '@/test/mocks/fixtures/checkout';
 import { server } from '@/test/mocks/server';
+
+const checkoutSubmitMocks = vi.hoisted(() => ({
+  applyCheckoutPromotionCode: vi.fn(),
+}));
+
+vi.mock('@/components/sections/CheckoutSection/useCheckoutSubmit', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('@/components/sections/CheckoutSection/useCheckoutSubmit')
+    >();
+  return {
+    ...actual,
+    applyCheckoutPromotionCode: checkoutSubmitMocks.applyCheckoutPromotionCode,
+  };
+});
 
 const mockReplace = vi.fn();
 
@@ -148,6 +168,37 @@ describe('CheckoutPage', () => {
     expect(mockReplace).not.toHaveBeenCalledWith('/cart');
   });
 
+  it('redirects to thank-you when pending checkout order was already completed', async () => {
+    setPendingCheckout({ paymentId: CHECKOUT_PAYMENT_ID, orderId: CHECKOUT_ORDER_ID });
+    markPaymentOrderCompleted(CHECKOUT_ORDER_ID);
+
+    render(
+      <MockedProvider
+        mocks={[
+          {
+            request: { query: CartDocument, variables: { sessionId: TEST_SESSION_ID } },
+            result: {
+              data: {
+                cart: { id: 'cart-1', sessionId: TEST_SESSION_ID, customerId: null, items: [] },
+              },
+            },
+          },
+        ]}
+      >
+        <CartProvider>
+          <CheckoutProvider>
+            <CheckoutPage />
+          </CheckoutProvider>
+        </CartProvider>
+      </MockedProvider>,
+    );
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith(`/thank-you/${CHECKOUT_ORDER_ID}`);
+    });
+    expect(mockReplace).not.toHaveBeenCalledWith(`/payment/${CHECKOUT_PAYMENT_ID}`);
+  });
+
   it('redirects away when cart is empty', async () => {
     render(
       <MockedProvider
@@ -182,6 +233,7 @@ describe('CheckoutPage', () => {
           {
             request: { query: CartDocument, variables: { sessionId: TEST_SESSION_ID } },
             result: { data: { cart: sampleCart } },
+            maxUsageCount: 10,
           },
         ]}
       >
@@ -217,6 +269,7 @@ describe('CheckoutPage', () => {
           {
             request: { query: CartDocument, variables: { sessionId: TEST_SESSION_ID } },
             result: { data: { cart: sampleCart } },
+            maxUsageCount: 10,
           },
         ]}
       >
@@ -301,6 +354,16 @@ describe('CheckoutPromotionSection', () => {
   const ApolloTestWrapper = createApolloTestWrapper();
 
   beforeEach(() => {
+    checkoutSubmitMocks.applyCheckoutPromotionCode.mockImplementation(async (params) => {
+      params.setPromotion(samplePromotionValidation.code);
+      params.setPromotionName(samplePromotionValidation.name);
+      params.setPromotionDiscount(samplePromotionValidation.discountAmount);
+      params.setPromotionType?.('fixed_amount');
+      params.setPromotionDiscountValue?.(50);
+      params.setPromotionMaxDiscountAmount?.(null);
+      params.setPromotionFreeUnits?.(null);
+      params.setPromotionProductId?.(null);
+    });
     document.cookie = `${SESSION_ID_COOKIE}=${TEST_SESSION_ID}; path=/`;
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
@@ -352,6 +415,10 @@ describe('CheckoutPromotionSection', () => {
 
     await user.type(screen.getByTestId('promotion-code-input'), 'SAVE10');
     await user.click(screen.getByTestId('promotion-apply-button'));
+
+    await waitFor(() => {
+      expect(checkoutSubmitMocks.applyCheckoutPromotionCode).toHaveBeenCalled();
+    });
 
     expect(await screen.findByTestId('applied-platform-promotion')).toHaveTextContent('ลด 10 บาท');
   });

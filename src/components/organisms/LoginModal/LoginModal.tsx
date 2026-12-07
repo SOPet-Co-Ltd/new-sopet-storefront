@@ -9,7 +9,8 @@ import { XIcon } from '@/components/atoms/icons/inline/XIcon';
 import { NOTICE_MESSAGES, type LoginNotice } from '@/components/molecules/LoginForm/LoginForm';
 import { ThaiPhoneInput } from '@/components/molecules/ThaiPhoneInput/ThaiPhoneInput';
 import { storeOtpPhone } from '@/lib/auth/otpPhone';
-import { getErrorMessage } from '@/lib/errors/getErrorMessage';
+import { holdCheckoutSelectionPinForLogin } from '@/lib/checkout/checkoutSelectionPin';
+import { getOtpSendErrorMessage } from '@/lib/errors/getErrorMessage';
 import { LoginPageImagesDocument } from '@/lib/graphql/generated/graphql';
 import { isValidThaiPhoneNumber, normalizeThaiPhoneNumber } from '@/lib/helpers/phone';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -77,9 +78,11 @@ function LoginPhoneForm({ notice, onSuccess }: { notice: LoginNotice; onSuccess:
       const otpResult = await sendOtp(normalizedPhone);
       storeOtpPhone(normalizedPhone, otpResult.referenceCode);
       onSuccess();
+      // closeLoginModal clears the hold; set it again now that navigation is real.
+      holdCheckoutSelectionPinForLogin();
       router.push('/login/otp');
     } catch (submitError) {
-      setError(getErrorMessage(submitError, 'ส่งรหัส OTP ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'));
+      setError(getOtpSendErrorMessage(submitError));
     } finally {
       setLoading(false);
     }
@@ -88,10 +91,10 @@ function LoginPhoneForm({ notice, onSuccess }: { notice: LoginNotice; onSuccess:
   return (
     <div className="mx-auto flex w-full max-w-md flex-col" data-testid="login-modal-form">
       <h2 className="text-center sop-headline-sm-medium text-sop-neutral-gray-300 md:text-left">
-        ยินดีต้อนรับสู่ SOPet
+        ยินดีต้อนรับสู่ Sopet
       </h2>
       <p className="mt-2 text-center sop-body-sm-regular text-sop-neutral-gray-400 md:text-left">
-        สมัครเลยวันนี้ รับโปรโมชันสุดพิเศษสำหรับคุณ
+        เข้าสู่ระบบเพื่อติดตามคำสั่งซื้อ บันทึกรายการโปรด และรับสิทธิพิเศษสำหรับสมาชิก
       </p>
 
       {notice && (

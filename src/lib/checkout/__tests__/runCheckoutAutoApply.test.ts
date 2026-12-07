@@ -28,6 +28,9 @@ function promo(
     code: partial.code,
     name: partial.name ?? partial.code,
     type: partial.type ?? 'fixed_amount',
+    discountValue: partial.discountValue,
+    maxDiscountAmount: partial.maxDiscountAmount,
+    minPurchaseAmount: partial.minPurchaseAmount,
     priority: partial.priority ?? 0,
     conditions: partial.conditions ?? null,
   };
@@ -334,5 +337,60 @@ describe('runCheckoutAutoApply', () => {
       'store-c': expect.objectContaining({ code: 'STORE_C', discountAmount: 45 }),
     });
     expect(setters.setStorePromotion).not.toHaveBeenCalled();
+  });
+
+  it('does not auto-apply FREESHIP when merchandise is under the 2000 minimum', async () => {
+    const setters = createSetters();
+    const validatePromotion = vi.fn(async (input: { code: string }) => validation(input.code, 35));
+
+    await runCheckoutAutoApply(
+      baseParams({
+        platformSubtotal: 1647,
+        platformShippingFee: 35,
+        platformPromotions: [
+          promo({
+            id: 'ship',
+            code: 'FREESHIP',
+            type: 'free_shipping',
+            minPurchaseAmount: 2000,
+          }),
+        ],
+        validatePromotion,
+        ...setters,
+      }),
+    );
+
+    expect(validatePromotion).not.toHaveBeenCalled();
+    expect(setters.setPromotion).not.toHaveBeenCalled();
+  });
+
+  it('keeps the catalog shipping value when validate returns 0 before the fee is known', async () => {
+    const setters = {
+      ...createSetters(),
+      setPromotionDiscountValue: vi.fn(),
+      setPromotionMaxDiscountAmount: vi.fn(),
+    };
+
+    await runCheckoutAutoApply(
+      baseParams({
+        platformShippingFee: 0,
+        platformPromotions: [
+          promo({
+            id: 'ship',
+            code: 'FREESHIP35',
+            type: 'fixed_shipping_discount',
+            discountValue: 35,
+            maxDiscountAmount: 35,
+          }),
+        ],
+        validatePromotion: async (input) => validation(input.code, 0),
+        ...setters,
+      }),
+    );
+
+    expect(setters.setPromotionDiscount).toHaveBeenCalledWith(0);
+    expect(setters.setPromotionType).toHaveBeenCalledWith('fixed_shipping_discount');
+    expect(setters.setPromotionDiscountValue).toHaveBeenCalledWith(35);
+    expect(setters.setPromotionMaxDiscountAmount).toHaveBeenCalledWith(35);
   });
 });

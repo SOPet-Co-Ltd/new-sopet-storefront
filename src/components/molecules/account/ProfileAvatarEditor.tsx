@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { EditIcon } from '@/components/atoms/icons';
 import { SpinnerIcon } from '@/components/atoms/icons/outline';
+import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { uploadProfileImage, validateProfileImageFile } from '@/lib/upload/uploadProfileImage';
 import { cn } from '@/lib/utils';
 
@@ -65,7 +66,7 @@ export function ProfileAvatarEditor({
       setPreviewUrl(url);
     } catch (err) {
       setPreviewUrl(value ?? null);
-      setError(err instanceof Error ? err.message : 'อัปโหลดรูปภาพไม่สำเร็จ');
+      setError(getErrorMessage(err, 'อัปโหลดรูปภาพไม่สำเร็จ'));
     } finally {
       setUploading(false);
     }
@@ -78,7 +79,7 @@ export function ProfileAvatarEditor({
       await onChange(null);
       setPreviewUrl(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถลบรูปภาพได้');
+      setError(getErrorMessage(err, 'ไม่สามารถลบรูปภาพได้'));
     } finally {
       setUploading(false);
     }

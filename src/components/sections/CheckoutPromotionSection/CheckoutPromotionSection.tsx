@@ -13,6 +13,7 @@ import {
   formatAvailablePromotionSuggestion,
   formatPlatformPromotionAppliedDescription,
   getPlatformPromotionSectionStage,
+  shouldClearAppliedPlatformPromotion,
   type PlatformPromotionSectionStage,
   type PlatformPromotionSelection,
 } from '@/lib/checkout/platformPromotionUtils';
@@ -22,6 +23,7 @@ import {
 } from '@/lib/checkout/storePromotionUtils';
 import { usePromotionListTimeEligibility } from '@/lib/hooks/usePromotionListTimeEligibility';
 import { useCheckout as useCheckoutMutations } from '@/lib/hooks/useCheckout';
+import { useCheckoutTotals } from '@/lib/hooks/useCheckoutTotals';
 import { useActivePlatformPromotions } from '@/lib/hooks/useActivePlatformPromotions';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useCheckoutCartSelection } from '@/lib/hooks/useCheckoutCartSelection';
@@ -147,7 +149,11 @@ function PlatformPromotionBottomCard({
   );
 }
 
-export function CheckoutPromotionSection() {
+type CheckoutPromotionSectionProps = {
+  guestContactPhone?: string;
+};
+
+export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotionSectionProps) {
   const isMobile = useIsMobile(768);
   const { isAuthenticated } = useAuth();
   const isGuest = !isAuthenticated;
@@ -163,12 +169,16 @@ export function CheckoutPromotionSection() {
     promotionName,
     promotionDiscount,
     promotionType,
+    promotionDiscountValue,
+    promotionMaxDiscountAmount,
     promotionFreeUnits,
     promotionProductId,
     setPromotion,
     setPromotionName,
     setPromotionDiscount,
     setPromotionType,
+    setPromotionDiscountValue,
+    setPromotionMaxDiscountAmount,
     setPromotionFreeUnits,
     setPromotionProductId,
     isSubmitting,
@@ -178,6 +188,24 @@ export function CheckoutPromotionSection() {
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  if (
+    !isSubmitting &&
+    !loadingPromotions &&
+    shouldClearAppliedPlatformPromotion(promotionCode, subtotal, promotions)
+  ) {
+    setPromotion(null);
+    setPromotionName(null);
+    setPromotionDiscount(0);
+    setPromotionType(null);
+    setPromotionDiscountValue(null);
+    setPromotionMaxDiscountAmount(null);
+    setPromotionFreeUnits(null);
+    setPromotionProductId(null);
+    setManualCode('');
+    setError(null);
+  }
+
+  const totals = useCheckoutTotals();
   const cartLines = useMemo(() => toPromotionEstimateCartLines(selectedItems), [selectedItems]);
 
   const platformShippingFee = useMemo(
@@ -197,13 +225,17 @@ export function CheckoutPromotionSection() {
       name: promotionName ?? promotionCode,
       discountAmount: promotionDiscount,
       type: promotionType,
+      discountValue: promotionDiscountValue,
+      maxDiscountAmount: promotionMaxDiscountAmount,
       freeUnits: promotionFreeUnits,
       productId: promotionProductId,
     };
   }, [
     promotionCode,
     promotionDiscount,
+    promotionDiscountValue,
     promotionFreeUnits,
+    promotionMaxDiscountAmount,
     promotionName,
     promotionProductId,
     promotionType,
@@ -247,6 +279,8 @@ export function CheckoutPromotionSection() {
     setPromotionName(null);
     setPromotionDiscount(0);
     setPromotionType(null);
+    setPromotionDiscountValue(null);
+    setPromotionMaxDiscountAmount(null);
     setPromotionFreeUnits(null);
     setPromotionProductId(null);
     setManualCode('');
@@ -274,11 +308,14 @@ export function CheckoutPromotionSection() {
         shippingFee: platformShippingFee,
         lines: cartLines,
         promotions: promotions as StorePromotion[],
+        ...(isGuest && guestContactPhone ? { guestPhone: guestContactPhone } : {}),
         validatePromotion,
         setPromotion,
         setPromotionName,
         setPromotionDiscount,
         setPromotionType,
+        setPromotionDiscountValue,
+        setPromotionMaxDiscountAmount,
         setPromotionFreeUnits,
         setPromotionProductId,
       });
@@ -287,6 +324,8 @@ export function CheckoutPromotionSection() {
       setPromotionName(null);
       setPromotionDiscount(0);
       setPromotionType(null);
+      setPromotionDiscountValue(null);
+      setPromotionMaxDiscountAmount(null);
       setPromotionFreeUnits(null);
       setPromotionProductId(null);
       setError(getPromotionApplyErrorMessage(applyError));
@@ -307,6 +346,8 @@ export function CheckoutPromotionSection() {
     setPromotionName(promotion.name);
     setPromotionDiscount(promotion.discountAmount);
     setPromotionType(promotion.type ?? null);
+    setPromotionDiscountValue(promotion.discountValue ?? null);
+    setPromotionMaxDiscountAmount(promotion.maxDiscountAmount ?? null);
     setPromotionFreeUnits(promotion.freeUnits ?? null);
     setPromotionProductId(promotion.productId ?? null);
     setManualCode(promotion.code);
@@ -385,7 +426,7 @@ export function CheckoutPromotionSection() {
               name={appliedPromotion?.name}
               description={
                 appliedPromotion
-                  ? formatPlatformPromotionAppliedDescription(appliedPromotion.discountAmount)
+                  ? formatPlatformPromotionAppliedDescription(totals.platformPromotionDiscount)
                   : undefined
               }
               disabled={isSubmitting}
@@ -402,6 +443,7 @@ export function CheckoutPromotionSection() {
         shippingFee={platformShippingFee}
         cartLines={cartLines}
         appliedPromotion={appliedPromotion}
+        guestContactPhone={guestContactPhone}
         onClose={() => setIsModalOpen(false)}
         onConfirm={handleModalConfirm}
         sharedListTime={{

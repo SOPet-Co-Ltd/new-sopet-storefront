@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { type RefObject, useState } from 'react';
 import { toast } from 'sonner';
 
 import { showSavedProductToast } from '@/components/atoms/SavedProductToast/SavedProductToast';
@@ -12,7 +12,6 @@ import { ProductShareModal } from '@/components/organisms/ProductShareModal/Prod
 import { ProductShowPrice } from '@/components/sections/ProductShowPrice/ProductShowPrice';
 
 import {
-  getDefaultVariant,
   readClientSearchParams,
   resolveSelectedOptionsFromSearchParams,
   toSearchParamsGetter,
@@ -37,6 +36,7 @@ type ProductDetailsProps = {
   ) => void;
   shareModalOpen?: boolean;
   onShareModalOpenChange?: (open: boolean) => void;
+  purchaseSectionRef?: RefObject<HTMLElement | null>;
 };
 
 export function ProductDetails({
@@ -47,6 +47,7 @@ export function ProductDetails({
   onVariantChange,
   shareModalOpen,
   onShareModalOpenChange,
+  purchaseSectionRef,
 }: ProductDetailsProps) {
   const router = useRouter();
 
@@ -81,12 +82,6 @@ export function ProductDetails({
 
   const setShareModalOpen = onShareModalOpenChange ?? setInternalShareOpen;
 
-  const hasAnyPrice = useMemo(() => {
-    const defaultVariant = getDefaultVariant(product.variants);
-
-    return (defaultVariant?.price ?? product.basePrice) > 0;
-  }, [product.basePrice, product.variants]);
-
   const isWishlisted = isFavorite(product.id);
 
   const handleWishlist = async () => {
@@ -118,7 +113,10 @@ export function ProductDetails({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 max-md:px-sop-16px lg:gap-6">
+    <div
+      className="flex min-w-0 flex-col gap-4 max-md:px-sop-16px lg:gap-6"
+      data-testid="product-details-scroll-target"
+    >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-start justify-between gap-4">
@@ -146,9 +144,7 @@ export function ProductDetails({
           />
         </div>
 
-        {hasAnyPrice ? (
-          <ProductShowPrice product={product} selectedOptions={selectedOptions} />
-        ) : null}
+        <ProductShowPrice product={product} selectedOptions={selectedOptions} />
       </div>
 
       <ProductDetailsVariantSelection
@@ -157,6 +153,7 @@ export function ProductDetails({
         onSelectedOptionsChange={setSelectedOptions}
         onVariantChange={onVariantChange}
         expiryDate={product.expiryDate}
+        purchaseSectionRef={purchaseSectionRef}
       />
 
       <ProductShareModal

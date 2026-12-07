@@ -53,7 +53,12 @@ export type UsePaymentResult = {
   confirmingLateSuccess: boolean;
 };
 
-const DEFAULT_POLL_INTERVAL_MS = 2_000;
+/**
+ * HTTP poll interval while PromptPay (and similar) payments are pending.
+ * Aligns with backend reconcile-on-read throttle (~5s) and the status countdown UI.
+ */
+export const PAYMENT_STATUS_POLL_INTERVAL_MS = 5_000;
+const DEFAULT_POLL_INTERVAL_MS = PAYMENT_STATUS_POLL_INTERVAL_MS;
 const DEFAULT_MAX_POLL_ATTEMPTS = 30;
 
 function toHookError(error: unknown): Error | undefined {

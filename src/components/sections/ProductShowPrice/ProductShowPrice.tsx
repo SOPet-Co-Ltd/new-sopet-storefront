@@ -7,9 +7,11 @@ import {
 import { useActiveSaleCampaignItems } from '@/lib/hooks/useActiveSaleCampaignItems';
 import type { ProductDetail } from '@/lib/hooks/useProduct';
 import {
-  findVariantByOptions,
+  getLowestPayableUnitPrice,
+  resolvePurchaseVariant,
   type VariantOptions,
 } from '@/components/organisms/ProductDetailsVariantSelection/variantUtils';
+import { priceUnavailableLabel } from '@/components/organisms/ProductDetailsVariantSelection/purchaseAvailability';
 
 type ProductShowPriceProps = {
   product: ProductDetail;
@@ -24,30 +26,47 @@ function formatPrice(value: number): string {
 }
 
 export function ProductShowPrice({ product, selectedOptions }: ProductShowPriceProps) {
-  const selectedVariant = findVariantByOptions(product.variants, selectedOptions);
-  const catalogPrice = selectedVariant?.price ?? product.basePrice;
+  const purchaseVariant = resolvePurchaseVariant(product.variants, selectedOptions);
 
   const { items: campaignItems } = useActiveSaleCampaignItems(product.storeId);
-  const campaignItem = pickCampaignItem(campaignItems, product.id, selectedVariant?.id ?? null);
-  const saleUnit = computeSaleUnitPrice(catalogPrice, campaignItem?.discountPercent);
-  const displayPrice = saleUnit ?? catalogPrice;
-  const compareAtPrice = resolveCompareAtPrice({
-    sellPrice: catalogPrice,
-    campaignItem,
-    variantCompareAt: selectedVariant?.compareAtPrice ?? null,
-    productCompareAt: product.compareAtPrice ?? null,
-  });
+
+  const showVariantPricing = purchaseVariant != null;
+
+  const catalogPrice = purchaseVariant?.price ?? product.basePrice;
+
+  const campaignItem = pickCampaignItem(campaignItems, product.id, purchaseVariant?.id ?? null);
+
+  const saleUnit = showVariantPricing
+    ? computeSaleUnitPrice(catalogPrice, campaignItem?.discountPercent)
+    : null;
+
+  const displayPrice = showVariantPricing
+    ? (saleUnit ?? catalogPrice)
+    : getLowestPayableUnitPrice(product.variants, product.basePrice, product.id, campaignItems);
+
+  const compareAtPrice = showVariantPricing
+    ? resolveCompareAtPrice({
+        sellPrice: catalogPrice,
+        campaignItem,
+        variantCompareAt: purchaseVariant?.compareAtPrice ?? null,
+        productCompareAt: product.compareAtPrice ?? null,
+      })
+    : null;
 
   const hasPrice = displayPrice > 0;
-  const hasDiscount = compareAtPrice != null && compareAtPrice > displayPrice;
+  const unavailableLabel = priceUnavailableLabel({
+    regionRestricted: false,
+    zeroPrice: !hasPrice,
+  });
+  const hasDiscount = showVariantPricing && compareAtPrice != null && compareAtPrice > displayPrice;
   const discountPercent =
     campaignItem?.discountPercent != null && saleUnit != null
       ? Math.round(campaignItem.discountPercent)
       : hasDiscount
-        ? Math.round(((compareAtPrice - displayPrice) / compareAtPrice) * 100)
+        ? Math.round(((compareAtPrice! - displayPrice) / compareAtPrice!) * 100)
         : 0;
 
-  const savedAmount = hasDiscount ? compareAtPrice - displayPrice : 0;
+  const savedAmount = hasDiscount ? compareAtPrice! - displayPrice : 0;
 
   return (
     <div className="flex flex-col gap-2">
@@ -63,7 +82,7 @@ export function ProductShowPrice({ product, selectedOptions }: ProductShowPriceP
             {hasDiscount && (
               <>
                 <span className="text-sm font-semibold text-sop-neutral-grayalpha-400 line-through lg:text-lg">
-                  ฿{formatPrice(compareAtPrice)}
+                  ฿{formatPrice(compareAtPrice!)}
                 </span>
                 <span className="inline-flex items-center rounded-full bg-sop-secondary-100 px-sop-12px py-sop-4px sop-body-sm-regular font-semibold text-sop-secondary-500">
                   ประหยัด ฿{Math.round(savedAmount).toLocaleString('th-TH')}
@@ -72,7 +91,7 @@ export function ProductShowPrice({ product, selectedOptions }: ProductShowPriceP
             )}
           </>
         ) : (
-          <span className="label-md text-secondary pt-2 pb-4">Not available in your region</span>
+          <span className="label-md text-secondary pt-2 pb-4">{unavailableLabel}</span>
         )}
       </div>
       {hasDiscount && saleUnit != null ? (

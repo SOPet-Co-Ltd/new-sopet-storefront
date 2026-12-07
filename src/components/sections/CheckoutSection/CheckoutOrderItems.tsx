@@ -24,9 +24,14 @@ function mergeFreeQuantityMaps(...maps: Array<Record<string, number>>): Record<s
 type CheckoutStoreCardProps = {
   group: StoreCartGroup;
   platformFreeByItemId: Record<string, number>;
+  guestContactPhone?: string;
 };
 
-function CheckoutStoreCard({ group, platformFreeByItemId }: CheckoutStoreCardProps) {
+function CheckoutStoreCard({
+  group,
+  platformFreeByItemId,
+  guestContactPhone,
+}: CheckoutStoreCardProps) {
   const { shippingByStoreId, storePromotionsByStoreId } = useCheckout();
 
   const itemCount = group.items.reduce((total, item) => total + item.quantity, 0);
@@ -87,6 +92,7 @@ function CheckoutStoreCard({ group, platformFreeByItemId }: CheckoutStoreCardPro
           storeId={group.storeId}
           storeName={group.storeName}
           storeSubtotal={group.subtotal}
+          guestContactPhone={guestContactPhone}
         />
       </div>
 
@@ -102,9 +108,10 @@ function CheckoutStoreCard({ group, platformFreeByItemId }: CheckoutStoreCardPro
 
 type CheckoutOrderItemsProps = {
   groups: StoreCartGroup[];
+  guestContactPhone?: string;
 };
 
-export function CheckoutOrderItems({ groups }: CheckoutOrderItemsProps) {
+export function CheckoutOrderItems({ groups, guestContactPhone }: CheckoutOrderItemsProps) {
   const { promotionFreeUnits, promotionProductId } = useCheckout();
 
   // Platform BxGy is order-wide — allocate once across all cart lines (not per store).
@@ -133,6 +140,7 @@ export function CheckoutOrderItems({ groups }: CheckoutOrderItemsProps) {
             key={group.storeId}
             group={group}
             platformFreeByItemId={platformFreeByItemId}
+            guestContactPhone={guestContactPhone}
           />
         ))}
       </div>

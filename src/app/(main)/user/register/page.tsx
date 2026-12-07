@@ -6,6 +6,7 @@ import { AccountLayout } from '@/components/templates/AccountLayout/AccountLayou
 import { AccountCard } from '@/components/molecules/account/AccountCard';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
+import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useProfile } from '@/lib/hooks/useProfile';
 
@@ -38,7 +39,7 @@ function RegisterForm({ customerId, initialFullName, initialEmail }: RegisterFor
       });
       router.push('/user/profile');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกข้อมูลได้');
+      setError(getErrorMessage(err, 'ไม่สามารถบันทึกข้อมูลได้'));
     }
   };
 

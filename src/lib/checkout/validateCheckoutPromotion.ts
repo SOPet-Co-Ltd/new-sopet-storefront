@@ -8,7 +8,9 @@ import {
   type SoftCustomerReason,
   type PromotionEstimateCartLine,
 } from '@/lib/checkout/storePromotionUtils';
-import { extractErrorCode } from '@/lib/errors/getErrorMessage';
+import { ERROR_CODES } from '@/lib/errors/errorCodes';
+import { extractErrorCode, getErrorMessageByCode } from '@/lib/errors/getErrorMessage';
+import { isValidThaiPhoneNumber, normalizeThaiPhoneNumber } from '@/lib/helpers/phone';
 
 export class PromotionValidationError extends Error {
   constructor(message: string) {
@@ -38,8 +40,25 @@ export type ValidateCheckoutPromotionParams = {
   shippingFee?: number | null;
   /** Cart lines for accurate BxGy preview (Design Doc validatePromotion contract). */
   lines?: PromotionEstimateCartLine[] | ValidatePromotionLineInput[];
+  /** Guest contact phone for usagePerCustomer preview (omit when logged in). */
+  guestPhone?: string | null;
   validatePromotion: (input: ValidatePromotionInput) => Promise<PromotionValidation | undefined>;
 };
+
+/** Normalize guest contact phone for validatePromotion when checkout is guest. */
+export function guestPhoneForPromotionValidation(
+  isAuthenticated: boolean,
+  contactPhone: string | undefined | null,
+): string | undefined {
+  if (isAuthenticated) {
+    return undefined;
+  }
+  const normalized = normalizeThaiPhoneNumber((contactPhone ?? '').trim());
+  if (!isValidThaiPhoneNumber(normalized)) {
+    return undefined;
+  }
+  return normalized;
+}
 
 /** Hard createOrder eligibility / structural codes (Candidate-001) → order error UX. */
 export const CREATE_ORDER_HARD_ELIGIBILITY_CODES = [
@@ -102,6 +121,7 @@ export async function validateCheckoutPromotionCode({
   storeId,
   shippingFee,
   lines,
+  guestPhone,
   validatePromotion,
 }: ValidateCheckoutPromotionParams): Promise<PromotionValidation> {
   const trimmedCode = code.trim();
@@ -114,12 +134,19 @@ export async function validateCheckoutPromotionCode({
   const resolvedShippingFee =
     shippingFee != null && Number.isFinite(shippingFee) ? shippingFee : undefined;
 
+  const resolvedGuestPhone = guestPhone?.trim()
+    ? normalizeThaiPhoneNumber(guestPhone.trim())
+    : undefined;
+
   const result = await validatePromotion({
     code: trimmedCode,
     subtotal,
     ...(storeId ? { storeId } : {}),
     ...(resolvedShippingFee != null ? { shippingFee: resolvedShippingFee } : {}),
     ...(mappedLines ? { lines: mappedLines } : {}),
+    ...(resolvedGuestPhone && isValidThaiPhoneNumber(resolvedGuestPhone)
+      ? { guestPhone: resolvedGuestPhone }
+      : {}),
   });
 
   if (!result?.code) {
@@ -130,7 +157,7 @@ export async function validateCheckoutPromotionCode({
   if (softReason) {
     const customerReason = mapSoftIneligibilityReason(softReason);
     throw new SoftPromotionIneligibilityError(
-      getSoftIneligibilityMessage(customerReason),
+      getSoftIneligibilityMessage(customerReason, softReason),
       customerReason,
       softReason,
       result,
@@ -140,7 +167,17 @@ export async function validateCheckoutPromotionCode({
   return result;
 }
 
-function getSoftIneligibilityMessage(reason: SoftCustomerReason): string {
+function getSoftIneligibilityMessage(
+  reason: SoftCustomerReason,
+  ineligibilityReason?: string,
+): string {
+  if (ineligibilityReason === 'PROMOTION_CUSTOMER_LIMIT') {
+    return getErrorMessageByCode(
+      ERROR_CODES.PROMOTION_CUSTOMER_LIMIT,
+      'คุณใช้โค้ดส่วนลดนี้ครบจำนวนครั้งแล้ว',
+    );
+  }
+
   switch (reason) {
     case 'GUEST_REQUIRED':
       return 'โปรโมชันนี้สำหรับสมาชิกเท่านั้น กรุณาเข้าสู่ระบบหรือสมัครสมาชิก';

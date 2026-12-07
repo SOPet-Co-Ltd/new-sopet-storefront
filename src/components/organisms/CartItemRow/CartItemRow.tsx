@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Checkbox } from '@/components/atoms/Checkbox';
 import { CaretDownIcon } from '@/components/atoms/icons/inline/CaretDownIcon';
 import { MinusSquareIcon } from '@/components/atoms/icons/inline/MinusSquareIcon';
@@ -59,24 +59,89 @@ export function CartItemRow({
   const outOfStock = isCartItemOutOfStock(item);
   const rowDisabled = disabled || outOfStock;
   // Optimistic qty so rapid +/- clicks accumulate before server catch-up (SF-CART-020).
-  // Sync from props during render (not in an effect) when the server quantity catches up.
+  // A server snapshot is applied only when it matches the quantity this row last
+  // asked for, or when that request has settled on a different qty (stock cap).
+  // Older responses must not bounce the number backward (iss-0076).
+  const displayRef = useRef(item.quantity);
+  const serverQtyRef = useRef(item.quantity);
+  const intentRef = useRef<{ target: number; baseline: number } | null>(null);
+  const settledTargetRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
   const [displayQuantity, setDisplayQuantity] = useState(item.quantity);
-  const [syncedQuantity, setSyncedQuantity] = useState(item.quantity);
-  if (item.quantity !== syncedQuantity) {
-    setSyncedQuantity(item.quantity);
-    setDisplayQuantity(item.quantity);
-  }
+  const [settledTick, setSettledTick] = useState(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    serverQtyRef.current = item.quantity;
+    const intent = intentRef.current;
+
+    if (!intent) {
+      if (displayRef.current !== item.quantity) {
+        displayRef.current = item.quantity;
+        setDisplayQuantity(item.quantity);
+      }
+      return;
+    }
+
+    if (item.quantity === intent.target) {
+      displayRef.current = item.quantity;
+      intentRef.current = null;
+      settledTargetRef.current = null;
+      setDisplayQuantity(item.quantity);
+      return;
+    }
+
+    if (settledTargetRef.current === intent.target && item.quantity !== intent.baseline) {
+      displayRef.current = item.quantity;
+      intentRef.current = null;
+      settledTargetRef.current = null;
+      setDisplayQuantity(item.quantity);
+    }
+  }, [item.quantity, settledTick]);
+
   const canDecrement = !rowDisabled && displayQuantity >= 1;
   const canIncrement = !rowDisabled && displayQuantity < stockQuantity;
   const productName = product?.name ?? 'สินค้า';
   const [variantModalOpen, setVariantModalOpen] = useState(false);
 
   const bumpQuantity = (delta: number) => {
-    setDisplayQuantity((prev) => {
-      const next = Math.min(Math.max(prev + delta, 0), stockQuantity);
-      void onUpdateQuantity(item.id, next);
-      return next;
-    });
+    const next = Math.min(Math.max(displayRef.current + delta, 0), stockQuantity);
+    const baseline = serverQtyRef.current;
+    displayRef.current = next;
+    intentRef.current = { target: next, baseline };
+    settledTargetRef.current = null;
+    setDisplayQuantity(next);
+
+    void onUpdateQuantity(item.id, next).then(
+      () => {
+        if (!mountedRef.current || intentRef.current?.target !== next) return;
+        // Stock can cap below the click. Adopt that snapshot once this request
+        // is still the latest one. An unchanged server qty means the response
+        // has not been published yet — keep the optimistic number (iss-0076).
+        if (serverQtyRef.current !== baseline) {
+          displayRef.current = serverQtyRef.current;
+          intentRef.current = null;
+          settledTargetRef.current = null;
+          setDisplayQuantity(serverQtyRef.current);
+          return;
+        }
+        settledTargetRef.current = next;
+        setSettledTick((tick) => tick + 1);
+      },
+      () => {
+        if (!mountedRef.current || intentRef.current?.target !== next) return;
+        intentRef.current = null;
+        settledTargetRef.current = null;
+        displayRef.current = serverQtyRef.current;
+        setDisplayQuantity(serverQtyRef.current);
+      },
+    );
   };
 
   return (
@@ -177,7 +242,10 @@ export function CartItemRow({
                 strokeWidth={1.5}
               />
             </button>
-            <span className="inline-block w-8 shrink-0 text-center sop-body-sm-regular text-sop-neutral-gray-300">
+            <span
+              className="inline-block w-8 shrink-0 text-center sop-body-sm-regular text-sop-neutral-gray-300"
+              data-testid={`cart-item-quantity-${item.id}`}
+            >
               {displayQuantity}
             </span>
             <button

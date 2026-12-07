@@ -52,6 +52,8 @@ export default async function SellerPage({ params }: Props) {
 
   let initialStore: StoreBySlugQuery['storeBySlug'] | undefined;
   let initialProducts: ProductsQuery['products']['items'] | undefined;
+  let initialTotal: number | undefined;
+  let initialTotalPages: number | undefined;
 
   const preload = await runSsrPreloadQueries('seller', async () => {
     const storeResult = await getClient().query({
@@ -60,7 +62,7 @@ export default async function SellerPage({ params }: Props) {
     });
     const store = storeResult.data?.storeBySlug ?? null;
 
-    let products: ProductsQuery['products']['items'] | undefined;
+    let productsPayload: ProductsQuery['products'] | undefined;
 
     if (store?.id) {
       const productsVars = buildProductsListingVariables({
@@ -71,15 +73,17 @@ export default async function SellerPage({ params }: Props) {
         query: ProductsDocument,
         variables: productsVars,
       });
-      products = productsResult.data?.products.items;
+      productsPayload = productsResult.data?.products;
     }
 
-    return { store, products };
+    return { store, productsPayload };
   });
 
   if (preload.ok) {
     initialStore = preload.data.store ?? undefined;
-    initialProducts = preload.data.products;
+    initialProducts = preload.data.productsPayload?.items;
+    initialTotal = preload.data.productsPayload?.pagination.total;
+    initialTotalPages = preload.data.productsPayload?.pagination.totalPages;
   } else {
     const store = await fetchStoreBySlug(handle);
     initialStore = store ?? undefined;
@@ -115,6 +119,8 @@ export default async function SellerPage({ params }: Props) {
           activeTab="products"
           initialStore={initialStore}
           initialProducts={initialProducts}
+          initialTotal={initialTotal}
+          initialTotalPages={initialTotalPages}
         />
       </main>
     </>

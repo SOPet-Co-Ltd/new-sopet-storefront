@@ -10,7 +10,7 @@ type OtpCodeInputProps = {
   onChange: (value: string) => void;
   error?: boolean;
   disabled?: boolean;
-  /** Compact slots match checkout OTP modal (44×56). Default is 56×56. */
+  /** Compact slots match checkout OTP modal (56×56). Default is 56×56. */
   size?: 'default' | 'compact';
   /** Links inputs to an external error message element (e.g. validation text). */
   ariaDescribedBy?: string;
@@ -126,7 +126,7 @@ export function OtpCodeInput({
     <div data-testid={testId} className="w-full">
       <div
         id={groupId}
-        className="flex items-start justify-center gap-sop-12px"
+        className="flex items-start justify-center gap-2 sm:gap-sop-12px"
         role="group"
         aria-label="รหัส OTP 6 หลัก"
         aria-required="true"
@@ -157,12 +157,12 @@ export function OtpCodeInput({
             onPaste={handlePaste}
             onFocus={(event) => event.target.select()}
             className={cn(
-              'shrink-0 rounded-[8px] border bg-sop-base-white text-center sop-headline-sm-medium text-sop-neutral-gray-200',
+              'min-w-0 flex-1 rounded-[8px] border bg-sop-base-white text-center sop-headline-sm-medium text-sop-neutral-gray-200',
               'transition-all duration-150 touch-manipulation',
               'focus:border-sop-primary-500 focus:outline-none focus:ring-1 focus:ring-sop-primary-500',
               isCompact
-                ? 'h-14 min-h-14 w-11 min-w-11 px-sop-16px py-sop-12px'
-                : 'h-14 min-h-14 w-14 min-w-14 px-2 py-3',
+                ? 'h-14 min-h-14 max-w-11 px-2 py-sop-12px'
+                : 'h-14 min-h-14 max-w-14 px-2 py-3',
               error
                 ? 'border-sop-system-error-400 ring-1 ring-sop-system-error-400'
                 : 'border-sop-neutral-grayalpha-400',

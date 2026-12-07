@@ -218,6 +218,8 @@ export type AdminManualPayoutType = {
 
 export type AdminOrder = {
   __typename?: 'AdminOrder';
+  beamChargeId?: Maybe<Scalars['String']['output']>;
+  beamTransactionUrl?: Maybe<Scalars['String']['output']>;
   customer?: Maybe<AdminOrderCustomer>;
   order: OrderType;
   stores: Array<AdminOrderStore>;
@@ -2019,6 +2021,7 @@ export type OrderType = {
   storeShippings: Array<OrderStoreShippingType>;
   subtotal: Scalars['Float']['output'];
   total: Scalars['Float']['output'];
+  viewerStoreDiscountAmount?: Maybe<Scalars['Float']['output']>;
 };
 
 export type PaginationMeta = {
@@ -2045,6 +2048,7 @@ export type PaymentType = {
   id: Scalars['String']['output'];
   orderId: Scalars['String']['output'];
   orderNumber?: Maybe<Scalars['String']['output']>;
+  orderStatus?: Maybe<Scalars['String']['output']>;
   paymentMethod: Scalars['String']['output'];
   qrCodeImage?: Maybe<Scalars['String']['output']>;
   qrCodeUrl?: Maybe<Scalars['String']['output']>;
@@ -3867,6 +3871,7 @@ export type UserProfile = {
 
 export type ValidatePromotionInput = {
   code: Scalars['String']['input'];
+  guestPhone?: InputMaybe<Scalars['String']['input']>;
   lines?: InputMaybe<Array<ValidatePromotionLineInput>>;
   shippingFee?: InputMaybe<Scalars['Float']['input']>;
   storeId?: InputMaybe<Scalars['String']['input']>;
@@ -3929,6 +3934,7 @@ export type VendorCustomerDetailType = {
   fullName?: Maybe<Scalars['String']['output']>;
   id: Scalars['String']['output'];
   insights: VendorCustomerStoreInsightsType;
+  isGuest: Scalars['Boolean']['output'];
   isVerified: Scalars['Boolean']['output'];
   lastLoginAt?: Maybe<Scalars['DateTime']['output']>;
   phone: Scalars['String']['output'];
@@ -3968,6 +3974,7 @@ export type VendorCustomerType = {
   email?: Maybe<Scalars['String']['output']>;
   fullName?: Maybe<Scalars['String']['output']>;
   id: Scalars['String']['output'];
+  isGuest: Scalars['Boolean']['output'];
   isVerified: Scalars['Boolean']['output'];
   lastLoginAt?: Maybe<Scalars['DateTime']['output']>;
   phone: Scalars['String']['output'];

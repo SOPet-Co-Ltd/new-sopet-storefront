@@ -119,6 +119,10 @@ function validateOptionalEmail(value: string | undefined): string | undefined {
     return INVALID_EMAIL_MESSAGE;
   }
 
+  if (/[\u0E00-\u0E7F]/.test(trimmed)) {
+    return INVALID_EMAIL_MESSAGE;
+  }
+
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailPattern.test(trimmed) ? undefined : INVALID_EMAIL_MESSAGE;
 }
@@ -180,6 +184,17 @@ export function validateOptionalCheckoutEmail(
 ): Partial<Record<GuestCheckoutField, string>> {
   const emailError = validateOptionalEmail(email);
   return emailError ? { email: emailError } : {};
+}
+
+/** Shipping fields only — for checkout address add/edit modal (no contact phone). */
+export function validateAddressManagementShippingForm(
+  formState: GuestCheckoutFormState,
+): GuestCheckoutValidationResult {
+  const errors = validateShippingFields(formState);
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+  };
 }
 
 export function validateAuthInlineShippingForm(

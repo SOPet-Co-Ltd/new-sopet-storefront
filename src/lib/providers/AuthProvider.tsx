@@ -8,6 +8,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -23,6 +24,7 @@ import {
 } from '@/lib/graphql/generated/graphql';
 import { clearTokens, hasClientSession, setOnAuthFailure } from '@/lib/graphql/authLink';
 import { clearAutoApplyAttempted } from '@/lib/checkout/autoApplyOnceGate';
+import { clearGuestCheckoutRemember } from '@/lib/checkout/guestCheckoutRemember';
 import { getSessionId } from '@/lib/session';
 
 export type AuthContextValue = {
@@ -42,7 +44,12 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const apolloClient = useApolloClient();
   const [hasToken, setHasToken] = useState(false);
+  const hadSessionRef = useRef(false);
   const [isAuthReady, setIsAuthReady] = useState(false);
+
+  useEffect(() => {
+    hadSessionRef.current = hasToken;
+  }, [hasToken]);
   const [pendingDeletion, setPendingDeletion] = useState(false);
 
   useLayoutEffect(() => {
@@ -66,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isLoading = !isAuthReady || (hasToken && loading);
 
   const logout = useCallback(async () => {
+    clearGuestCheckoutRemember();
     await clearTokens();
     setHasToken(false);
     setPendingDeletion(false);
@@ -73,6 +81,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [apolloClient]);
 
   const handleAuthFailure = useCallback(() => {
+    // Guest 401s (e.g. navbar UnreadCount) must not wipe local guest checkout prefill.
+    if (hadSessionRef.current) {
+      clearGuestCheckoutRemember();
+    }
     void clearTokens();
     setHasToken(false);
     setPendingDeletion(false);

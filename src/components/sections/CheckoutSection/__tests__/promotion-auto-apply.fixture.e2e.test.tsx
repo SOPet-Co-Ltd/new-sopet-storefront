@@ -214,7 +214,9 @@ function AutoApplyCheckoutHarness({ prefillPlatformCode }: { prefillPlatformCode
       <CheckoutProvider>
         <div data-testid="auto-apply-harness">
           <PrefillGate prefillPlatformCode={prefillPlatformCode}>
-            {(ready) => (ready ? <CheckoutAutoApplyController /> : null)}
+            {(ready) =>
+              ready ? <CheckoutAutoApplyController guestIdentityReady guestContactPhone="" /> : null
+            }
           </PrefillGate>
           <CheckoutPromotionSection />
           <CheckoutStoreActionsRow
@@ -372,7 +374,7 @@ describe('Promotion auto-apply fixture-e2e', () => {
         <ApolloTestWrapper>
           <CheckoutProvider>
             <div data-testid="auto-apply-harness">
-              <CheckoutAutoApplyController />
+              <CheckoutAutoApplyController guestIdentityReady guestContactPhone="" />
               <CheckoutPromotionSection />
               <CheckoutStoreActionsRow
                 storeId={AUTO_APPLY_STORE_A_ID}

@@ -222,7 +222,7 @@ describe('usePayment', () => {
 
     await waitFor(() => {
       expect(result.current.payment?.status).toBe('pending');
-      expect(pollingSpies.startPolling).toHaveBeenCalledWith(2_000);
+      expect(pollingSpies.startPolling).toHaveBeenCalledWith(5_000);
     });
   });
 
@@ -242,7 +242,7 @@ describe('usePayment', () => {
     });
 
     await waitFor(() => {
-      expect(pollingSpies.startPolling).toHaveBeenCalledWith(2_000);
+      expect(pollingSpies.startPolling).toHaveBeenCalledWith(5_000);
     });
   });
 
@@ -265,7 +265,7 @@ describe('usePayment', () => {
 
     await waitFor(() => {
       expect(result.current.payment?.status).toBe('pending');
-      expect(pollingSpies.startPolling).toHaveBeenCalledWith(2_000);
+      expect(pollingSpies.startPolling).toHaveBeenCalledWith(5_000);
     });
 
     const stopCallsBeforePaid = pollingSpies.stopPolling.mock.calls.length;

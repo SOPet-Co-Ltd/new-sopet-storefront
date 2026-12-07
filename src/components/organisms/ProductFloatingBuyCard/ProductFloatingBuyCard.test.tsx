@@ -37,6 +37,20 @@ vi.mock('@/lib/cart/flyToCart', () => ({
   getProductFlyImageUrl: vi.fn(() => 'https://example.com/thumb.jpg'),
 }));
 
+const scrollToProductDetailsMock = vi.fn();
+const showVariantRequiredToastMock = vi.fn();
+vi.mock('@/lib/product/scrollToProductDetails', () => ({
+  scrollToProductDetails: () => scrollToProductDetailsMock(),
+}));
+
+vi.mock('@/components/atoms/VariantRequiredToast/showVariantRequiredToast', () => ({
+  showVariantRequiredToast: () => showVariantRequiredToastMock(),
+}));
+
+vi.mock('@/lib/hooks/useActiveSaleCampaignItems', () => ({
+  useActiveSaleCampaignItems: () => ({ items: [], loading: false, error: undefined }),
+}));
+
 const mockAddItem = vi.fn();
 vi.mock('@/lib/providers/CartProvider', () => ({
   CartProvider: ({ children }: { children: React.ReactNode }) => children,
@@ -172,6 +186,20 @@ describe('ProductFloatingBuyCard', () => {
       }),
     );
     expect(pushMock).toHaveBeenCalledWith('/checkout?mode=buy-now');
+  });
+
+  it('scrolls to product details instead of adding to cart when variant is not selected', async () => {
+    const user = userEvent.setup();
+    renderComponent({ selectedOptions: {} });
+
+    const addToCartButton = screen.getByRole('button', { name: /เพิ่ม.*ลงตะกร้า/ });
+    expect(addToCartButton).toBeEnabled();
+
+    await user.click(addToCartButton);
+
+    expect(scrollToProductDetailsMock).toHaveBeenCalled();
+    expect(showVariantRequiredToastMock).toHaveBeenCalled();
+    expect(mockAddItem).not.toHaveBeenCalled();
   });
 
   it('disables buttons when variant is out of stock', () => {

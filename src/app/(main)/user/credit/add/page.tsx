@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AccountLayout } from '@/components/templates/AccountLayout/AccountLayout';
 import { Button } from '@/components/atoms/Button';
 import { CardPaymentForm } from '@/components/molecules/CheckoutPaymentSelection/CardPaymentForm';
 import {
   EMPTY_CHECKOUT_CARD_FORM,
+  getCheckoutCardFieldErrors,
   validateCheckoutCardForm,
   type CheckoutCardFormState,
 } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
@@ -28,6 +29,10 @@ export default function AddCreditCardPage() {
   const [isDefault, setIsDefault] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const fieldErrors = useMemo(
+    () => getCheckoutCardFieldErrors(cardForm, { requireCvv: false }),
+    [cardForm],
+  );
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -94,6 +99,7 @@ export default function AddCreditCardPage() {
               setCardForm(next);
               if (error) setError(null);
             }}
+            fieldErrors={fieldErrors}
             error={error}
           />
         </div>

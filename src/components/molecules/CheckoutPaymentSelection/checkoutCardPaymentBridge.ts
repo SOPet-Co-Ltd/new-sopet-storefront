@@ -110,6 +110,33 @@ export type CheckoutCardFieldErrors = Partial<
   Record<keyof CheckoutCardFormState, string | null | undefined>
 >;
 
+function getExpiryFieldError(expiry: string, showEmptyRequired: boolean): string | undefined {
+  if (!expiry) {
+    return showEmptyRequired ? 'กรุณากรอกวันหมดอายุ' : undefined;
+  }
+
+  const monthDigits = expiry.split('/')[0]?.replace(/\D/g, '') ?? '';
+  if (monthDigits.length >= 2 && !isExpiryMonthValid(expiry)) {
+    return 'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)';
+  }
+
+  if (isCompleteExpiry(expiry)) {
+    if (!isExpiryYearPlausible(expiry)) {
+      return 'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)';
+    }
+    if (!isExpiryDateValid(expiry)) {
+      return 'บัตรหมดอายุแล้ว กรุณาใช้บัตรอื่น';
+    }
+    return undefined;
+  }
+
+  if (showEmptyRequired || expiry.length >= 4) {
+    return 'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)';
+  }
+
+  return undefined;
+}
+
 export function getCheckoutCardFieldErrors(
   form: CheckoutCardFormState,
   options?: { showEmptyRequired?: boolean; requireCvv?: boolean },
@@ -133,18 +160,9 @@ export function getCheckoutCardFieldErrors(
   }
 
   const expiry = form.expiry.trim();
-  if (!expiry) {
-    if (options?.showEmptyRequired) {
-      errors.expiry = 'กรุณากรอกวันหมดอายุ';
-    }
-  } else if (isCompleteExpiry(expiry)) {
-    if (!isExpiryMonthValid(expiry) || !isExpiryYearPlausible(expiry)) {
-      errors.expiry = 'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)';
-    } else if (!isExpiryDateValid(expiry)) {
-      errors.expiry = 'บัตรหมดอายุแล้ว กรุณาใช้บัตรอื่น';
-    }
-  } else if (expiry.length >= 4) {
-    errors.expiry = 'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)';
+  const expiryError = getExpiryFieldError(expiry, options?.showEmptyRequired === true);
+  if (expiryError) {
+    errors.expiry = expiryError;
   }
 
   if (requireCvv) {

@@ -31,9 +31,14 @@ export default function AddCreditCardPage() {
   const [isDefault, setIsDefault] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showRequiredErrors, setShowRequiredErrors] = useState(false);
   const fieldErrors = useMemo(
-    () => getCheckoutCardFieldErrors(cardForm, { requireCvv: false }),
-    [cardForm],
+    () =>
+      getCheckoutCardFieldErrors(cardForm, {
+        requireCvv: false,
+        showEmptyRequired: showRequiredErrors,
+      }),
+    [cardForm, showRequiredErrors],
   );
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -42,11 +47,22 @@ export default function AddCreditCardPage() {
     try {
       setLoading(true);
       setError(null);
+      setShowRequiredErrors(true);
 
       const form = cardForm;
+      const inlineErrors = getCheckoutCardFieldErrors(form, {
+        requireCvv: false,
+        showEmptyRequired: true,
+      });
       const validationError = validateCheckoutCardForm(form, { requireCvv: false });
       if (validationError) {
-        setError(validationError);
+        const hasFieldError = Boolean(
+          inlineErrors.cardNumber || inlineErrors.cardName || inlineErrors.expiry,
+        );
+        // Keep required copy under each empty field (ACC-SAVECARD-03).
+        if (!hasFieldError) {
+          setError(validationError);
+        }
         return;
       }
 

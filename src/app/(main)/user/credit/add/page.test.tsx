@@ -61,3 +61,46 @@ describe('AddCreditCardPage duplicate card (ACC-SAVECARD-20)', () => {
     expect(mockAddPaymentMethod).not.toHaveBeenCalled();
   });
 });
+
+function fieldOf(testId: string): HTMLElement {
+  const input = screen.getByTestId(testId);
+  const field = input.parentElement?.parentElement;
+  if (!field) {
+    throw new Error(`Missing field wrapper for ${testId}`);
+  }
+  return field;
+}
+
+describe('AddCreditCardPage empty submit (ACC-SAVECARD-03)', () => {
+  beforeEach(() => {
+    mockPush.mockReset();
+    mockAddPaymentMethod.mockReset();
+    mockedUsePaymentMethods.mockReturnValue({
+      paymentMethods: [],
+      loading: false,
+      addPaymentMethod: mockAddPaymentMethod,
+    } as unknown as ReturnType<typeof usePaymentMethods>);
+  });
+
+  it('shows a required message under each empty field', async () => {
+    const user = userEvent.setup();
+    render(<AddCreditCardPage />);
+
+    await user.click(screen.getByRole('button', { name: 'บันทึกบัตร' }));
+
+    expect(fieldOf('card-number-input')).toHaveTextContent('กรุณากรอกหมายเลขบัตร');
+    expect(fieldOf('card-name-input')).toHaveTextContent('กรุณากรอกชื่อบนบัตร');
+    expect(fieldOf('card-expiry-input')).toHaveTextContent('กรุณากรอกวันหมดอายุ');
+    expect(fieldOf('card-expiry-input')).not.toHaveTextContent('กรุณากรอกหมายเลขบัตร');
+    expect(mockAddPaymentMethod).not.toHaveBeenCalled();
+  });
+
+  it('shows an invalid month under the expiry field before the year is entered', async () => {
+    const user = userEvent.setup();
+    render(<AddCreditCardPage />);
+
+    await user.type(screen.getByTestId('card-expiry-input'), '13');
+
+    expect(fieldOf('card-expiry-input')).toHaveTextContent('กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)');
+  });
+});

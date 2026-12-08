@@ -72,6 +72,18 @@ export function isExpiryMonthValid(expiry: string): boolean {
   return Number.isFinite(month) && month >= 1 && month <= 12;
 }
 
+/** Cards are not issued with expiry decades out; YY like 87 is a mistype, not a real date. */
+const MAX_CARD_EXPIRY_YEARS_AHEAD = 20;
+
+export function isExpiryYearPlausible(expiry: string, referenceDate = new Date()): boolean {
+  const [, yearPart] = expiry.split('/');
+  const year = Number.parseInt(`20${yearPart?.trim() ?? ''}`, 10);
+  if (!Number.isFinite(year)) {
+    return false;
+  }
+  return year <= referenceDate.getFullYear() + MAX_CARD_EXPIRY_YEARS_AHEAD;
+}
+
 export function isExpiryDateValid(expiry: string, referenceDate = new Date()): boolean {
   const [monthPart, yearPart] = expiry.split('/');
   const month = Number.parseInt(monthPart?.trim() ?? '', 10);

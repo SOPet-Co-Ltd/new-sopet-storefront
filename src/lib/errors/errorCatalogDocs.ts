@@ -298,7 +298,7 @@ export const ERROR_CATALOG_DOCS: Partial<Record<ErrorCode, ErrorCatalogDocs>> = 
     howToFix: 'ชำระเฉพาะส่วนที่ยังดำเนินการได้ หรือรอร้านกลับมาเปิด',
   },
   [ERROR_CODES.PAYMENT_METHOD_ALREADY_EXISTS]: {
-    why: 'บัตรนี้ถูกบันทึกไว้แล้ว',
+    why: 'บัตรใบนี้มีอยู่แล้วในบัญชี',
     possibleIssue: 'เพิ่มบัตรซ้ำ',
     howToFix: 'เลือกบัตรที่มีอยู่แล้ว หรือใช้บัตรอื่น',
   },

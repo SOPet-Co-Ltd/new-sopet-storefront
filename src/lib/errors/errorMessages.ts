@@ -163,7 +163,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.PAYLOAD_TOO_LARGE]: 'ไฟล์หรือข้อมูลมีขนาดใหญ่เกินไป',
   [ERROR_CODES.PAYMENT_HELD_PORTION_BLOCKED]:
     'ไม่สามารถชำระเงินส่วนที่ถูกพักได้ในขณะนี้ เนื่องจากร้านค้าถูกระงับชั่วคราว',
-  [ERROR_CODES.PAYMENT_METHOD_ALREADY_EXISTS]: 'บัตรนี้ถูกบันทึกไว้แล้ว',
+  [ERROR_CODES.PAYMENT_METHOD_ALREADY_EXISTS]: 'บัตรใบนี้มีอยู่แล้วในบัญชี',
   [ERROR_CODES.PAYMENT_METHOD_NOT_FOUND]: 'ไม่พบวิธีการชำระเงิน',
   [ERROR_CODES.PAYMENT_NOT_CONFIRMABLE]: 'ไม่สามารถยืนยันการชำระเงินได้',
   [ERROR_CODES.PAYMENT_NOT_FOUND]: 'ไม่พบรายการชำระเงิน',

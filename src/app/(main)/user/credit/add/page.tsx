@@ -12,6 +12,8 @@ import {
   type CheckoutCardFormState,
 } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
 import { cleanCardNumber } from '@/components/molecules/CheckoutPaymentSelection/paymentFormat';
+import { ERROR_CODES } from '@/lib/errors/errorCodes';
+import { ERROR_MESSAGES } from '@/lib/errors/errorMessages';
 import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { detectBeamCardBrand, parseCardExpiry } from '@/lib/payment/beam';
 import { encryptCardTransportPayload } from '@/lib/payment/cardTransport';
@@ -60,7 +62,7 @@ export default function AddCreditCardPage() {
           method.expiryYear === year,
       );
       if (alreadySaved) {
-        router.push('/user/credit');
+        setError(ERROR_MESSAGES[ERROR_CODES.PAYMENT_METHOD_ALREADY_EXISTS]);
         return;
       }
 

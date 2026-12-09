@@ -35,7 +35,7 @@ import {
   CHECKOUT_PRICE_REFRESH_FAILED_MESSAGE,
 } from '@/lib/checkout/refreshCheckoutPrices';
 import { useRefreshCheckoutPrices } from '@/lib/checkout/useRefreshCheckoutPrices';
-import { getErrorMessage } from '@/lib/errors/getErrorMessage';
+import { extractPromotionCode, getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 import type { UseAddressesResult } from '@/lib/hooks/useAddresses';
 import { useCheckout as useCheckoutMutations } from '@/lib/hooks/useCheckout';
@@ -613,4 +613,10 @@ export function getPromotionApplyErrorMessage(error: unknown): string {
   }
 
   return getErrorMessage(error, 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว');
+}
+
+export function getPromotionStackErrorMessage(error: unknown): string {
+  const message = getPromotionApplyErrorMessage(error);
+  const code = extractPromotionCode(error);
+  return code ? `${code}: ${message}` : message;
 }

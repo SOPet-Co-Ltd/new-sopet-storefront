@@ -32,7 +32,7 @@ const guestCheckoutContext: CreateOrderCheckoutContext = {
     [CATALOG_STORE_ID]: { shippingOptionId: SHIPPING_OPTION_ID },
   },
   selectedAddressId: null,
-  promotionCode: null,
+  platformPromotionCodes: [],
   storePromotionCodes: [],
   paymentMethod: 'promptpay',
 };
@@ -43,7 +43,7 @@ const authenticatedCheckoutContext: CreateOrderCheckoutContext = {
     [CATALOG_STORE_ID]: { shippingOptionId: SHIPPING_OPTION_ID },
   },
   selectedAddressId: SAVED_ADDRESS_ID,
-  promotionCode: 'SAVE10',
+  platformPromotionCodes: ['SAVE10'],
   storePromotionCodes: [],
   paymentMethod: 'promptpay',
 };
@@ -270,7 +270,7 @@ describe('toCreateOrderInput', () => {
     expect(input.guestEmail).toBeUndefined();
     expect(input.shippingAddress).toBeUndefined();
     expect(input.savedAddressId).toBe(SAVED_ADDRESS_ID);
-    expect(input.platformPromotionCode).toBe('SAVE10');
+    expect(input.platformPromotionCodes).toEqual(['SAVE10']);
     expect(input.cartItemIds).toEqual([sampleCartItem.id]);
     expect(input.items).toHaveLength(1);
     expect(input.storeShipping).toEqual([

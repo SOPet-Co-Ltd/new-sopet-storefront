@@ -102,6 +102,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.INVALID_PASSWORD]: 'รหัสผ่านไม่ถูกต้อง',
   [ERROR_CODES.INVALID_PAYOUT_AMOUNT]: 'จำนวนเงินจ่ายไม่ถูกต้อง',
   [ERROR_CODES.INVALID_PHONE]: 'เบอร์โทรศัพท์ไม่ถูกต้อง',
+  [ERROR_CODES.DUPLICATE_PROMOTION]: 'โค้ดส่วนลดซ้ำในรายการ',
   [ERROR_CODES.INVALID_PROMOTION]: 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว',
   [ERROR_CODES.INVALID_PROMOTION_DATE_RANGE]: 'ช่วงวันที่โปรโมชันไม่ถูกต้อง',
   [ERROR_CODES.INVALID_RATING]: 'คะแนนรีวิวไม่ถูกต้อง',

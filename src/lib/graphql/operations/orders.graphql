@@ -20,6 +20,14 @@ fragment OrderConfirmationFields on OrderType {
   subtotal
   shippingFee
   discountAmount
+  promotionUsages {
+    promotionId
+    code
+    name
+    scope
+    storeId
+    discountAmount
+  }
   total
   paymentMethod
   items {

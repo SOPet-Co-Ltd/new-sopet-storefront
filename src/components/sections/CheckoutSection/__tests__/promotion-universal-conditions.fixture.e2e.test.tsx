@@ -427,16 +427,22 @@ describe('Promotion universal conditions Journey 2 — BxGy + fixed clamp + Gate
     ];
 
     function Harness({ freeUnits }: { freeUnits: number }) {
-      const { setStorePromotion } = useCheckout();
+      const { setStorePromotionsForStore } = useCheckout();
       useEffect(() => {
-        setStorePromotion(CHECKOUT_STORE_ID, {
-          code: 'BUY2GET1',
-          name: 'ซื้อ 2 แถม 1',
-          discountAmount: 200,
-          freeUnits,
-          productId: BXGY_PRODUCT_ID,
-        });
-      }, [freeUnits, setStorePromotion]);
+        if (freeUnits <= 0) {
+          setStorePromotionsForStore(CHECKOUT_STORE_ID, []);
+          return;
+        }
+        setStorePromotionsForStore(CHECKOUT_STORE_ID, [
+          {
+            code: 'BUY2GET1',
+            name: 'ซื้อ 2 แถม 1',
+            discountAmount: 200,
+            freeUnits,
+            productId: BXGY_PRODUCT_ID,
+          },
+        ]);
+      }, [freeUnits, setStorePromotionsForStore]);
 
       const alloc = allocateServerFreeUnitsToLines(freeUnits, items, BXGY_PRODUCT_ID);
 

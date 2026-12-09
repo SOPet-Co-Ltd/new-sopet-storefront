@@ -169,6 +169,21 @@ export function getDefaultVariant(
   return [...pool].sort(byPriceThenId)[0] ?? null;
 }
 
+/**
+ * Options to preselect when every dimension has only one value.
+ * Multiple choices in any group return null so the customer still picks.
+ */
+export function singleChoiceOptions(
+  variants: ProductVariant[] | null | undefined,
+): VariantOptions | null {
+  const groups = buildOptionGroups(variants);
+  const keys = Object.keys(groups);
+  if (keys.length === 0) return null;
+  if (!keys.every((key) => groups[key].length === 1)) return null;
+
+  return Object.fromEntries(keys.map((key) => [key, groups[key][0]]));
+}
+
 export function getDefaultSelectedOptions(
   variants: ProductVariant[] | null | undefined,
 ): VariantOptions {

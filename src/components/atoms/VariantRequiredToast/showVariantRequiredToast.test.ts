@@ -1,8 +1,9 @@
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { showVariantRequiredToast } from './showVariantRequiredToast';
-import { ERROR_CODES } from '@/lib/errors/errorCodes';
-import { ERROR_MESSAGES } from '@/lib/errors/errorMessages';
+import {
+  showVariantRequiredToast,
+  VARIANT_REQUIRED_TOAST_MESSAGE,
+} from './showVariantRequiredToast';
 
 vi.mock('sonner', () => ({
   toast: {
@@ -18,9 +19,10 @@ describe('showVariantRequiredToast', () => {
   it('shows the catalog variant-required message as an error toast', () => {
     showVariantRequiredToast();
 
-    expect(toast.error).toHaveBeenCalledWith(ERROR_MESSAGES[ERROR_CODES.VARIANT_REQUIRED], {
+    expect(toast.error).toHaveBeenCalledWith(VARIANT_REQUIRED_TOAST_MESSAGE, {
       id: 'variant-required',
       duration: 4000,
     });
+    expect(VARIANT_REQUIRED_TOAST_MESSAGE).toBe('กรุณาเลือกสินค้า');
   });
 });

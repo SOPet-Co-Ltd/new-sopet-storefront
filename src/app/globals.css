@@ -1160,6 +1160,23 @@ input[type='range'].slider-thumb:focus::-moz-range-thumb {
   left: auto;
 }
 
+/* Phone width: stretch the toaster between the side insets so a right-aligned
+   card cannot overflow the viewport. */
+@media (max-width: 600px) {
+  [data-sonner-toaster] {
+    left: 16px !important;
+    right: 16px !important;
+    width: auto !important;
+  }
+
+  [data-sonner-toaster] [data-sonner-toast][data-styled='false'] {
+    width: 100% !important;
+    max-width: none;
+    left: 0;
+    right: 0;
+  }
+}
+
 [data-sonner-toaster] [data-sonner-toast][data-styled='false'][data-type='success'] {
   --sopet-toast-tint: var(--color-sop-system-success-400);
 }

@@ -3,6 +3,7 @@ import {
   buildOptionGroups,
   findVariantByOptions,
   getDefaultSelectedOptions,
+  singleChoiceOptions,
   getDefaultVariant,
   getLowestVariantCatalogPrice,
   isVariantSelectionComplete,
@@ -43,6 +44,23 @@ describe('buildOptionGroups', () => {
     ];
 
     expect(Object.keys(buildOptionGroups(variants))).toEqual(['color', 'size']);
+  });
+});
+
+describe('singleChoiceOptions', () => {
+  it('returns the only value when every option group has one choice', () => {
+    const variants = [variant({ id: 'only', price: 159, optionsJson: '{"Size":"1kg"}' })];
+
+    expect(singleChoiceOptions(variants)).toEqual({ Size: '1kg' });
+  });
+
+  it('returns null when any group has more than one value', () => {
+    const variants = [
+      variant({ id: 'a', price: 89, optionsJson: '{"Size":"500g"}' }),
+      variant({ id: 'b', price: 159, optionsJson: '{"Size":"1kg"}' }),
+    ];
+
+    expect(singleChoiceOptions(variants)).toBeNull();
   });
 });
 

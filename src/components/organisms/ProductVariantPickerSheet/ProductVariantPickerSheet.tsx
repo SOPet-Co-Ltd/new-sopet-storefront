@@ -103,12 +103,6 @@ export function ProductVariantPickerSheet({
   const canConfirm = Boolean(purchaseVariant) && !isOutOfStock;
   const [highlightMissingOptions, setHighlightMissingOptions] = useState(false);
 
-  useEffect(() => {
-    if (purchaseVariant) {
-      setHighlightMissingOptions(false);
-    }
-  }, [purchaseVariant]);
-
   const handleEscape = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -211,7 +205,7 @@ export function ProductVariantPickerSheet({
             selectedOptions={selectedOptions}
             onOptionChange={onOptionChange}
             findVariantStock={findVariantStock}
-            highlightMissing={highlightMissingOptions}
+            highlightMissing={highlightMissingOptions && purchaseVariant == null}
           />
 
           {purchaseVariant ? (

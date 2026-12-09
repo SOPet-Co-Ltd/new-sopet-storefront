@@ -12,12 +12,7 @@ type CheckoutStackPreviewControllerProps = {
 export function CheckoutStackPreviewController({
   guestContactPhone,
 }: CheckoutStackPreviewControllerProps) {
-  const {
-    platformPromotions,
-    storePromotionsByStoreId,
-    shippingByStoreId,
-    setStackedPromotionDiscountTotal,
-  } = useCheckout();
+  const { platformPromotions, storePromotionsByStoreId, shippingByStoreId } = useCheckout();
   const { selectedSubtotal: subtotal, selectedItems } = useCheckoutCartSelection();
   const { refreshStackPreview, skipRefresh } = useCheckoutStackPreview();
 
@@ -36,10 +31,9 @@ export function CheckoutStackPreviewController({
     if (skipRefresh) {
       return;
     }
-    if (!hasPromotionCodes) {
-      setStackedPromotionDiscountTotal(null);
-      return;
-    }
+    // refreshStackPreview stays stable when preview amounts are written back.
+    // Do not add applied promotion rows to its dependencies — that loops until
+    // the API rate limit.
     void refreshStackPreview(guestContactPhone);
   }, [
     cartKey,
@@ -47,7 +41,6 @@ export function CheckoutStackPreviewController({
     hasPromotionCodes,
     platformCodesKey,
     refreshStackPreview,
-    setStackedPromotionDiscountTotal,
     shippingKey,
     skipRefresh,
     storeCodesKey,

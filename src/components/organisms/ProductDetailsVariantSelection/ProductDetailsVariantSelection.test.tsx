@@ -31,6 +31,7 @@ vi.mock('@/lib/product/scrollToProductDetails', () => ({
 }));
 
 vi.mock('@/components/atoms/VariantRequiredToast/showVariantRequiredToast', () => ({
+  VARIANT_REQUIRED_EVENT: 'sopet:variant-required',
   showVariantRequiredToast: () => showVariantRequiredToastMock(),
 }));
 
@@ -156,6 +157,24 @@ describe('ProductDetailsVariantSelection variant prompt', () => {
     expect(scrollToProductDetailsMock).toHaveBeenCalled();
     expect(showVariantRequiredToastMock).toHaveBeenCalled();
     expect(screen.queryByTestId('product-variant-picker-sheet')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('radio').length).toBeGreaterThan(0);
+    for (const option of screen.getAllByRole('radio')) {
+      expect(option.closest('label')).toHaveAttribute('data-variant-missing', 'true');
+    }
+  });
+
+  it('preselects the only option when the mobile sheet opens', async () => {
+    const user = userEvent.setup();
+    const product: ProductDetail = {
+      ...SAMPLE_PRODUCT,
+      variants: [SAMPLE_PRODUCT.variants[1]],
+    };
+    const { onSelectedOptionsChange } = renderSelection(true, {}, product);
+
+    await user.click(screen.getByRole('button', { name: /ซื้อ Bird Seed Mix Premium เลย/ }));
+
+    expect(onSelectedOptionsChange).toHaveBeenCalledWith({ Size: '1kg' });
+    expect(screen.getByTestId('product-variant-picker-sheet')).toBeInTheDocument();
   });
 
   it('opens variant picker sheet on mobile when variant is missing', async () => {

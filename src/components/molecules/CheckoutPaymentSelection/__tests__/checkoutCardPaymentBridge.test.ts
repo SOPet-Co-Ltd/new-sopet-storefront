@@ -31,6 +31,19 @@ describe('checkoutCardPaymentBridge inline validation', () => {
     expect(validateCheckoutCardForm(form)).toBe('กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)');
   });
 
+  it('flags an invalid month before the year is entered', () => {
+    const form = { ...validForm, expiry: '13' };
+    expect(getCheckoutCardFieldErrors(form).expiry).toBe('กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)');
+  });
+
+  it('flags an incomplete expiry on submit', () => {
+    const form = { ...validForm, expiry: '12' };
+    expect(getCheckoutCardFieldErrors(form).expiry).toBeUndefined();
+    expect(getCheckoutCardFieldErrors(form, { showEmptyRequired: true }).expiry).toBe(
+      'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)',
+    );
+  });
+
   it('flags an implausible far-future year as a date error instead of valid', () => {
     const form = { ...validForm, expiry: '09/87' };
     expect(getCheckoutCardFieldErrors(form).expiry).toBe('กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)');

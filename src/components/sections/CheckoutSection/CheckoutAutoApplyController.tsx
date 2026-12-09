@@ -22,7 +22,7 @@ import {
 } from '@/lib/graphql/generated/graphql';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useCheckoutCartSelection } from '@/lib/hooks/useCheckoutCartSelection';
-import { useCheckout } from '@/lib/providers/CheckoutProvider';
+import { getCheckoutPromotionCodes, useCheckout } from '@/lib/providers/CheckoutProvider';
 
 type CheckoutAutoApplyControllerProps = {
   guestContactPhone?: string;
@@ -51,20 +51,18 @@ export function CheckoutAutoApplyController({
     selectedSubtotal,
   } = useCheckoutCartSelection();
   const {
-    promotionCode,
+    platformPromotions: appliedPlatformPromotions,
     storePromotionsByStoreId,
     shippingByStoreId,
-    setPromotion,
-    setPromotionName,
-    setPromotionDiscount,
-    setPromotionType,
-    setPromotionDiscountValue,
-    setPromotionMaxDiscountAmount,
-    setPromotionFreeUnits,
-    setPromotionProductId,
-    setStorePromotion,
-    setStorePromotions,
+    setPlatformPromotions,
+    setStorePromotionsForStore,
+    removePlatformPromotion,
+    removeStorePromotion,
   } = useCheckout();
+  const { platformPromotionCodes } = getCheckoutPromotionCodes({
+    platformPromotions: appliedPlatformPromotions,
+    storePromotionsByStoreId,
+  });
 
   // client.query (not useLazyQuery) — auto-apply validates platform + stores in parallel;
   // lazy-query result slots race and drop all but the last in-flight response.
@@ -91,7 +89,7 @@ export function CheckoutAutoApplyController({
   const attemptStartedRef = useRef(false);
   const prevAuthenticatedRef = useRef(isAuthenticated);
   const prevFingerprintRef = useRef<string | null>(null);
-  const promotionCodeRef = useRef(promotionCode);
+  const platformPromotionCodesRef = useRef(platformPromotionCodes);
   const storePromotionsRef = useRef(storePromotionsByStoreId);
   const shippingByStoreIdRef = useRef(shippingByStoreId);
 
@@ -104,16 +102,18 @@ export function CheckoutAutoApplyController({
   // state in the auto-apply deps (sibling store writes / per-store shipping
   // defaults must not re-enter the orchestrator).
   useEffect(() => {
-    promotionCodeRef.current = promotionCode;
+    platformPromotionCodesRef.current = platformPromotionCodes;
     storePromotionsRef.current = storePromotionsByStoreId;
     shippingByStoreIdRef.current = shippingByStoreId;
-  }, [promotionCode, storePromotionsByStoreId, shippingByStoreId]);
+  }, [platformPromotionCodes, storePromotionsByStoreId, shippingByStoreId]);
 
   const appliedStorePromotionKey = useMemo(
     () =>
       Object.entries(storePromotionsByStoreId)
-        .filter(([, selection]) => selection?.code)
-        .map(([storeId, selection]) => `${storeId}:${selection?.code}`)
+        .flatMap(([storeId, lane]) => {
+          const promotions = Array.isArray(lane) ? lane : lane ? [lane] : [];
+          return promotions.map((selection) => `${storeId}:${selection.code}`);
+        })
         .sort()
         .join('|'),
     [storePromotionsByStoreId],
@@ -170,8 +170,7 @@ export function CheckoutAutoApplyController({
     const shippingSnapshot = shippingByStoreIdRef.current;
 
     void (async () => {
-      const platformCode = promotionCodeRef.current;
-      if (platformCode) {
+      for (const platformCode of platformPromotionCodesRef.current) {
         try {
           await validateCheckoutPromotionCode({
             code: platformCode,
@@ -189,41 +188,33 @@ export function CheckoutAutoApplyController({
             error instanceof SoftPromotionIneligibilityError &&
             error.ineligibilityReason === 'PROMOTION_CUSTOMER_LIMIT'
           ) {
-            setPromotion(null);
-            setPromotionName(null);
-            setPromotionDiscount(0);
-            setPromotionType(null);
-            setPromotionDiscountValue(null);
-            setPromotionMaxDiscountAmount(null);
-            setPromotionFreeUnits(null);
-            setPromotionProductId(null);
+            removePlatformPromotion(platformCode);
           }
         }
       }
 
-      for (const [storeId, selection] of Object.entries(storePromotionsRef.current)) {
-        if (!selection?.code) {
-          continue;
-        }
-
-        try {
-          await validateCheckoutPromotionCode({
-            code: selection.code,
-            subtotal: storeSubtotals[storeId] ?? 0,
-            storeId,
-            shippingFee: shippingSnapshot[storeId]?.shippingFee ?? 0,
-            lines: toPromotionEstimateCartLines(
-              selectedItemsByStore.find((group) => group.storeId === storeId)?.items ?? [],
-            ),
-            guestPhone,
-            validatePromotion,
-          });
-        } catch (error) {
-          if (
-            error instanceof SoftPromotionIneligibilityError &&
-            error.ineligibilityReason === 'PROMOTION_CUSTOMER_LIMIT'
-          ) {
-            setStorePromotion(storeId, null);
+      for (const [storeId, lane] of Object.entries(storePromotionsRef.current)) {
+        const promotions = Array.isArray(lane) ? lane : lane ? [lane] : [];
+        for (const selection of promotions) {
+          try {
+            await validateCheckoutPromotionCode({
+              code: selection.code,
+              subtotal: storeSubtotals[storeId] ?? 0,
+              storeId,
+              shippingFee: shippingSnapshot[storeId]?.shippingFee ?? 0,
+              lines: toPromotionEstimateCartLines(
+                selectedItemsByStore.find((group) => group.storeId === storeId)?.items ?? [],
+              ),
+              guestPhone,
+              validatePromotion,
+            });
+          } catch (error) {
+            if (
+              error instanceof SoftPromotionIneligibilityError &&
+              error.ineligibilityReason === 'PROMOTION_CUSTOMER_LIMIT'
+            ) {
+              removeStorePromotion(storeId, selection.code);
+            }
           }
         }
       }
@@ -234,17 +225,10 @@ export function CheckoutAutoApplyController({
     selectedItems,
     selectedItemsByStore,
     selectedSubtotal,
-    setPromotion,
-    setPromotionDiscount,
-    setPromotionDiscountValue,
-    setPromotionFreeUnits,
-    setPromotionMaxDiscountAmount,
-    setPromotionName,
-    setPromotionProductId,
-    setPromotionType,
-    setStorePromotion,
+    removePlatformPromotion,
+    removeStorePromotion,
     validatePromotion,
-    promotionCode,
+    platformPromotionCodes.join(','),
     appliedStorePromotionKey,
   ]);
 
@@ -263,31 +247,22 @@ export function CheckoutAutoApplyController({
     const cartChangedSincePrior = priorFingerprint != null && priorFingerprint !== cartFingerprint;
 
     // C1 snapshot from refs so applying a store code cannot re-enter this effect.
-    const snapshotPromotionCode = cartChangedSincePrior ? null : promotionCodeRef.current;
+    const snapshotPlatformCodes = cartChangedSincePrior
+      ? []
+      : [...platformPromotionCodesRef.current];
     const snapshotStorePromotions = cartChangedSincePrior ? {} : storePromotionsRef.current;
 
     // New order / cart content change: clear lanes so C1 empty-lane can re-fill winners.
     // Same-fingerprint remount keeps selections and skips via hasAutoApplyAttempted above.
 
     if (cartChangedSincePrior) {
-      setPromotion(null);
-      setPromotionName(null);
-      setPromotionDiscount(0);
-      setPromotionType(null);
-      setPromotionDiscountValue(null);
-      setPromotionMaxDiscountAmount(null);
-      setPromotionFreeUnits(null);
-      setPromotionProductId(null);
+      setPlatformPromotions([]);
       const storeIdsToClear = new Set([
         ...Object.keys(storePromotionsRef.current),
         ...selectedItemsByStore.map((group) => group.storeId),
       ]);
-      if (storeIdsToClear.size > 0) {
-        const clears: Record<string, null> = {};
-        for (const storeId of storeIdsToClear) {
-          clears[storeId] = null;
-        }
-        setStorePromotions(clears);
+      for (const storeId of storeIdsToClear) {
+        setStorePromotionsForStore(storeId, []);
       }
     }
 
@@ -310,7 +285,7 @@ export function CheckoutAutoApplyController({
     void (async () => {
       try {
         await runCheckoutAutoApply({
-          promotionCode: snapshotPromotionCode,
+          platformPromotionCodes: snapshotPlatformCodes,
           storePromotionsByStoreId: snapshotStorePromotions,
           storeIds,
           platformSubtotal: selectedSubtotal,
@@ -323,16 +298,15 @@ export function CheckoutAutoApplyController({
           guestPhone,
           validatePromotion,
           client,
-          setPromotion,
-          setPromotionName,
-          setPromotionDiscount,
-          setPromotionType,
-          setPromotionDiscountValue,
-          setPromotionMaxDiscountAmount,
-          setPromotionFreeUnits,
-          setPromotionProductId,
-          setStorePromotion,
-          setStorePromotions,
+          setPlatformPromotions,
+          setStorePromotion: (storeId, promotion) => {
+            if (promotion) {
+              setStorePromotionsForStore(storeId, [promotion]);
+            } else {
+              setStorePromotionsForStore(storeId, []);
+            }
+          },
+          setStorePromotionsForStore,
         });
       } catch {
         // Soft-fail entire attempt — still settle once-gate below.
@@ -351,16 +325,8 @@ export function CheckoutAutoApplyController({
     platformPromotions,
     validatePromotion,
     client,
-    setPromotion,
-    setPromotionName,
-    setPromotionDiscount,
-    setPromotionType,
-    setPromotionDiscountValue,
-    setPromotionMaxDiscountAmount,
-    setPromotionFreeUnits,
-    setPromotionProductId,
-    setStorePromotion,
-    setStorePromotions,
+    setPlatformPromotions,
+    setStorePromotionsForStore,
   ]);
 
   return null;

@@ -1,10 +1,11 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { Button } from '@/components/atoms/Button';
+import { showVariantRequiredToast } from '@/components/atoms/VariantRequiredToast/showVariantRequiredToast';
 import { Bag5Icon } from '@/components/atoms/icons/inline/Bag5Icon';
 import { ProductDetailQuantitySelection } from '@/components/molecules/ProductDetailQuantitySelection/ProductDetailQuantitySelection';
 import { ProductVariants } from '@/components/molecules/ProductVariants/ProductVariants';
@@ -100,6 +101,7 @@ export function ProductVariantPickerSheet({
 
   const isOutOfStock = purchaseVariant != null && variantStock <= 0;
   const canConfirm = Boolean(purchaseVariant) && !isOutOfStock;
+  const [highlightMissingOptions, setHighlightMissingOptions] = useState(false);
 
   const handleEscape = useCallback(
     (e: KeyboardEvent) => {
@@ -122,6 +124,12 @@ export function ProductVariantPickerSheet({
   }, [open, handleEscape]);
 
   const handleConfirm = () => {
+    if (intent === 'buy-now' && purchaseVariant == null) {
+      setHighlightMissingOptions(true);
+      showVariantRequiredToast();
+      return;
+    }
+
     if (!canConfirm) return;
 
     if (intent === 'add-to-cart') {
@@ -197,6 +205,7 @@ export function ProductVariantPickerSheet({
             selectedOptions={selectedOptions}
             onOptionChange={onOptionChange}
             findVariantStock={findVariantStock}
+            highlightMissing={highlightMissingOptions && purchaseVariant == null}
           />
 
           {purchaseVariant ? (
@@ -226,7 +235,7 @@ export function ProductVariantPickerSheet({
             variant="primary"
             size="xl"
             className="h-12 w-full rounded-full"
-            disabled={!canConfirm}
+            disabled={intent === 'buy-now' ? isOutOfStock : !canConfirm}
             loading={confirmLoading}
             onClick={handleConfirm}
             data-testid="variant-picker-confirm"

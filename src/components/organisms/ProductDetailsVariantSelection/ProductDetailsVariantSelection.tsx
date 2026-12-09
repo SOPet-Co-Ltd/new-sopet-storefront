@@ -24,7 +24,10 @@ import type { ProductDetail } from '@/lib/hooks/useProduct';
 import { useCart } from '@/lib/providers/CartProvider';
 import { cn } from '@/lib/utils';
 
-import { showVariantRequiredToast } from '@/components/atoms/VariantRequiredToast/showVariantRequiredToast';
+import {
+  showVariantRequiredToast,
+  VARIANT_REQUIRED_EVENT,
+} from '@/components/atoms/VariantRequiredToast/showVariantRequiredToast';
 import { ProductVariantPickerSheet } from '@/components/organisms/ProductVariantPickerSheet';
 import { useElementInView } from '@/hooks/useElementInView';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -34,6 +37,7 @@ import {
   findVariantByOptions,
   getLowestPayableUnitPrice,
   resolvePurchaseVariant,
+  singleChoiceOptions,
   type VariantOptions,
 } from './variantUtils';
 import { cartActionLabel, priceUnavailableLabel } from './purchaseAvailability';
@@ -87,6 +91,7 @@ export default function ProductDetailsVariantSelection({
   const [variantPickerOpen, setVariantPickerOpen] = useState(false);
   const [variantPickerIntent, setVariantPickerIntent] =
     useState<ProductVariantPickerIntent>('add-to-cart');
+  const [highlightMissingOptions, setHighlightMissingOptions] = useState(false);
 
   const isBelowLg = useIsMobile(1024);
   const isPurchaseSectionInView = useElementInView(purchaseSectionRef, { enabled: isBelowLg });
@@ -153,6 +158,12 @@ export default function ProductDetailsVariantSelection({
     onVariantChange?.(variantId, variantUnitPrice, variantStock, safeQuantity);
   }, [onVariantChange, safeQuantity, variantId, variantUnitPrice, variantStock]);
 
+  useEffect(() => {
+    const highlight = () => setHighlightMissingOptions(true);
+    window.addEventListener(VARIANT_REQUIRED_EVENT, highlight);
+    return () => window.removeEventListener(VARIANT_REQUIRED_EVENT, highlight);
+  }, []);
+
   const syncOptionsToUrl = (nextOptions: VariantOptions) => {
     if (typeof window === 'undefined') return;
 
@@ -177,6 +188,7 @@ export default function ProductDetailsVariantSelection({
   };
 
   const handleOptionChange = (optionKey: string, value: string) => {
+    setHighlightMissingOptions(false);
     setProductQuantity(1);
 
     const nextOptions = {
@@ -233,8 +245,21 @@ export default function ProductDetailsVariantSelection({
     }
   };
 
+  const preselectSingleChoice = () => {
+    const sole = singleChoiceOptions(product.variants);
+    if (!sole) return;
+
+    const nextOptions = { ...selectedOptions, ...sole };
+    const changed = Object.entries(sole).some(([key, value]) => selectedOptions[key] !== value);
+    if (!changed) return;
+
+    onSelectedOptionsChange(nextOptions);
+    syncOptionsToUrl(nextOptions);
+  };
+
   const handleAddToCartClick = () => {
     if (shouldOpenMobileVariantSheet) {
+      preselectSingleChoice();
       setVariantPickerIntent('add-to-cart');
       setVariantPickerOpen(true);
       return;
@@ -251,6 +276,7 @@ export default function ProductDetailsVariantSelection({
 
   const handleBuyNowClick = () => {
     if (shouldOpenMobileVariantSheet) {
+      preselectSingleChoice();
       setVariantPickerIntent('buy-now');
       setVariantPickerOpen(true);
       return;
@@ -258,6 +284,7 @@ export default function ProductDetailsVariantSelection({
 
     if (variantRequired) {
       scrollToProductDetails();
+      setHighlightMissingOptions(true);
       showVariantRequiredToast();
       return;
     }
@@ -300,6 +327,7 @@ export default function ProductDetailsVariantSelection({
         selectedOptions={selectedOptions}
         onOptionChange={handleOptionChange}
         findVariantStock={findVariantStock}
+        highlightMissing={highlightMissingOptions}
       />
 
       <ProductDetailQuantitySelection

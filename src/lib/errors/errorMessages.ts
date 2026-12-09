@@ -102,6 +102,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.INVALID_PASSWORD]: 'รหัสผ่านไม่ถูกต้อง',
   [ERROR_CODES.INVALID_PAYOUT_AMOUNT]: 'จำนวนเงินจ่ายไม่ถูกต้อง',
   [ERROR_CODES.INVALID_PHONE]: 'เบอร์โทรศัพท์ไม่ถูกต้อง',
+  [ERROR_CODES.DUPLICATE_PROMOTION]: 'โค้ดส่วนลดซ้ำในรายการ',
   [ERROR_CODES.INVALID_PROMOTION]: 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว',
   [ERROR_CODES.INVALID_PROMOTION_DATE_RANGE]: 'ช่วงวันที่โปรโมชันไม่ถูกต้อง',
   [ERROR_CODES.INVALID_RATING]: 'คะแนนรีวิวไม่ถูกต้อง',
@@ -163,7 +164,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.PAYLOAD_TOO_LARGE]: 'ไฟล์หรือข้อมูลมีขนาดใหญ่เกินไป',
   [ERROR_CODES.PAYMENT_HELD_PORTION_BLOCKED]:
     'ไม่สามารถชำระเงินส่วนที่ถูกพักได้ในขณะนี้ เนื่องจากร้านค้าถูกระงับชั่วคราว',
-  [ERROR_CODES.PAYMENT_METHOD_ALREADY_EXISTS]: 'บัตรนี้ถูกบันทึกไว้แล้ว',
+  [ERROR_CODES.PAYMENT_METHOD_ALREADY_EXISTS]: 'บัตรใบนี้มีอยู่แล้วในบัญชี',
   [ERROR_CODES.PAYMENT_METHOD_NOT_FOUND]: 'ไม่พบวิธีการชำระเงิน',
   [ERROR_CODES.PAYMENT_NOT_CONFIRMABLE]: 'ไม่สามารถยืนยันการชำระเงินได้',
   [ERROR_CODES.PAYMENT_NOT_FOUND]: 'ไม่พบรายการชำระเงิน',

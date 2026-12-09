@@ -36,6 +36,8 @@ import {
   AUTO_APPLY_STORE_A_ID,
   AUTO_APPLY_STORE_B_ID,
   autoApplyPlatformPromotion,
+  autoApplyStoreAPromotion,
+  autoApplyStoreBPromotion,
 } from '@/test/mocks/fixtures/promotion-auto-apply';
 import {
   promotionAutoApplyHandlers,
@@ -188,7 +190,7 @@ function PrefillGate({
   prefillPlatformCode?: string;
   children: (ready: boolean) => ReactNode;
 }) {
-  const { promotionCode, setPromotion, setPromotionName, setPromotionDiscount } = useCheckout();
+  const { platformPromotions, addPlatformPromotion } = useCheckout();
   const [bootstrapped, setBootstrapped] = useState(!prefillPlatformCode);
 
   useEffect(() => {
@@ -196,14 +198,18 @@ function PrefillGate({
       return;
     }
     /* eslint-disable react-hooks/set-state-in-effect -- fixture prefill before C1 snapshot */
-    setPromotion(prefillPlatformCode);
-    setPromotionName('ผู้ใช้เลือกไว้');
-    setPromotionDiscount(5);
+    addPlatformPromotion({
+      code: prefillPlatformCode,
+      name: 'ผู้ใช้เลือกไว้',
+      discountAmount: 5,
+    });
     setBootstrapped(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [prefillPlatformCode, setPromotion, setPromotionDiscount, setPromotionName]);
+  }, [prefillPlatformCode, addPlatformPromotion]);
 
-  const ready = !prefillPlatformCode || (bootstrapped && promotionCode === prefillPlatformCode);
+  const ready =
+    !prefillPlatformCode ||
+    (bootstrapped && platformPromotions.some((p) => p.code === prefillPlatformCode));
 
   return <>{children(ready)}</>;
 }
@@ -282,12 +288,16 @@ describe('Promotion auto-apply fixture-e2e', () => {
 
       const summaryRoot = screen.getByText('สรุปคำสั่งซื้อ').closest('div.w-full');
       expect(summaryRoot).toBeTruthy();
-      expect(within(summaryRoot as HTMLElement).getByText('ส่วนลดแพลตฟอร์ม')).toBeInTheDocument();
       expect(
-        within(summaryRoot as HTMLElement).getByText(/ร้าน A \(AUTO_STORE_A\)/),
+        within(summaryRoot as HTMLElement).getByText(
+          `ส่วนลดแพลตฟอร์ม (${autoApplyPlatformPromotion.name})`,
+        ),
       ).toBeInTheDocument();
       expect(
-        within(summaryRoot as HTMLElement).getByText(/ร้าน B \(AUTO_STORE_B\)/),
+        within(summaryRoot as HTMLElement).getByText(`ร้าน A (${autoApplyStoreAPromotion.name})`),
+      ).toBeInTheDocument();
+      expect(
+        within(summaryRoot as HTMLElement).getByText(`ร้าน B (${autoApplyStoreBPromotion.name})`),
       ).toBeInTheDocument();
 
       expect(

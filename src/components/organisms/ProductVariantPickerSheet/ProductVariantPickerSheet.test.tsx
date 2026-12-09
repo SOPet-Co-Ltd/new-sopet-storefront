@@ -5,6 +5,12 @@ import { ProductVariantPickerSheet } from './ProductVariantPickerSheet';
 import type { ProductDetail } from '@/lib/hooks/useProduct';
 import { createApolloTestWrapper } from '@/test/createApolloTestWrapper';
 
+const showVariantRequiredToastMock = vi.fn();
+
+vi.mock('@/components/atoms/VariantRequiredToast/showVariantRequiredToast', () => ({
+  showVariantRequiredToast: () => showVariantRequiredToastMock(),
+}));
+
 vi.mock('@/lib/hooks/useActiveSaleCampaignItems', () => ({
   useActiveSaleCampaignItems: () => ({ items: [], loading: false, error: undefined }),
 }));
@@ -137,6 +143,23 @@ describe('ProductVariantPickerSheet', () => {
 
     expect(onConfirmAddToCart).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('keeps buy now enabled before a variant is chosen and prompts to select one', async () => {
+    const user = userEvent.setup();
+    const { onConfirmBuyNow } = renderSheet({ intent: 'buy-now' });
+
+    const confirm = screen.getByTestId('variant-picker-confirm');
+    expect(confirm).toBeEnabled();
+    expect(confirm).toHaveTextContent('ซื้อเลย');
+
+    await user.click(confirm);
+
+    expect(onConfirmBuyNow).not.toHaveBeenCalled();
+    expect(showVariantRequiredToastMock).toHaveBeenCalled();
+    for (const option of screen.getAllByRole('radio')) {
+      expect(option.closest('label')).toHaveAttribute('data-variant-missing', 'true');
+    }
   });
 
   it('closes when overlay is clicked', async () => {

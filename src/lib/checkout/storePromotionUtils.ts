@@ -40,6 +40,8 @@ export type PromotionEstimateCartLine = {
   quantity: number;
   unitPrice: number;
   variantId?: string;
+  /** Required for multi-store stack preview / validate on the backend. */
+  storeId?: string;
 };
 
 export type PromotionAvailabilityContext = {
@@ -413,7 +415,7 @@ export function toPromotionEstimateCartLines(
     variantId?: string | null;
     productVariant?: {
       price?: number | null;
-      product?: { id?: string | null } | null;
+      product?: { id?: string | null; storeId?: string | null } | null;
     } | null;
   }>,
 ): PromotionEstimateCartLine[] {
@@ -422,6 +424,7 @@ export function toPromotionEstimateCartLines(
   for (const item of items) {
     const productId = item.productVariant?.product?.id;
     const unitPrice = item.productVariant?.price;
+    const storeId = item.productVariant?.product?.storeId ?? undefined;
     if (!productId || unitPrice == null) continue;
 
     lines.push({
@@ -429,6 +432,7 @@ export function toPromotionEstimateCartLines(
       quantity: item.quantity,
       unitPrice,
       variantId: item.variantId ?? undefined,
+      ...(storeId ? { storeId } : {}),
     });
   }
 

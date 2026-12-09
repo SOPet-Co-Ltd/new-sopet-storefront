@@ -235,7 +235,7 @@ describe('Promotion logged-in-only Journey 1 — guest soft OR-gate + GUEST_REQU
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -268,7 +268,7 @@ describe('Promotion logged-in-only Journey 1 — guest soft OR-gate + GUEST_REQU
         <CheckoutPlatformPromotionModal
           isOpen
           subtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -296,7 +296,7 @@ describe('Promotion logged-in-only Journey 1 — guest soft OR-gate + GUEST_REQU
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={vi.fn()}
         />
@@ -323,7 +323,7 @@ describe('Promotion logged-in-only Journey 1 — guest soft OR-gate + GUEST_REQU
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={vi.fn()}
         />
@@ -356,7 +356,7 @@ describe('Promotion logged-in-only Journey 2 — logged-in only-loggedInOnly ava
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={vi.fn()}
         />
@@ -389,7 +389,7 @@ describe('Promotion logged-in-only Journey 2 — logged-in only-loggedInOnly ava
         <CheckoutPlatformPromotionModal
           isOpen
           subtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={vi.fn()}
         />
@@ -422,7 +422,7 @@ describe('Promotion logged-in-only Journey 2 — logged-in only-loggedInOnly ava
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />

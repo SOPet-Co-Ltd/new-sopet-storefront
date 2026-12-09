@@ -86,7 +86,7 @@ export type SubmitCheckoutParams = {
   /** Checkout summary payable total (THB) — used to block ฿0 online payment before createOrder. */
   payableTotalThb: number;
   checkoutHook: Pick<UseCheckoutResult, 'validatePromotion' | 'createOrder' | 'createPayment'>;
-  /** Store-lane coupons to re-check before createOrder. Platform uses checkoutContext.promotionCode. */
+  /** Store-lane coupons to re-check before createOrder. Platform uses checkoutContext.platformPromotionCodes. */
   storePromotions?: Array<{
     storeId: string;
     code: string;
@@ -130,7 +130,7 @@ export function createSubmitCheckoutGuard(): SubmitCheckoutGuard {
 function buildSubmitKey(params: SubmitCheckoutParams): string {
   return JSON.stringify({
     step: params.step,
-    promotionCode: params.checkoutContext.promotionCode,
+    platformPromotionCodes: params.checkoutContext.platformPromotionCodes,
     paymentMethod: params.checkoutContext.paymentMethod,
     itemCount: params.cart.items.length,
     subtotal: params.subtotal,
@@ -204,12 +204,14 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
   }
 
   const guestPhone = params.guestForm?.contactPhone ?? null;
-  const platformCode = params.checkoutContext.promotionCode?.trim();
-  if (platformCode) {
+  const cartLines = toPromotionEstimateCartLines(params.cart.items);
+  for (const platformCode of params.checkoutContext.platformPromotionCodes) {
+    const trimmed = platformCode.trim();
+    if (!trimmed) continue;
     await assertAppliedPromotionEligible({
-      code: platformCode,
+      code: trimmed,
       subtotal: params.subtotal,
-      lines: toPromotionEstimateCartLines(params.cart.items),
+      lines: cartLines,
       guestPhone,
       validatePromotion: params.checkoutHook.validatePromotion,
     });
@@ -280,6 +282,7 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
     try {
       order = await params.checkoutHook.createOrder({
         ...orderInput,
+        platformPromotionCodes: undefined,
         platformPromotionCode: undefined,
         storePromotionCodes: undefined,
       });

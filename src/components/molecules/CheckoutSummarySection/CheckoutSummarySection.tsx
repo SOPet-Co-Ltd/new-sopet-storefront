@@ -11,9 +11,12 @@ import type { StorePromotionSelection } from '@/lib/checkout/storePromotionUtils
 
 function normalizeStorePromotionLane(
   lane: StorePromotionSelection | StorePromotionSelection[] | undefined,
-): StorePromotionSelection[] {
+): NonNullable<StorePromotionSelection>[] {
   if (!lane) return [];
-  return Array.isArray(lane) ? lane : [lane];
+  const list = Array.isArray(lane) ? lane : [lane];
+  return list.filter(
+    (promotion): promotion is NonNullable<StorePromotionSelection> => promotion != null,
+  );
 }
 
 function formatPrice(amount: number): string {

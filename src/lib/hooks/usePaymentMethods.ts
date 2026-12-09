@@ -101,7 +101,6 @@ export function usePaymentMethods(): UsePaymentMethodsResult {
         optimisticResponse: current
           ? {
               setDefaultPaymentMethod: {
-                __typename: 'SavedPaymentMethodType' as const,
                 ...current,
                 isDefault: true,
               },

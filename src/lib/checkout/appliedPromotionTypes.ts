@@ -15,13 +15,13 @@ export function flattenStorePromotionCodes(
 export function hasStoreLanePromotions(
   storePromotionsByStoreId: Record<
     string,
-    AppliedStorePromotion[] | AppliedStorePromotion | null | undefined
+    StorePromotionSelection | StorePromotionSelection[] | null | undefined
   >,
   storeId: string,
 ): boolean {
   const lane = storePromotionsByStoreId[storeId];
   if (Array.isArray(lane)) {
-    return lane.length > 0;
+    return lane.some((promotion) => promotion != null && Boolean(promotion.code));
   }
   return Boolean(lane && typeof lane === 'object' && 'code' in lane && lane.code);
 }

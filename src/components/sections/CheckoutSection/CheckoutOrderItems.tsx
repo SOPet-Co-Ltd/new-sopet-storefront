@@ -2,13 +2,44 @@
 
 import { Fragment, useMemo } from 'react';
 import { ClipboardListIcon, ShopIcon } from '@/components/atoms/icons';
-import type { StoreCartGroup } from '@/lib/cart/cartUtils';
+import type { CartItem, StoreCartGroup } from '@/lib/cart/cartUtils';
+import type {
+  AppliedPlatformPromotion,
+  AppliedStorePromotion,
+} from '@/lib/checkout/appliedPromotionTypes';
 import { resolveStorePromoDiscount } from '@/lib/checkout/checkoutTotalsUtils';
+import { isShippingPromotionType } from '@/lib/checkout/storePromotionUtils';
 import { useCheckout } from '@/lib/providers/CheckoutProvider';
 import { allocateServerFreeUnitsToLines } from './allocateServerFreeUnits';
 import { CheckoutOrderItemRow } from './CheckoutOrderItemRow';
 import { CheckoutStoreActionsRow } from './CheckoutStoreActionsRow';
 import { formatCheckoutPrice } from './checkoutOrderItemUtils';
+
+function storeLaneDiscount(promotions: AppliedStorePromotion[], storeFee: number): number {
+  let remainingFee = Math.max(0, storeFee);
+  let total = 0;
+  for (const promotion of promotions) {
+    if (isShippingPromotionType(promotion.type)) {
+      const applied = Math.min(resolveStorePromoDiscount(promotion, remainingFee), remainingFee);
+      total += applied;
+      remainingFee -= applied;
+    } else {
+      total += resolveStorePromoDiscount(promotion, storeFee);
+    }
+  }
+  return total;
+}
+
+function freeUnitMaps(
+  promotions: Array<Pick<AppliedPlatformPromotion, 'freeUnits' | 'productId'>>,
+  items: CartItem[],
+): Array<Record<string, number>> {
+  return promotions.map((promotion) => {
+    const freeUnits = promotion.freeUnits ?? 0;
+    if (!freeUnits || freeUnits <= 0) return {};
+    return allocateServerFreeUnitsToLines(freeUnits, items, promotion.productId ?? null);
+  });
+}
 
 function mergeFreeQuantityMaps(...maps: Array<Record<string, number>>): Record<string, number> {
   const merged: Record<string, number> = {};
@@ -36,35 +67,20 @@ function CheckoutStoreCard({
 
   const itemCount = group.items.reduce((total, item) => total + item.quantity, 0);
   const selectedShippingFee = shippingByStoreId[group.storeId]?.shippingFee ?? 0;
-  const appliedStorePromo = storePromotionsByStoreId[group.storeId] ?? null;
-  const storeDiscount = resolveStorePromoDiscount(appliedStorePromo, selectedShippingFee);
+  const storePromotions = storePromotionsByStoreId[group.storeId] ?? [];
+  const storeDiscount = storeLaneDiscount(storePromotions, selectedShippingFee);
   const storeTotal = group.subtotal + selectedShippingFee - storeDiscount;
 
   const freeQuantityByItemId = useMemo(() => {
-    const freeUnits = appliedStorePromo?.freeUnits ?? 0;
     // Gate A: only server freeUnits; local Rule B estimate must not drive badges.
-    const storeAlloc =
-      freeUnits && freeUnits > 0
-        ? allocateServerFreeUnitsToLines(
-            freeUnits,
-            group.items,
-            appliedStorePromo?.productId ?? null,
-          )
-        : {};
-
     const platformAlloc: Record<string, number> = {};
     for (const item of group.items) {
       const qty = platformFreeByItemId[item.id];
       if (qty && qty > 0) platformAlloc[item.id] = qty;
     }
 
-    return mergeFreeQuantityMaps(storeAlloc, platformAlloc);
-  }, [
-    appliedStorePromo?.freeUnits,
-    appliedStorePromo?.productId,
-    group.items,
-    platformFreeByItemId,
-  ]);
+    return mergeFreeQuantityMaps(...freeUnitMaps(storePromotions, group.items), platformAlloc);
+  }, [storePromotions, group.items, platformFreeByItemId]);
 
   return (
     <section className="flex flex-col" data-testid={`checkout-store-${group.storeId}`}>
@@ -112,15 +128,13 @@ type CheckoutOrderItemsProps = {
 };
 
 export function CheckoutOrderItems({ groups, guestContactPhone }: CheckoutOrderItemsProps) {
-  const { promotionFreeUnits, promotionProductId } = useCheckout();
+  const { platformPromotions } = useCheckout();
 
   // Platform BxGy is order-wide — allocate once across all cart lines (not per store).
   const platformFreeByItemId = useMemo(() => {
-    const freeUnits = promotionFreeUnits ?? 0;
-    if (!freeUnits || freeUnits <= 0) return {};
     const allItems = groups.flatMap((group) => group.items);
-    return allocateServerFreeUnitsToLines(freeUnits, allItems, promotionProductId);
-  }, [groups, promotionFreeUnits, promotionProductId]);
+    return mergeFreeQuantityMaps(...freeUnitMaps(platformPromotions, allItems));
+  }, [groups, platformPromotions]);
 
   return (
     <div

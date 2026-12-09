@@ -233,7 +233,7 @@ describe('Promotion universal conditions Journey 1 — guest soft messaging', ()
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -265,7 +265,7 @@ describe('Promotion universal conditions Journey 1 — guest soft messaging', ()
         <CheckoutPlatformPromotionModal
           isOpen
           subtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -322,7 +322,7 @@ describe('Promotion universal conditions Journey 2 — BxGy + fixed clamp + Gate
           storeName="ร้านทดสอบ"
           storeSubtotal={FIXED_AMOUNT_ELIGIBLE_BASE}
           cartLines={cartLines}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={vi.fn()}
         />
@@ -358,7 +358,7 @@ describe('Promotion universal conditions Journey 2 — BxGy + fixed clamp + Gate
           storeName="ร้านทดสอบ"
           storeSubtotal={800}
           cartLines={cartLines}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -534,7 +534,7 @@ describe('Promotion universal conditions Journey 2 — BxGy + fixed clamp + Gate
           storeName="ร้านทดสอบ"
           storeSubtotal={800}
           cartLines={cartLines}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -551,13 +551,13 @@ describe('Promotion universal conditions Journey 2 — BxGy + fixed clamp + Gate
     await user.click(within(modal).getByTestId('store-promotion-confirm-button'));
 
     await waitFor(() => {
-      expect(onConfirm).toHaveBeenCalledWith(
+      expect(onConfirm).toHaveBeenCalledWith([
         expect.objectContaining({
           code: 'BUY2GET1',
           freeUnits: 1,
           discountAmount: expect.any(Number),
         }),
-      );
+      ]);
     });
 
     expect(capturedLines).toEqual(

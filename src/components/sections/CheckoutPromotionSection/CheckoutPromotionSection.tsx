@@ -272,21 +272,12 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
     }
   };
 
-  const handleModalConfirm = (promotion: PlatformPromotionSelection) => {
+  const handleModalConfirm = (promotions: NonNullable<PlatformPromotionSelection>[]) => {
     if (isSubmitting) {
       return;
     }
 
-    if (!promotion) {
-      return;
-    }
-
-    const exists = platformPromotions.some(
-      (applied) => applied.code.toUpperCase() === promotion.code.toUpperCase(),
-    );
-    if (!exists) {
-      addPlatformPromotion(promotion);
-    }
+    setPlatformPromotions(promotions);
     setError(null);
   };
 
@@ -387,7 +378,7 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
         subtotal={subtotal}
         shippingFee={platformShippingFee}
         cartLines={cartLines}
-        appliedPromotion={platformPromotions[0] ?? null}
+        appliedPromotions={platformPromotions}
         guestContactPhone={guestContactPhone}
         onClose={() => setIsModalOpen(false)}
         onConfirm={handleModalConfirm}

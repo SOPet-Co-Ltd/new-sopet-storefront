@@ -79,7 +79,7 @@ export function CheckoutStoreActionsRow({
     shippingByStoreId,
     setShipping,
     storePromotionsByStoreId,
-    appendStorePromotion,
+    setStorePromotionsForStore,
     removeStorePromotion,
     isSubmitting,
   } = useCheckout();
@@ -92,7 +92,6 @@ export function CheckoutStoreActionsRow({
   }, [selectedItemsByStore, storeId]);
 
   const appliedPromotions = storePromotionsByStoreId[storeId] ?? [];
-  const appliedPromotion = appliedPromotions[0] ?? null;
   const selectedShippingFee = shippingByStoreId[storeId]?.shippingFee ?? 0;
   const appliedDiscountAmount = appliedPromotions.reduce(
     (sum, promotion) => sum + resolveStorePromoDiscount(promotion, selectedShippingFee),
@@ -233,13 +232,11 @@ export function CheckoutStoreActionsRow({
           storeSubtotal={storeSubtotal}
           shippingFee={shippingByStoreId[storeId]?.shippingFee ?? 0}
           cartLines={cartLines}
-          appliedPromotion={appliedPromotion}
+          appliedPromotions={appliedPromotions}
           guestContactPhone={guestContactPhone}
           onClose={() => setIsPromotionModalOpen(false)}
-          onConfirm={(promotion) => {
-            if (promotion) {
-              appendStorePromotion(storeId, promotion);
-            }
+          onConfirm={(promotions) => {
+            setStorePromotionsForStore(storeId, promotions);
           }}
         />
       ) : null}

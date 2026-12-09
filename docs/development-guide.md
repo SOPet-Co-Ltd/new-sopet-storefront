@@ -24,16 +24,17 @@ Follow atomic design import rules.
 
 ## Where should I add business logic?
 
-| Logic type                     | Location                             |
-| ------------------------------ | ------------------------------------ |
-| Checkout rules                 | `src/lib/checkout/`                  |
-| Payment/Beam                   | `src/lib/payment/`                   |
-| Search filters                 | `src/lib/search/`                    |
-| Address formatting             | `src/lib/address/`                   |
-| Order tracking progress/utils  | `src/lib/order-tracking/`            |
-| SEO metadata / sitemap helpers | `src/lib/seo/`                       |
-| Guest session cookie           | `src/lib/session.ts`                 |
-| Domain rules requiring backend | **Backend service** — not storefront |
+| Logic type                     | Location                                                                                                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Checkout rules                 | `src/lib/checkout/`                                                                                                                                                                                              |
+| Checkout promotion stacking    | `CheckoutProvider`, `CheckoutStackPreviewController`, `useCheckoutStackPreview` — see [multi-promotion feature request](../../new-sopet-workspace/docs/requirements/promotion-multiple-stack-feature-request.md) |
+| Payment/Beam                   | `src/lib/payment/`                                                                                                                                                                                               |
+| Search filters                 | `src/lib/search/`                                                                                                                                                                                                |
+| Address formatting             | `src/lib/address/`                                                                                                                                                                                               |
+| Order tracking progress/utils  | `src/lib/order-tracking/`                                                                                                                                                                                        |
+| SEO metadata / sitemap helpers | `src/lib/seo/`                                                                                                                                                                                                   |
+| Guest session cookie           | `src/lib/session.ts`                                                                                                                                                                                             |
+| Domain rules requiring backend | **Backend service** — not storefront                                                                                                                                                                             |
 
 Storefront should not duplicate backend validation. Use backend error codes.
 

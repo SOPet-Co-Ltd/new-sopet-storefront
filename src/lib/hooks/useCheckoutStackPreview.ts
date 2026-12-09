@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useMutation } from '@apollo/client/react';
 import { toast } from 'sonner';
 import {
@@ -34,23 +34,61 @@ export function useCheckoutStackPreview() {
     isSubmitting,
   } = useCheckout();
 
+  // Preview writes discount amounts back onto these rows. Reading them from a
+  // ref keeps refreshStackPreview stable so that write cannot schedule another
+  // previewStackedPromotions call.
+  const latestRef = useRef({
+    platformPromotions,
+    storePromotionsByStoreId,
+    shippingByStoreId,
+    selectedSubtotal,
+    selectedItems,
+    setStackedPromotionDiscountTotal,
+    setPlatformPromotions,
+    setStorePromotions,
+  });
+  useEffect(() => {
+    latestRef.current = {
+      platformPromotions,
+      storePromotionsByStoreId,
+      shippingByStoreId,
+      selectedSubtotal,
+      selectedItems,
+      setStackedPromotionDiscountTotal,
+      setPlatformPromotions,
+      setStorePromotions,
+    };
+  }, [
+    platformPromotions,
+    storePromotionsByStoreId,
+    shippingByStoreId,
+    selectedSubtotal,
+    selectedItems,
+    setStackedPromotionDiscountTotal,
+    setPlatformPromotions,
+    setStorePromotions,
+  ]);
+  const requestSeq = useRef(0);
+
   const refreshStackPreview = useCallback(
     async (guestPhone?: string | null) => {
+      const requestId = ++requestSeq.current;
+      const snapshot = latestRef.current;
       const { platformPromotionCodes, storePromotionCodes } = getCheckoutPromotionCodes({
-        platformPromotions,
-        storePromotionsByStoreId,
+        platformPromotions: snapshot.platformPromotions,
+        storePromotionsByStoreId: snapshot.storePromotionsByStoreId,
       });
 
       if (platformPromotionCodes.length === 0 && storePromotionCodes.length === 0) {
-        setStackedPromotionDiscountTotal(null);
+        snapshot.setStackedPromotionDiscountTotal(null);
         return;
       }
 
-      const shippingFee = Object.values(shippingByStoreId).reduce(
+      const shippingFee = Object.values(snapshot.shippingByStoreId).reduce(
         (sum, selection) => sum + (selection.shippingFee ?? 0),
         0,
       );
-      const storeShippingFees = Object.entries(shippingByStoreId)
+      const storeShippingFees = Object.entries(snapshot.shippingByStoreId)
         .filter(([, selection]) => selection.shippingFee != null)
         .map(([storeId, selection]) => ({
           storeId,
@@ -61,17 +99,21 @@ export function useCheckoutStackPreview() {
         const result = await mutate({
           variables: {
             input: {
-              subtotal: selectedSubtotal,
+              subtotal: snapshot.selectedSubtotal,
               platformPromotionCodes:
                 platformPromotionCodes.length > 0 ? platformPromotionCodes : undefined,
               storePromotionCodes: storePromotionCodes.length > 0 ? storePromotionCodes : undefined,
-              lines: toPromotionEstimateCartLines(selectedItems),
+              lines: toPromotionEstimateCartLines(snapshot.selectedItems),
               shippingFee,
               storeShippingFees: storeShippingFees.length > 0 ? storeShippingFees : undefined,
               ...(guestPhone?.trim() ? { guestPhone: guestPhone.trim() } : {}),
             },
           },
         });
+
+        if (requestId !== requestSeq.current) {
+          return;
+        }
 
         const preview = result.data?.previewStackedPromotions;
         if (!preview) {
@@ -84,26 +126,31 @@ export function useCheckoutStackPreview() {
           freeUnits: item.freeUnits,
         }));
 
-        setStackedPromotionDiscountTotal(preview.discountAmount);
-        setPlatformPromotions(mergePreviewIntoPlatformPromotions(platformPromotions, previewItems));
-        setStorePromotions(mergePreviewIntoStorePromotions(storePromotionsByStoreId, previewItems));
+        const nextPlatform = mergePreviewIntoPlatformPromotions(
+          snapshot.platformPromotions,
+          previewItems,
+        );
+        const nextStore = mergePreviewIntoStorePromotions(
+          snapshot.storePromotionsByStoreId,
+          previewItems,
+        );
+        if (nextPlatform !== snapshot.platformPromotions) {
+          snapshot.setPlatformPromotions(nextPlatform);
+        }
+        if (nextStore !== snapshot.storePromotionsByStoreId) {
+          snapshot.setStorePromotions(nextStore);
+        }
+        snapshot.setStackedPromotionDiscountTotal(preview.discountAmount);
       } catch (error) {
+        if (requestId !== requestSeq.current) {
+          return;
+        }
         const base = getErrorMessage(error, 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว');
         const promotionCode = extractPromotionCode(error);
         toast.error(promotionCode ? `${promotionCode}: ${base}` : base);
       }
     },
-    [
-      mutate,
-      platformPromotions,
-      selectedItems,
-      selectedSubtotal,
-      setPlatformPromotions,
-      setStackedPromotionDiscountTotal,
-      setStorePromotions,
-      shippingByStoreId,
-      storePromotionsByStoreId,
-    ],
+    [mutate],
   );
 
   return {

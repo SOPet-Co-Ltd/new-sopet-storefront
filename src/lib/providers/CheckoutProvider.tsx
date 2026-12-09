@@ -129,7 +129,9 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setPlatformPromotions = useCallback((promotions: AppliedPlatformPromotion[]) => {
-    setState((prev) => ({ ...prev, platformPromotions: promotions }));
+    setState((prev) =>
+      prev.platformPromotions === promotions ? prev : { ...prev, platformPromotions: promotions },
+    );
   }, []);
 
   const addPlatformPromotion = useCallback((promotion: AppliedPlatformPromotion) => {
@@ -204,17 +206,30 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   );
 
   const setStorePromotions = useCallback((updates: Record<string, AppliedStorePromotion[]>) => {
-    setState((prev) => ({
-      ...prev,
-      storePromotionsByStoreId: {
-        ...prev.storePromotionsByStoreId,
-        ...normalizeStorePromotionsByStoreId(updates),
-      },
-    }));
+    setState((prev) => {
+      const normalized = normalizeStorePromotionsByStoreId(updates);
+      const unchanged = Object.entries(normalized).every(
+        ([storeId, lane]) => prev.storePromotionsByStoreId[storeId] === lane,
+      );
+      if (unchanged) {
+        return prev;
+      }
+      return {
+        ...prev,
+        storePromotionsByStoreId: {
+          ...prev.storePromotionsByStoreId,
+          ...normalized,
+        },
+      };
+    });
   }, []);
 
   const setStackedPromotionDiscountTotal = useCallback((amount: number | null) => {
-    setState((prev) => ({ ...prev, stackedPromotionDiscountTotal: amount }));
+    setState((prev) =>
+      prev.stackedPromotionDiscountTotal === amount
+        ? prev
+        : { ...prev, stackedPromotionDiscountTotal: amount },
+    );
   }, []);
 
   const setPaymentMethod = useCallback((method: PaymentMethod | null) => {

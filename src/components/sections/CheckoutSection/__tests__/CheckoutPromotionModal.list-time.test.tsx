@@ -142,7 +142,7 @@ describe('Checkout promotion modals — list-time hybrid wiring', () => {
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={vi.fn()}
         />
@@ -170,7 +170,7 @@ describe('Checkout promotion modals — list-time hybrid wiring', () => {
         <CheckoutPlatformPromotionModal
           isOpen
           subtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={vi.fn()}
         />
@@ -254,7 +254,7 @@ describe('Checkout promotion modals — list-time hybrid wiring', () => {
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -295,7 +295,7 @@ describe('Checkout promotion modals — list-time hybrid wiring', () => {
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -328,7 +328,7 @@ describe('Checkout promotion modals — list-time hybrid wiring', () => {
         <CheckoutPlatformPromotionModal
           isOpen
           subtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={vi.fn()}
         />
@@ -357,7 +357,7 @@ describe('Checkout promotion modals — list-time hybrid wiring', () => {
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={vi.fn()}
         />

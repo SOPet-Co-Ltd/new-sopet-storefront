@@ -7,6 +7,14 @@ import { useAuth } from '@/lib/hooks/useAuth';
 import { useCheckoutCartSelection } from '@/lib/hooks/useCheckoutCartSelection';
 import { useCheckoutTotals } from '@/lib/hooks/useCheckoutTotals';
 import { useCheckout } from '@/lib/providers/CheckoutProvider';
+import type { StorePromotionSelection } from '@/lib/checkout/storePromotionUtils';
+
+function normalizeStorePromotionLane(
+  lane: StorePromotionSelection | StorePromotionSelection[] | undefined,
+): StorePromotionSelection[] {
+  if (!lane) return [];
+  return Array.isArray(lane) ? lane : [lane];
+}
 
 function formatPrice(amount: number): string {
   return `฿${amount.toLocaleString('th-TH', {
@@ -62,28 +70,48 @@ export function CheckoutSummarySection({
 }: CheckoutSummarySectionProps) {
   const { isAuthenticated } = useAuth();
   const totals = useCheckoutTotals();
-  const { storePromotionsByStoreId } = useCheckout();
+  const { platformPromotions, storePromotionsByStoreId } = useCheckout();
   const { selectedItemsByStore } = useCheckoutCartSelection();
+
+  const platformDiscountRows = useMemo(() => {
+    return platformPromotions
+      .filter((promotion) => (promotion.discountAmount ?? 0) > 0)
+      .map((promotion) => {
+        const name = promotion.name?.trim() || promotion.code;
+        return {
+          key: promotion.code,
+          label: `ส่วนลดแพลตฟอร์ม (${name})`,
+          labelTitle: `ส่วนลดแพลตฟอร์ม · ${promotion.code}`,
+          amount: promotion.discountAmount ?? 0,
+        };
+      });
+  }, [platformPromotions]);
 
   const storeDiscountRows = useMemo(() => {
     const storeNameById = new Map(
       selectedItemsByStore.map((group) => [group.storeId, group.storeName]),
     );
 
-    return Object.entries(totals.storeDiscountByStoreId)
-      .filter(([, amount]) => amount > 0)
-      .map(([storeId, amount]) => {
-        const promotion = storePromotionsByStoreId[storeId];
-        const storeName = storeNameById.get(storeId);
-        const code = promotion?.code ?? '';
-        const label = storeName ? `${storeName} (${code})` : code;
-        const labelTitle = storeName
-          ? `ส่วนลดร้านค้า ${storeName} · ${code}`
-          : `ส่วนลดร้านค้า · ${code}`;
+    return Object.entries(storePromotionsByStoreId).flatMap(([storeId, lane]) => {
+      const storeName = storeNameById.get(storeId);
+      return normalizeStorePromotionLane(lane)
+        .filter((promotion) => (promotion.discountAmount ?? 0) > 0)
+        .map((promotion) => {
+          const name = promotion.name?.trim() || promotion.code;
+          const label = storeName ? `${storeName} (${name})` : name;
+          const labelTitle = storeName
+            ? `ส่วนลดร้านค้า ${storeName} · ${promotion.code}`
+            : `ส่วนลดร้านค้า · ${promotion.code}`;
 
-        return { storeId, label, labelTitle, amount };
-      });
-  }, [selectedItemsByStore, storePromotionsByStoreId, totals.storeDiscountByStoreId]);
+          return {
+            key: `${storeId}-${promotion.code}`,
+            label,
+            labelTitle,
+            amount: promotion.discountAmount ?? 0,
+          };
+        });
+    });
+  }, [selectedItemsByStore, storePromotionsByStoreId]);
 
   return (
     <div className="w-full rounded-sop-24px bg-sop-base-white px-sop-16px py-sop-20px lg:px-sop-24px lg:py-sop-20px">
@@ -104,14 +132,24 @@ export function CheckoutSummarySection({
         />
         {storeDiscountRows.map((row) => (
           <SummaryRow
-            key={row.storeId}
+            key={row.key}
             label={row.label}
             labelTitle={row.labelTitle}
             value={formatDiscountPrice(row.amount)}
             valueClassName="text-sop-secondary-600"
           />
         ))}
-        {totals.platformPromotionDiscount > 0 ? (
+        {platformDiscountRows.length > 0 ? (
+          platformDiscountRows.map((row) => (
+            <SummaryRow
+              key={row.key}
+              label={row.label}
+              labelTitle={row.labelTitle}
+              value={formatDiscountPrice(row.amount)}
+              valueClassName="text-sop-secondary-600"
+            />
+          ))
+        ) : totals.platformPromotionDiscount > 0 ? (
           <SummaryRow
             label="ส่วนลดแพลตฟอร์ม"
             value={formatDiscountPrice(totals.platformPromotionDiscount)}

@@ -355,14 +355,16 @@ describe('CheckoutPromotionSection', () => {
 
   beforeEach(() => {
     checkoutSubmitMocks.applyCheckoutPromotionCode.mockImplementation(async (params) => {
-      params.setPromotion(samplePromotionValidation.code);
-      params.setPromotionName(samplePromotionValidation.name);
-      params.setPromotionDiscount(samplePromotionValidation.discountAmount);
-      params.setPromotionType?.('fixed_amount');
-      params.setPromotionDiscountValue?.(50);
-      params.setPromotionMaxDiscountAmount?.(null);
-      params.setPromotionFreeUnits?.(null);
-      params.setPromotionProductId?.(null);
+      params.addPlatformPromotion({
+        code: samplePromotionValidation.code,
+        name: samplePromotionValidation.name,
+        discountAmount: samplePromotionValidation.discountAmount,
+        type: 'fixed_amount',
+        discountValue: 50,
+        maxDiscountAmount: null,
+        freeUnits: null,
+        productId: null,
+      });
     });
     document.cookie = `${SESSION_ID_COOKIE}=${TEST_SESSION_ID}; path=/`;
     Object.defineProperty(window, 'matchMedia', {

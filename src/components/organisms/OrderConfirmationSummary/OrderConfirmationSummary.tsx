@@ -18,6 +18,11 @@ export type OrderSummaryDisplayOrder = {
   subtotal: number;
   shippingFee: number;
   discountAmount: number;
+  promotionUsages?: Array<{
+    code: string;
+    name: string;
+    discountAmount: number;
+  }> | null;
   total: number;
   items: Array<{
     /** Unique line-item id when available (order detail); omit for guest tracking snapshots */
@@ -175,7 +180,17 @@ export function OrderConfirmationSummary({
           <span>ค่าจัดส่ง</span>
           <span>{formatPrice(order.shippingFee)}</span>
         </div>
-        {order.discountAmount > 0 ? (
+        {order.promotionUsages && order.promotionUsages.length > 0 ? (
+          order.promotionUsages.map((usage) => (
+            <div
+              key={usage.code}
+              className="flex justify-between sop-body-sm-regular text-sop-system-success-500"
+            >
+              <span>ส่วนลด ({usage.name})</span>
+              <span>-{formatPrice(usage.discountAmount)}</span>
+            </div>
+          ))
+        ) : order.discountAmount > 0 ? (
           <div className="flex justify-between sop-body-sm-regular text-sop-system-success-500">
             <span>ส่วนลด</span>
             <span>-{formatPrice(order.discountAmount)}</span>

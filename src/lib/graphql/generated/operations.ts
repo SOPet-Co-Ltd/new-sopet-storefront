@@ -772,6 +772,14 @@ export type OrderConfirmationFieldsFragment = {
   discountAmount: number;
   total: number;
   paymentMethod: string;
+  promotionUsages: Array<{
+    promotionId: string;
+    code: string;
+    name: string;
+    scope: string;
+    storeId: string | null;
+    discountAmount: number;
+  }> | null;
   items: Array<{
     id: string;
     variantId: string;
@@ -827,6 +835,14 @@ export type OrderQuery = {
     discountAmount: number;
     total: number;
     paymentMethod: string;
+    promotionUsages: Array<{
+      promotionId: string;
+      code: string;
+      name: string;
+      scope: string;
+      storeId: string | null;
+      discountAmount: number;
+    }> | null;
     items: Array<{
       id: string;
       variantId: string;
@@ -862,6 +878,14 @@ export type ConfirmOrderDeliveredMutation = {
     discountAmount: number;
     total: number;
     paymentMethod: string;
+    promotionUsages: Array<{
+      promotionId: string;
+      code: string;
+      name: string;
+      scope: string;
+      storeId: string | null;
+      discountAmount: number;
+    }> | null;
     items: Array<{
       id: string;
       variantId: string;
@@ -1411,6 +1435,27 @@ export type ValidatePromotionsQuery = {
       ineligibilityReason: string | null;
       discountAmount: number | null;
       freeUnits: number | null;
+    }>;
+  };
+};
+
+export type PreviewStackedPromotionsMutationVariables = Exact<{
+  input: Types.PreviewStackedPromotionsInput;
+}>;
+
+export type PreviewStackedPromotionsMutation = {
+  previewStackedPromotions: {
+    discountAmount: number;
+    freeUnits: number;
+    items: Array<{
+      id: string;
+      code: string;
+      name: string;
+      scope: string;
+      storeId: string | null;
+      type: string;
+      discountAmount: number;
+      freeUnits: number;
     }>;
   };
 };
@@ -2291,6 +2336,21 @@ export const OrderConfirmationFieldsFragmentDoc = {
           { kind: 'Field', name: { kind: 'Name', value: 'subtotal' } },
           { kind: 'Field', name: { kind: 'Name', value: 'shippingFee' } },
           { kind: 'Field', name: { kind: 'Name', value: 'discountAmount' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'promotionUsages' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'promotionId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'code' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'scope' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'storeId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'discountAmount' } },
+              ],
+            },
+          },
           { kind: 'Field', name: { kind: 'Name', value: 'total' } },
           { kind: 'Field', name: { kind: 'Name', value: 'paymentMethod' } },
           {
@@ -5129,6 +5189,72 @@ export const ValidatePromotionsDocument = {
     },
   ],
 } as unknown as DocumentNode<ValidatePromotionsQuery, ValidatePromotionsQueryVariables>;
+export const PreviewStackedPromotionsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'PreviewStackedPromotions' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'PreviewStackedPromotionsInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'previewStackedPromotions' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'discountAmount' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeUnits' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'items' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'code' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'scope' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'storeId' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'type' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'discountAmount' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'freeUnits' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  PreviewStackedPromotionsMutation,
+  PreviewStackedPromotionsMutationVariables
+>;
 export const RecommendedProductsDocument = {
   kind: 'Document',
   definitions: [

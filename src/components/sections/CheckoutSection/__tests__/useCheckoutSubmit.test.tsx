@@ -122,29 +122,38 @@ const checkoutState = {
   step: 'review' as const,
   shippingByStoreId: { 'store-1': { shippingOptionId: 'ship-1' } },
   selectedAddressId: null as string | null,
-  promotionCode: null,
+  platformPromotions: [],
   storePromotionsByStoreId: {},
+  stackedPromotionDiscountTotal: null,
   paymentMethod: 'promptpay' as PaymentMethod,
+  requiredStoreIds: [],
   isSubmitting: false,
   setIsSubmitting: vi.fn(),
   setStep: vi.fn(),
   setAddress: vi.fn(),
+  setShipping: vi.fn(),
+  setPaymentMethod: vi.fn(),
+  setRequiredStoreIds: vi.fn(),
+  reset: vi.fn(),
   canAdvanceToPayment: () => true,
   canAdvanceToReview: () => true,
-  setPromotion: vi.fn(),
-  setPromotionName: vi.fn(),
-  setPromotionDiscount: vi.fn(),
-  setPromotionType: vi.fn(),
-  setPromotionDiscountValue: vi.fn(),
-  setPromotionMaxDiscountAmount: vi.fn(),
-  setPromotionFreeUnits: vi.fn(),
-  setPromotionProductId: vi.fn(),
-  setStorePromotion: vi.fn(),
+  setPlatformPromotions: vi.fn(),
+  addPlatformPromotion: vi.fn(),
+  removePlatformPromotion: vi.fn(),
+  appendStorePromotion: vi.fn(),
+  removeStorePromotion: vi.fn(),
+  setStorePromotionsForStore: vi.fn(),
+  setStorePromotions: vi.fn(),
+  setStackedPromotionDiscountTotal: vi.fn(),
 };
 
-vi.mock('@/lib/providers/CheckoutProvider', () => ({
-  useCheckout: () => checkoutState,
-}));
+vi.mock('@/lib/providers/CheckoutProvider', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/providers/CheckoutProvider')>();
+  return {
+    ...actual,
+    useCheckout: () => checkoutState,
+  };
+});
 
 const guestForm: GuestCheckoutFormState = {
   contactPhone: '0812345678',
@@ -604,15 +613,16 @@ describe('applyCheckoutPromotionCode', () => {
       discountAmount: 10,
     });
 
+    const addPlatformPromotion = vi.fn();
     await applyCheckoutPromotionCode({
       code: 'ONCE10',
       subtotal: 500,
       guestPhone: '0812345678',
       validatePromotion,
-      setPromotion: vi.fn(),
-      setPromotionName: vi.fn(),
-      setPromotionDiscount: vi.fn(),
+      addPlatformPromotion,
     });
+
+    expect(addPlatformPromotion).toHaveBeenCalled();
 
     expect(validatePromotion).toHaveBeenCalledWith(
       expect.objectContaining({

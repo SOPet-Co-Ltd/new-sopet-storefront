@@ -38,13 +38,9 @@ function promo(
 
 function createSetters() {
   return {
-    setPromotion: vi.fn(),
-    setPromotionName: vi.fn(),
-    setPromotionDiscount: vi.fn(),
-    setPromotionType: vi.fn(),
-    setPromotionFreeUnits: vi.fn(),
-    setPromotionProductId: vi.fn(),
+    setPlatformPromotions: vi.fn(),
     setStorePromotion: vi.fn(),
+    setStorePromotionsForStore: vi.fn(),
   };
 }
 
@@ -55,18 +51,13 @@ function baseParams(
 ): RunCheckoutAutoApplyParams {
   const setters = createSetters();
   return {
-    promotionCode: null,
+    platformPromotionCodes: [],
     storePromotionsByStoreId: {},
     storeIds: [],
     platformSubtotal: 500,
     storeSubtotals: {},
     platformPromotions: [],
-    setPromotion: setters.setPromotion,
-    setPromotionName: setters.setPromotionName,
-    setPromotionDiscount: setters.setPromotionDiscount,
-    setPromotionType: setters.setPromotionType,
-    setPromotionFreeUnits: setters.setPromotionFreeUnits,
-    setPromotionProductId: setters.setPromotionProductId,
+    setPlatformPromotions: setters.setPlatformPromotions,
     setStorePromotion: setters.setStorePromotion,
     ...overrides,
   };
@@ -101,25 +92,28 @@ describe('runCheckoutAutoApply', () => {
 
     const result = await runCheckoutAutoApply(
       baseParams({
-        promotionCode: 'KEEP_ME',
+        platformPromotionCodes: ['KEEP_ME'],
         storePromotionsByStoreId: {
-          'store-a': {
-            code: 'USER_STORE_A',
-            name: 'User pick',
-            discountAmount: 20,
-          },
+          'store-a': [
+            {
+              code: 'USER_STORE_A',
+              name: 'User pick',
+              discountAmount: 20,
+            },
+          ],
         },
         storeIds: ['store-a', 'store-b'],
         storeSubtotals: { 'store-a': 200, 'store-b': 300 },
         platformPromotions: [promo({ id: 'p', code: 'PLATFORM_WIN', priority: 1 })],
         fetchStorePromotions,
         validatePromotion,
-        ...setters,
+        setPlatformPromotions: setters.setPlatformPromotions,
+        setStorePromotion: setters.setStorePromotion,
       }),
     );
 
     expect(result.settled).toBe(true);
-    expect(setters.setPromotion).not.toHaveBeenCalled();
+    expect(setters.setPlatformPromotions).not.toHaveBeenCalled();
     expect(setters.setStorePromotion).not.toHaveBeenCalledWith('store-a', expect.anything());
     expect(setters.setStorePromotion).toHaveBeenCalledWith(
       'store-b',
@@ -185,12 +179,14 @@ describe('runCheckoutAutoApply', () => {
           };
           return validation(input.code, amounts[input.code] ?? 0);
         },
-        ...setters,
+        setPlatformPromotions: setters.setPlatformPromotions,
+        setStorePromotion: setters.setStorePromotion,
       }),
     );
 
-    expect(setters.setPromotion).toHaveBeenCalledWith('PLAT_HIGH');
-    expect(setters.setPromotionDiscount).toHaveBeenCalledWith(50);
+    expect(setters.setPlatformPromotions).toHaveBeenCalledWith([
+      expect.objectContaining({ code: 'PLAT_HIGH', discountAmount: 50 }),
+    ]);
     expect(setters.setStorePromotion).toHaveBeenCalledWith(
       'store-a',
       expect.objectContaining({ code: 'STORE_A', discountAmount: 25 }),
@@ -229,14 +225,17 @@ describe('runCheckoutAutoApply', () => {
           }
           return validation(input.code, 40);
         },
-        ...setters,
+        setPlatformPromotions: setters.setPlatformPromotions,
+        setStorePromotion: setters.setStorePromotion,
       }),
     );
 
     expect(result.settled).toBe(true);
     expect(result.appliedPlatformCode).toBe('OK');
     expect(result.appliedStoreCodes).toEqual({});
-    expect(setters.setPromotion).toHaveBeenCalledWith('OK');
+    expect(setters.setPlatformPromotions).toHaveBeenCalledWith([
+      expect.objectContaining({ code: 'OK' }),
+    ]);
     expect(setters.setStorePromotion).not.toHaveBeenCalled();
   });
 
@@ -253,7 +252,8 @@ describe('runCheckoutAutoApply', () => {
             throw new Error('network');
           },
           validatePromotion: vi.fn(async () => validation('X', 10)),
-          ...setters,
+          setPlatformPromotions: setters.setPlatformPromotions,
+          setStorePromotion: setters.setStorePromotion,
         }),
       ),
     ).resolves.toMatchObject({ settled: true, appliedStoreCodes: {} });
@@ -278,7 +278,8 @@ describe('runCheckoutAutoApply', () => {
           return shared;
         },
         validatePromotion: async (input) => validation(input.code, 25),
-        ...setters,
+        setPlatformPromotions: setters.setPlatformPromotions,
+        setStorePromotion: setters.setStorePromotion,
       }),
     );
 
@@ -295,7 +296,6 @@ describe('runCheckoutAutoApply', () => {
   });
 
   it('auto-applies independent winners for three or more stores in one batch write', async () => {
-    const setStorePromotions = vi.fn();
     const setters = createSetters();
 
     const result = await runCheckoutAutoApply(
@@ -320,8 +320,9 @@ describe('runCheckoutAutoApply', () => {
           };
           return validation(input.code, amounts[input.code] ?? 0);
         },
-        ...setters,
-        setStorePromotions,
+        setStorePromotionsForStore: setters.setStorePromotionsForStore,
+        setStorePromotion: setters.setStorePromotion,
+        setPlatformPromotions: setters.setPlatformPromotions,
       }),
     );
 
@@ -330,12 +331,16 @@ describe('runCheckoutAutoApply', () => {
       'store-b': 'STORE_B',
       'store-c': 'STORE_C',
     });
-    expect(setStorePromotions).toHaveBeenCalledTimes(1);
-    expect(setStorePromotions).toHaveBeenCalledWith({
-      'store-a': expect.objectContaining({ code: 'STORE_A', discountAmount: 25 }),
-      'store-b': expect.objectContaining({ code: 'STORE_B', discountAmount: 35 }),
-      'store-c': expect.objectContaining({ code: 'STORE_C', discountAmount: 45 }),
-    });
+    expect(setters.setStorePromotionsForStore).toHaveBeenCalledTimes(3);
+    expect(setters.setStorePromotionsForStore).toHaveBeenCalledWith('store-a', [
+      expect.objectContaining({ code: 'STORE_A', discountAmount: 25 }),
+    ]);
+    expect(setters.setStorePromotionsForStore).toHaveBeenCalledWith('store-b', [
+      expect.objectContaining({ code: 'STORE_B', discountAmount: 35 }),
+    ]);
+    expect(setters.setStorePromotionsForStore).toHaveBeenCalledWith('store-c', [
+      expect.objectContaining({ code: 'STORE_C', discountAmount: 45 }),
+    ]);
     expect(setters.setStorePromotion).not.toHaveBeenCalled();
   });
 
@@ -356,20 +361,17 @@ describe('runCheckoutAutoApply', () => {
           }),
         ],
         validatePromotion,
-        ...setters,
+        setPlatformPromotions: setters.setPlatformPromotions,
+        setStorePromotion: setters.setStorePromotion,
       }),
     );
 
     expect(validatePromotion).not.toHaveBeenCalled();
-    expect(setters.setPromotion).not.toHaveBeenCalled();
+    expect(setters.setPlatformPromotions).not.toHaveBeenCalled();
   });
 
   it('keeps the catalog shipping value when validate returns 0 before the fee is known', async () => {
-    const setters = {
-      ...createSetters(),
-      setPromotionDiscountValue: vi.fn(),
-      setPromotionMaxDiscountAmount: vi.fn(),
-    };
+    const setters = createSetters();
 
     await runCheckoutAutoApply(
       baseParams({
@@ -384,13 +386,18 @@ describe('runCheckoutAutoApply', () => {
           }),
         ],
         validatePromotion: async (input) => validation(input.code, 0),
-        ...setters,
+        setPlatformPromotions: setters.setPlatformPromotions,
+        setStorePromotion: setters.setStorePromotion,
       }),
     );
 
-    expect(setters.setPromotionDiscount).toHaveBeenCalledWith(0);
-    expect(setters.setPromotionType).toHaveBeenCalledWith('fixed_shipping_discount');
-    expect(setters.setPromotionDiscountValue).toHaveBeenCalledWith(35);
-    expect(setters.setPromotionMaxDiscountAmount).toHaveBeenCalledWith(35);
+    expect(setters.setPlatformPromotions).toHaveBeenCalledWith([
+      expect.objectContaining({
+        code: 'FREESHIP35',
+        type: 'fixed_shipping_discount',
+        discountValue: 35,
+        maxDiscountAmount: 35,
+      }),
+    ]);
   });
 });

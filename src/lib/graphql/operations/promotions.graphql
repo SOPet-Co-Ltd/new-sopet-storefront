@@ -40,3 +40,20 @@ query ValidatePromotions($input: ValidatePromotionsInput!) {
     }
   }
 }
+
+mutation PreviewStackedPromotions($input: PreviewStackedPromotionsInput!) {
+  previewStackedPromotions(input: $input) {
+    discountAmount
+    freeUnits
+    items {
+      id
+      code
+      name
+      scope
+      storeId
+      type
+      discountAmount
+      freeUnits
+    }
+  }
+}

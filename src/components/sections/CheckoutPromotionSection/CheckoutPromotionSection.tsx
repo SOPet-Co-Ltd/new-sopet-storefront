@@ -23,7 +23,6 @@ import {
 } from '@/lib/checkout/storePromotionUtils';
 import { usePromotionListTimeEligibility } from '@/lib/hooks/usePromotionListTimeEligibility';
 import { useCheckout as useCheckoutMutations } from '@/lib/hooks/useCheckout';
-import { useCheckoutTotals } from '@/lib/hooks/useCheckoutTotals';
 import { useActivePlatformPromotions } from '@/lib/hooks/useActivePlatformPromotions';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useCheckoutCartSelection } from '@/lib/hooks/useCheckoutCartSelection';
@@ -185,7 +184,6 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
     }
   }
 
-  const totals = useCheckoutTotals();
   const cartLines = useMemo(() => toPromotionEstimateCartLines(selectedItems), [selectedItems]);
 
   const platformShippingFee = useMemo(

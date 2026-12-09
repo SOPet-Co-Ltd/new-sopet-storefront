@@ -97,7 +97,6 @@ export function useCheckoutSubmit(
     canAdvanceToReview,
     setStep,
     setAddress,
-    addPlatformPromotion,
     removePlatformPromotion,
     removeStorePromotion,
     isSubmitting,

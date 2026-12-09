@@ -28,12 +28,15 @@ export function CheckoutStackPreviewController({
 
   const shippingKey = JSON.stringify(shippingByStoreId);
   const cartKey = selectedItems.map((item) => `${item.variantId}:${item.quantity}`).join(',');
+  const platformCodesKey = platformPromotionCodes.join(',');
+  const storeCodesKey = storePromotionCodes.join(',');
+  const hasPromotionCodes = platformPromotionCodes.length > 0 || storePromotionCodes.length > 0;
 
   useEffect(() => {
     if (skipRefresh) {
       return;
     }
-    if (platformPromotionCodes.length === 0 && storePromotionCodes.length === 0) {
+    if (!hasPromotionCodes) {
       setStackedPromotionDiscountTotal(null);
       return;
     }
@@ -41,12 +44,13 @@ export function CheckoutStackPreviewController({
   }, [
     cartKey,
     guestContactPhone,
-    platformPromotionCodes.join(','),
+    hasPromotionCodes,
+    platformCodesKey,
     refreshStackPreview,
     setStackedPromotionDiscountTotal,
     shippingKey,
     skipRefresh,
-    storePromotionCodes.join(','),
+    storeCodesKey,
     subtotal,
   ]);
 

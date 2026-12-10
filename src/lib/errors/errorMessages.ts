@@ -194,6 +194,8 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.PROMOTION_NOT_FOUND]: 'ไม่พบโค้ดส่วนลด',
   [ERROR_CODES.PROMOTION_NOT_STARTED]: 'โค้ดส่วนลดยังไม่เริ่มใช้งาน',
   [ERROR_CODES.PROMOTION_SCOPE]: 'โค้ดส่วนลดใช้ไม่ได้กับสินค้าในตะกร้า',
+  [ERROR_CODES.PROMOTION_STACK_LIMIT]:
+    'ใช้ส่วนลดสินค้าหรือค่าส่งได้คนละ 1 โค้ด กรุณายกเลิกโค้ดเดิมก่อน',
   [ERROR_CODES.PROMOTION_STORE]: 'โค้ดส่วนลดใช้ได้เฉพาะร้านที่กำหนด',
   [ERROR_CODES.QUANTITY_TOO_LARGE]: 'จำนวนสินค้ามากเกินไป',
   [ERROR_CODES.RATE_LIMIT_EXCEEDED]: 'มีการร้องขอมากเกินไป กรุณารอสักครู่แล้วลองใหม่',
@@ -397,6 +399,7 @@ const CODE_GROUPS: Record<string, ErrorCode[]> = {
     ERROR_CODES.PROMOTION_NOT_FOUND,
     ERROR_CODES.PROMOTION_NOT_STARTED,
     ERROR_CODES.PROMOTION_SCOPE,
+    ERROR_CODES.PROMOTION_STACK_LIMIT,
     ERROR_CODES.PROMOTION_STORE,
   ],
   Catalog: [

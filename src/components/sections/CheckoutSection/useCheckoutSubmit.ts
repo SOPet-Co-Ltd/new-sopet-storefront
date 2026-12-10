@@ -26,6 +26,11 @@ import {
   toPromotionEstimateCartLines,
 } from '@/lib/checkout/storePromotionUtils';
 import {
+  laneHasPromotionKind,
+  promotionKindFromType,
+  promotionKindLimitMessage,
+} from '@/lib/checkout/promotionModalSelection';
+import {
   prepareCardPayment,
   SavedCardCvvCancelledError,
 } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
@@ -555,6 +560,7 @@ export async function applyCheckoutPromotionCode({
   lines,
   guestPhone,
   promotions,
+  appliedPromotions = [],
   validatePromotion,
   addPlatformPromotion,
 }: {
@@ -569,12 +575,27 @@ export async function applyCheckoutPromotionCode({
     discountValue?: number | null;
     maxDiscountAmount?: number | null;
   }>;
+  appliedPromotions?: ReadonlyArray<{
+    code: string;
+    type?: string | null;
+  }>;
   validatePromotion: ReturnType<typeof useCheckoutMutations>['validatePromotion'];
   addPlatformPromotion: (
     promotion: import('@/lib/checkout/appliedPromotionTypes').AppliedPlatformPromotion,
   ) => void;
   guestPhone?: string | null;
 }): Promise<void> {
+  const normalizedInputCode = code.trim().toUpperCase();
+  const catalogMatch = promotions?.find(
+    (promotion) => promotion.code.toUpperCase() === normalizedInputCode,
+  );
+  if (catalogMatch) {
+    const catalogKind = promotionKindFromType(catalogMatch.type);
+    if (laneHasPromotionKind(appliedPromotions, catalogKind)) {
+      throw new PromotionValidationError(promotionKindLimitMessage(catalogMatch.type));
+    }
+  }
+
   const validation = await validateCheckoutPromotionCode({
     code,
     subtotal,
@@ -584,9 +605,14 @@ export async function applyCheckoutPromotionCode({
     validatePromotion,
   });
 
-  const matched = promotions?.find(
-    (promotion) => promotion.code.toUpperCase() === validation.code.toUpperCase(),
-  );
+  const matched =
+    catalogMatch ??
+    promotions?.find((promotion) => promotion.code.toUpperCase() === validation.code.toUpperCase());
+  const promoType = matched?.type ?? validation.type;
+  const kind = promotionKindFromType(promoType);
+  if (laneHasPromotionKind(appliedPromotions, kind)) {
+    throw new PromotionValidationError(promotionKindLimitMessage(promoType));
+  }
   const productId = matched
     ? (parseStorePromotionConditions(matched.conditions).productId ?? null)
     : null;
@@ -595,7 +621,7 @@ export async function applyCheckoutPromotionCode({
     code: validation.code,
     name: validation.name,
     discountAmount: validation.discountAmount,
-    type: matched?.type ?? null,
+    type: promoType ?? null,
     discountValue: matched?.discountValue ?? null,
     maxDiscountAmount: matched?.maxDiscountAmount ?? null,
     freeUnits: validation.freeUnits ?? null,

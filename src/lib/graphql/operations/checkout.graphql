@@ -58,6 +58,7 @@ query ValidatePromotion($input: ValidatePromotionInput!) {
   validatePromotion(input: $input) {
     code
     name
+    type
     discountAmount
     ineligibilityReason
     freeUnits

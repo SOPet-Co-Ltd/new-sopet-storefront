@@ -86,6 +86,7 @@ export const samplePromotionValidation = {
   __typename: 'PromotionValidationResult' as const,
   code: 'SAVE10',
   name: 'ลด 10 บาท',
+  type: 'fixed_amount',
   discountAmount: 10,
   ineligibilityReason: null as string | null,
   freeUnits: null as number | null,

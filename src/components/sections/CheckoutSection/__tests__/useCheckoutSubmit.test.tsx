@@ -610,6 +610,7 @@ describe('applyCheckoutPromotionCode', () => {
     const validatePromotion = vi.fn().mockResolvedValue({
       code: 'ONCE10',
       name: 'Once',
+      type: 'fixed_amount',
       discountAmount: 10,
     });
 
@@ -631,5 +632,28 @@ describe('applyCheckoutPromotionCode', () => {
         guestPhone: '0812345678',
       }),
     );
+  });
+
+  it('rejects a second product platform code when one is already applied', async () => {
+    const validatePromotion = vi.fn().mockResolvedValue({
+      code: 'FIX50',
+      name: 'ลด 50 บาท',
+      type: 'fixed_amount',
+      discountAmount: 50,
+    });
+
+    const addPlatformPromotion = vi.fn();
+    await expect(
+      applyCheckoutPromotionCode({
+        code: 'FIX50',
+        subtotal: 1000,
+        appliedPromotions: [{ code: 'SAVE10', type: 'fixed_amount' }],
+        validatePromotion,
+        addPlatformPromotion,
+      }),
+    ).rejects.toThrow('ใช้ส่วนลดสินค้าได้ 1 โค้ด');
+
+    expect(addPlatformPromotion).not.toHaveBeenCalled();
+    expect(validatePromotion).toHaveBeenCalled();
   });
 });

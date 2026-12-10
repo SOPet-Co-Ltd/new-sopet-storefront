@@ -478,6 +478,7 @@ export type ValidatePromotionQuery = {
   validatePromotion: {
     code: string;
     name: string;
+    type: string;
     discountAmount: number;
     ineligibilityReason: string | null;
     freeUnits: number | null;
@@ -3427,6 +3428,7 @@ export const ValidatePromotionDocument = {
               selections: [
                 { kind: 'Field', name: { kind: 'Name', value: 'code' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'type' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'discountAmount' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'ineligibilityReason' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'freeUnits' } },

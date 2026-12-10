@@ -13,16 +13,21 @@ import {
   useValidatePromotions,
 } from '@/lib/hooks/useValidatePromotions';
 import {
+  PromotionValidationError,
   SoftPromotionIneligibilityError,
   guestPhoneForPromotionValidation,
   validateCheckoutPromotionCode,
 } from '@/lib/checkout/validateCheckoutPromotion';
 import { buildAppliedPromotionsFromCodes } from '@/lib/checkout/buildAppliedPromotionsFromCodes';
 import {
+  buildPromotionKindLookup,
   initialSelectedPromotionCodes,
+  isPromotionCheckboxDisabledByKind,
   isPromotionCodeSelected,
   normalizePromotionCodeKey,
+  promotionKindLimitMessage,
   togglePromotionCodeInSet,
+  trySelectPromotionCodeInSet,
 } from '@/lib/checkout/promotionModalSelection';
 import {
   type PlatformPromotion,
@@ -131,6 +136,11 @@ export function CheckoutPlatformPromotionModal({
 
     return Array.from(byCode.values());
   }, [promotions, validatedPromotions]);
+
+  const promotionsKindLookup = useMemo(
+    () => buildPromotionKindLookup(allPromotions),
+    [allPromotions],
+  );
 
   const catalogPromotions = allPromotions as StorePromotion[];
 
@@ -310,32 +320,54 @@ export function CheckoutPlatformPromotionModal({
         (promotion) => promotion.code.toUpperCase() === result.code.toUpperCase(),
       );
 
-      if (matchedPromotion) {
-        setSelectedCodes((prev) => togglePromotionCodeInSet(prev, matchedPromotion.code));
-      } else {
-        setValidatedPromotions((prev) => [
-          ...prev,
-          {
-            id: result.code,
-            code: result.code,
-            name: result.name,
-            description: null,
-            type: 'fixed_amount',
-            discountValue: result.discountAmount,
-            minPurchaseAmount: null,
-            maxDiscountAmount: null,
-            expiresAt: null,
-            scope: 'platform',
-            storeId: null,
-            conditions: null,
-            autoApply: false,
-            priority: 0,
-          },
-        ]);
-        setSelectedCodes((prev) => togglePromotionCodeInSet(prev, result.code));
+      const promoType = matchedPromotion?.type ?? result.type;
+      const codeToSelect = matchedPromotion?.code ?? result.code;
+      const lookup = matchedPromotion
+        ? promotionsKindLookup
+        : (() => {
+            const withHidden = new Map(promotionsKindLookup);
+            withHidden.set(normalizePromotionCodeKey(result.code), { type: promoType });
+            return withHidden;
+          })();
+
+      const nextSelected = trySelectPromotionCodeInSet(
+        selectedCodes,
+        codeToSelect,
+        promoType,
+        lookup,
+      );
+      if (!nextSelected) {
+        setManualError(promotionKindLimitMessage(promoType));
+        return;
       }
+
+      if (!matchedPromotion) {
+        const hiddenPromotion: PlatformPromotion = {
+          id: result.code,
+          code: result.code,
+          name: result.name,
+          description: null,
+          type: result.type ?? 'fixed_amount',
+          discountValue: result.discountAmount,
+          minPurchaseAmount: null,
+          maxDiscountAmount: null,
+          expiresAt: null,
+          scope: 'platform',
+          storeId: null,
+          conditions: null,
+          autoApply: false,
+          priority: 0,
+        };
+        setValidatedPromotions((prev) => [...prev, hiddenPromotion]);
+      }
+
+      setSelectedCodes(nextSelected);
     } catch (err) {
       if (err instanceof SoftPromotionIneligibilityError) {
+        setManualError(err.message);
+        return;
+      }
+      if (err instanceof PromotionValidationError) {
         setManualError(err.message);
         return;
       }
@@ -390,7 +422,7 @@ export function CheckoutPlatformPromotionModal({
         <div className="flex w-full flex-col gap-sop-12px">
           <h2 className="sop-body-lg-medium text-sop-neutral-gray-200">เลือกส่วนลดแพลตฟอร์ม</h2>
           <p className="sop-body-xs-regular text-sop-neutral-gray-400">
-            เลือกได้หลายคูปองพร้อมกัน แล้วกดใช้ส่วนลดที่เลือก
+            เลือกได้ส่วนลดสินค้า 1 โค้ด และส่วนลดค่าส่ง 1 โค้ด แล้วกดใช้ส่วนลดที่เลือก
           </p>
           <div className="flex items-stretch gap-sop-16px">
             <div className="min-w-0 flex-1">
@@ -497,6 +529,12 @@ export function CheckoutPlatformPromotionModal({
               <div className="grid grid-cols-1 gap-sop-8px sm:grid-cols-2">
                 {available.map((promotion) => {
                   const isSelected = isPromotionCodeSelected(selectedCodes, promotion.code);
+                  const kindBlocked = isPromotionCheckboxDisabledByKind({
+                    selectedCodes,
+                    promotionCode: promotion.code,
+                    promotionType: promotion.type,
+                    promotionsByCode: promotionsKindLookup,
+                  });
 
                   return (
                     <SelectableStorePromotionCard
@@ -504,7 +542,7 @@ export function CheckoutPlatformPromotionModal({
                       promotion={promotion}
                       storeSubtotal={subtotal}
                       selected={isSelected}
-                      disabled={listTimePending}
+                      disabled={listTimePending || kindBlocked}
                       multiSelect
                       onSelect={() =>
                         setSelectedCodes((prev) => togglePromotionCodeInSet(prev, promotion.code))

@@ -1,5 +1,5 @@
 /**
- * MS-020+ — platform lane stacks via sequential apply (not modal multi-select).
+ * Platform lane — at most one product promo via sequential code apply.
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -7,12 +7,10 @@ import { graphql, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CheckoutPromotionSection } from '@/components/sections/CheckoutPromotionSection/CheckoutPromotionSection';
 import { CheckoutProvider } from '@/lib/providers/CheckoutProvider';
+import { PROMOTION_KIND_LIMIT_MESSAGES } from '@/lib/checkout/promotionModalSelection';
 import { createApolloTestWrapper } from '@/test/createApolloTestWrapper';
 import { sampleCartItem } from '@/test/mocks/fixtures/cart';
-import { samplePromotionValidation } from '@/test/mocks/fixtures/checkout';
 import { server } from '@/test/mocks/server';
-
-const applyCheckoutPromotionCode = vi.fn();
 
 vi.mock('@/lib/hooks/useAuth', () => ({
   useAuth: vi.fn(() => ({
@@ -37,36 +35,10 @@ vi.mock('@/lib/hooks/useCheckoutCartSelection', () => ({
   }),
 }));
 
-vi.mock('@/components/sections/CheckoutSection/useCheckoutSubmit', async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import('@/components/sections/CheckoutSection/useCheckoutSubmit')
-    >();
-  return {
-    ...actual,
-    applyCheckoutPromotionCode: (...args: Parameters<typeof applyCheckoutPromotionCode>) =>
-      applyCheckoutPromotionCode(...args),
-  };
-});
-
 describe('CheckoutPromotionSection — promotion stack (MS-020)', () => {
   const ApolloTestWrapper = createApolloTestWrapper();
 
   beforeEach(() => {
-    applyCheckoutPromotionCode.mockReset();
-    applyCheckoutPromotionCode.mockImplementation(async (params) => {
-      const code = params.code.trim().toUpperCase();
-      params.addPlatformPromotion({
-        code,
-        name: code === 'SAVE10' ? 'ลด 10 บาท' : 'ลด 50 บาท',
-        discountAmount: code === 'SAVE10' ? 10 : 50,
-        type: 'fixed_amount',
-        discountValue: code === 'SAVE10' ? 10 : 50,
-        maxDiscountAmount: null,
-        freeUnits: null,
-        productId: null,
-      });
-    });
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: vi.fn().mockImplementation((query: string) => ({
@@ -79,13 +51,29 @@ describe('CheckoutPromotionSection — promotion stack (MS-020)', () => {
       })),
     });
     server.use(
-      graphql.query('ValidatePromotion', () =>
-        HttpResponse.json({ data: { validatePromotion: samplePromotionValidation } }),
-      ),
+      graphql.query('ValidatePromotion', ({ variables }) => {
+        const code = String((variables as { input?: { code?: string } })?.input?.code ?? '')
+          .trim()
+          .toUpperCase();
+        const discount = code === 'SAVE10' ? 10 : 50;
+        return HttpResponse.json({
+          data: {
+            validatePromotion: {
+              __typename: 'PromotionValidationResult',
+              code,
+              name: code === 'SAVE10' ? 'ลด 10 บาท' : 'ลด 50 บาท',
+              type: 'fixed_amount',
+              discountAmount: discount,
+              ineligibilityReason: null,
+              freeUnits: null,
+            },
+          },
+        });
+      }),
     );
   });
 
-  it('shows one applied card per platform code after sequential apply', async () => {
+  it('blocks a second product platform code after the first is applied', async () => {
     const user = userEvent.setup();
 
     render(
@@ -113,11 +101,11 @@ describe('CheckoutPromotionSection — promotion stack (MS-020)', () => {
     await user.click(screen.getByTestId('promotion-apply-button'));
 
     await waitFor(() => {
-      expect(screen.getAllByTestId('applied-platform-promotion')).toHaveLength(2);
+      expect(screen.getByText(PROMOTION_KIND_LIMIT_MESSAGES.product)).toBeInTheDocument();
     });
 
-    expect(applyCheckoutPromotionCode).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByTestId('applied-platform-promotion')).toHaveLength(1);
     expect(screen.getByText('ลด 10 บาท')).toBeInTheDocument();
-    expect(screen.getByText('ลด 50 บาท')).toBeInTheDocument();
+    expect(screen.queryByText('ลด 50 บาท')).not.toBeInTheDocument();
   });
 });

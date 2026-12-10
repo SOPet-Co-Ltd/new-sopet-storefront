@@ -262,6 +262,7 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
         shippingFee: platformShippingFee,
         lines: cartLines,
         promotions: promotions as StorePromotion[],
+        appliedPromotions: platformPromotions,
         ...(isGuest && guestContactPhone ? { guestPhone: guestContactPhone } : {}),
         validatePromotion,
         addPlatformPromotion,

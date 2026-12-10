@@ -2369,6 +2369,7 @@ export type PromotionValidationResult = {
   freeUnits?: Maybe<Scalars['Int']['output']>;
   ineligibilityReason?: Maybe<Scalars['String']['output']>;
   name: Scalars['String']['output'];
+  type: Scalars['String']['output'];
 };
 
 export type Query = {
@@ -3694,8 +3695,11 @@ export type UpdateOrderShippingAddressAsAdminInput = {
 };
 
 export type UpdateOrderStatusInput = {
+  fulfillmentProvider?: InputMaybe<Scalars['String']['input']>;
   orderId: Scalars['String']['input'];
   status: Scalars['String']['input'];
+  trackingNumber?: InputMaybe<Scalars['String']['input']>;
+  trackingUrl?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdatePetTypeInput = {

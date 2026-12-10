@@ -76,7 +76,7 @@ export async function buildAppliedPromotionsFromCodes({
       code: result.code,
       name: result.name,
       discountAmount: result.discountAmount,
-      type: matched?.type ?? null,
+      type: matched?.type ?? result.type ?? null,
       discountValue: matched?.discountValue ?? null,
       maxDiscountAmount: matched?.maxDiscountAmount ?? null,
       freeUnits: result.freeUnits ?? null,

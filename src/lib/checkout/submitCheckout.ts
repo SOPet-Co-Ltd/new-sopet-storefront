@@ -25,6 +25,11 @@ import {
   toPromotionEstimateCartLines,
   type PromotionEstimateCartLine,
 } from '@/lib/checkout/storePromotionUtils';
+import {
+  validateSubtotalForPlatformPromotion,
+  validateSubtotalForStorePromotion,
+  type StorePromotionLaneState,
+} from '@/lib/checkout/promotionStackBasis';
 import type { UseCheckoutResult } from '@/lib/hooks/useCheckout';
 import type { CheckoutStep } from '@/lib/providers/CheckoutProvider';
 import {
@@ -90,9 +95,16 @@ export type SubmitCheckoutParams = {
   storePromotions?: Array<{
     storeId: string;
     code: string;
+    type?: string | null;
     subtotal: number;
     shippingFee?: number;
     lines?: PromotionEstimateCartLine[];
+  }>;
+  storePromotionsByStoreId?: StorePromotionLaneState;
+  platformPromotionsForValidate?: Array<{
+    code: string;
+    type?: string | null;
+    discountAmount?: number;
   }>;
   cardToken?: string | null;
   /** RSA-encrypted CVV for the card token or saved card; sent with createPayment only, never persisted. */
@@ -205,12 +217,27 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
 
   const guestPhone = params.guestForm?.contactPhone ?? null;
   const cartLines = toPromotionEstimateCartLines(params.cart.items);
+  const storeLaneState = params.storePromotionsByStoreId ?? {};
+  const platformLane = params.platformPromotionsForValidate ?? [];
+
   for (const platformCode of params.checkoutContext.platformPromotionCodes) {
     const trimmed = platformCode.trim();
     if (!trimmed) continue;
+    const matched = platformLane.find(
+      (promotion) => promotion.code.toUpperCase() === trimmed.toUpperCase(),
+    );
+    const otherPlatform = platformLane.filter(
+      (promotion) => promotion.code.toUpperCase() !== trimmed.toUpperCase(),
+    );
+    const validateSubtotal = validateSubtotalForPlatformPromotion(
+      matched?.type ?? null,
+      params.subtotal,
+      storeLaneState,
+      otherPlatform,
+    );
     await assertAppliedPromotionEligible({
       code: trimmed,
-      subtotal: params.subtotal,
+      subtotal: validateSubtotal,
       lines: cartLines,
       guestPhone,
       validatePromotion: params.checkoutHook.validatePromotion,
@@ -220,9 +247,15 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
   for (const storePromotion of params.storePromotions ?? []) {
     const code = storePromotion.code.trim();
     if (!code) continue;
+    const validateSubtotal = validateSubtotalForStorePromotion(
+      storePromotion.storeId,
+      storePromotion.type ?? null,
+      storePromotion.subtotal,
+      storeLaneState,
+    );
     await assertAppliedPromotionEligible({
       code,
-      subtotal: storePromotion.subtotal,
+      subtotal: validateSubtotal,
       storeId: storePromotion.storeId,
       shippingFee: storePromotion.shippingFee,
       lines: storePromotion.lines,

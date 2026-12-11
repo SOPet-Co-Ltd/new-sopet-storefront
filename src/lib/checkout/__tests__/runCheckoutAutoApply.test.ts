@@ -370,6 +370,37 @@ describe('runCheckoutAutoApply', () => {
     expect(setters.setPlatformPromotions).not.toHaveBeenCalled();
   });
 
+  it('does not auto-apply platform when minimum fails on post-store merchandise (MS-031)', async () => {
+    const setters = createSetters();
+    const validatePromotion = vi.fn(async (input: { code: string }) => {
+      if (input.code === 'STORE200') return validation('STORE200', 200);
+      if (input.code === 'PLAT500') return validation('PLAT500', 150);
+      return validation(input.code, 0);
+    });
+
+    await runCheckoutAutoApply(
+      baseParams({
+        platformSubtotal: 600,
+        storeIds: ['store-1'],
+        storeSubtotals: { 'store-1': 600 },
+        platformPromotions: [
+          promo({ id: 'p', code: 'PLAT500', minPurchaseAmount: 500, priority: 1 }),
+        ],
+        fetchStorePromotions: async () => [promo({ id: 's', code: 'STORE200', priority: 1 })],
+        validatePromotion,
+        setPlatformPromotions: setters.setPlatformPromotions,
+        setStorePromotion: setters.setStorePromotion,
+      }),
+    );
+
+    expect(setters.setStorePromotion).toHaveBeenCalledWith(
+      'store-1',
+      expect.objectContaining({ code: 'STORE200' }),
+    );
+    expect(setters.setPlatformPromotions).not.toHaveBeenCalled();
+    expect(validatePromotion.mock.calls.some((call) => call[0]?.code === 'PLAT500')).toBe(false);
+  });
+
   it('keeps the catalog shipping value when validate returns 0 before the fee is known', async () => {
     const setters = createSetters();
 

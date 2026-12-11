@@ -55,4 +55,19 @@ describe('mergeStackPreview', () => {
     expect(next[0]).toBe(unchanged);
     expect(next[1]).toMatchObject({ code: 'FIX50', discountAmount: 50, freeUnits: 0 });
   });
+
+  it('drops merchandise promos absent from a successful stack preview', () => {
+    const promotions = [
+      platformPromo(150, 0),
+      { ...platformPromo(0), code: 'KEPT', discountAmount: 20 },
+    ];
+
+    const next = mergePreviewIntoPlatformPromotions(promotions, [
+      { code: 'KEPT', discountAmount: 20, freeUnits: 0 },
+    ]);
+
+    expect(next).not.toBe(promotions);
+    expect(next).toHaveLength(1);
+    expect(next[0]).toMatchObject({ code: 'KEPT', discountAmount: 20 });
+  });
 });

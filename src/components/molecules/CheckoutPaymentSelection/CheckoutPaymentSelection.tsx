@@ -19,7 +19,6 @@ import { BankTransferDetailsDocument } from '@/lib/graphql/generated/graphql';
 import { useCheckoutTotals } from '@/lib/hooks/useCheckoutTotals';
 import { parseCardExpiry } from '@/lib/payment/beam';
 import { encryptCardTransportPayload } from '@/lib/payment/cardTransport';
-import { isBeamSavedPaymentMethod } from '@/lib/payment/savedPaymentMethod';
 import { cn } from '@/lib/utils';
 import { CardPaymentForm } from './CardPaymentForm';
 import {
@@ -36,6 +35,10 @@ import { cleanCardNumber } from './paymentFormat';
 import { PaymentMethodRadio } from './PaymentMethodRadio';
 import { SavedCardCvvModal } from './SavedCardCvvModal';
 import { SavedPaymentMethodOption } from './SavedPaymentMethodOption';
+import {
+  reconcileSavedCardSelectionAfterListChange,
+  resolveDefaultSavedCardId,
+} from './checkoutSavedCardSelection';
 
 type PaymentOption = {
   value: PaymentMethod;
@@ -138,17 +141,6 @@ function PaymentMethodOption({
   );
 }
 
-function resolveDefaultSavedCardId(
-  paymentMethods: ReturnType<typeof usePaymentMethods>['paymentMethods'],
-): string | null {
-  const usable = paymentMethods.filter(isBeamSavedPaymentMethod);
-  if (usable.length === 0) {
-    return null;
-  }
-
-  return usable.find((method) => method.isDefault)?.id ?? usable[0]?.id ?? null;
-}
-
 function formatCheckoutAmount(amount: number): string {
   return `฿${amount.toLocaleString('th-TH', {
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
@@ -166,6 +158,7 @@ export function CheckoutPaymentSelection() {
     addPaymentMethod,
     setDefaultPaymentMethod,
     loading: paymentMethodsLoading,
+    refetch: refetchPaymentMethods,
   } = usePaymentMethods();
   const { data: bankTransferData, loading: bankTransferLoading } = useQuery(
     BankTransferDetailsDocument,
@@ -201,6 +194,10 @@ export function CheckoutPaymentSelection() {
   const [prevHasSavedCards, setPrevHasSavedCards] = useState<boolean | null>(null);
 
   const hasSavedCards = canSaveCard && paymentMethods.length > 0;
+  const savedCardIdsKey = useMemo(
+    () => paymentMethods.map((method) => method.id).join(','),
+    [paymentMethods],
+  );
   hasSavedCardsRef.current = hasSavedCards;
   const isFirstSavedCard = canSaveCard && !paymentMethodsLoading && paymentMethods.length === 0;
   const saveCardLabel = isFirstSavedCard
@@ -222,6 +219,29 @@ export function CheckoutPaymentSelection() {
     }
   }
 
+  useEffect(() => {
+    if (!canSaveCard) {
+      return;
+    }
+
+    void refetchPaymentMethods();
+  }, [canSaveCard, refetchPaymentMethods]);
+
+  useEffect(() => {
+    if (!canSaveCard) {
+      return;
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refetchPaymentMethods();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [canSaveCard, refetchPaymentMethods]);
+
   useLayoutEffect(() => {
     cardFormRef.current = cardForm;
     cardEntryModeRef.current = cardEntryMode;
@@ -230,6 +250,23 @@ export function CheckoutPaymentSelection() {
     savedCardCvvRef.current = savedCardCvv;
     notifyCheckoutCardPaymentValidityChange();
   }, [cardEntryMode, cardForm, saveCardForNextTime, savedCardCvv, selectedSavedCardId]);
+
+  useLayoutEffect(() => {
+    if (paymentMethod !== 'card' || paymentMethodsLoading) {
+      return;
+    }
+
+    const next = reconcileSavedCardSelectionAfterListChange(paymentMethods, selectedSavedCardId);
+    if (!next) {
+      return;
+    }
+
+    if (next.shouldClearCvv) {
+      setSavedCardCvv('');
+    }
+    setCardEntryMode(next.cardEntryMode);
+    setSelectedSavedCardId(next.selectedSavedCardId);
+  }, [paymentMethod, paymentMethods, paymentMethodsLoading, savedCardIdsKey, selectedSavedCardId]);
 
   const cardFieldErrors = useMemo(() => getCheckoutCardFieldErrors(cardForm), [cardForm]);
 

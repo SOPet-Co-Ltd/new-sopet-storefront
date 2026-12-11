@@ -108,7 +108,19 @@ export function usePaymentMethods(): UsePaymentMethodsResult {
 
   const deletePaymentMethod = useCallback(
     async (id: string) => {
-      const result = await deleteMutation({ variables: { id } });
+      const result = await deleteMutation({
+        variables: { id },
+        update(cache) {
+          cache.updateQuery<PaymentMethodsQuery>({ query: PaymentMethodsDocument }, (existing) => {
+            if (!existing) {
+              return existing;
+            }
+            return {
+              paymentMethods: existing.paymentMethods.filter((method) => method.id !== id),
+            };
+          });
+        },
+      });
       return result.data?.deletePaymentMethod;
     },
     [deleteMutation],

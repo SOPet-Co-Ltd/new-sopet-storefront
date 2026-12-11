@@ -30,6 +30,36 @@ afterEach(() => {
   mockUseAuth.mockReset();
 });
 
+describe('usePaymentMethods deletePaymentMethod', () => {
+  it('removes the card from cache immediately', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+
+    const cards = [
+      savedCard({ id: 'pm-old', lastFour: '1111', isDefault: true }),
+      savedCard({ id: 'pm-go', lastFour: '2222', isDefault: false }),
+    ];
+
+    server.use(
+      graphql.query('PaymentMethods', () => HttpResponse.json({ data: { paymentMethods: cards } })),
+      graphql.mutation('DeletePaymentMethod', () =>
+        HttpResponse.json({ data: { deletePaymentMethod: true } }),
+      ),
+    );
+
+    const { result } = renderHook(() => usePaymentMethods(), { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(result.current.paymentMethods).toHaveLength(2);
+    });
+
+    await result.current.deletePaymentMethod('pm-go');
+
+    await waitFor(() => {
+      expect(result.current.paymentMethods.map((method) => method.id)).toEqual(['pm-old']);
+    });
+  });
+});
+
 describe('usePaymentMethods addPaymentMethod', () => {
   it('clears the previous default in cache when add returns isDefault true', async () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });

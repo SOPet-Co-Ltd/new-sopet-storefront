@@ -30,6 +30,10 @@ vi.mock('@/lib/hooks/useAuth', () => ({
   })),
 }));
 
+vi.mock('@/lib/payment/cardTransport', () => ({
+  encryptCardTransportPayload: vi.fn(async () => 'rsa:v1:card-cipher'),
+}));
+
 vi.mock('@/lib/hooks/usePaymentMethods', () => ({
   usePaymentMethods: vi.fn(() => ({
     paymentMethods: [

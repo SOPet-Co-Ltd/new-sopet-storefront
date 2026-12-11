@@ -1,12 +1,21 @@
 'use client';
 
-import { useMutation } from '@apollo/client';
+import { useMutation } from '@apollo/client/react';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { AccountCard } from '@/components/molecules/account/AccountCard';
 import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { UnsubscribeMarketingEmailDocument } from '@/lib/graphql/generated/graphql';
+
+function UnsubscribeCard({ children }: { children: ReactNode }) {
+  return (
+    <AccountCard>
+      <h1 className="sop-heading-lg-medium mb-4 text-sop-neutral-gray-200">ยกเลิกการรับข่าวสาร</h1>
+      {children}
+    </AccountCard>
+  );
+}
 
 export default function UnsubscribePage() {
   const searchParams = useSearchParams();
@@ -17,18 +26,18 @@ export default function UnsubscribePage() {
   if (!token) {
     return (
       <main className="mx-auto max-w-lg px-4 py-12">
-        <AccountCard title="ยกเลิกการรับข่าวสาร">
+        <UnsubscribeCard>
           <p className="sop-body-sm-regular text-sop-neutral-gray-300">
             ลิงก์นี้ไม่ถูกต้อง กรุณาใช้ลิงก์จากอีเมลที่คุณได้รับ
           </p>
-        </AccountCard>
+        </UnsubscribeCard>
       </main>
     );
   }
 
   return (
     <main className="mx-auto max-w-lg px-4 py-12">
-      <AccountCard title="ยกเลิกการรับข่าวสาร">
+      <UnsubscribeCard>
         {loading ? (
           <p className="sop-body-sm-regular text-sop-neutral-gray-300">กำลังดำเนินการ…</p>
         ) : null}
@@ -55,7 +64,7 @@ export default function UnsubscribePage() {
             ยืนยันยกเลิกการรับข่าวสาร
           </Button>
         ) : null}
-      </AccountCard>
+      </UnsubscribeCard>
     </main>
   );
 }

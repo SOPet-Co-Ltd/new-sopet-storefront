@@ -9,6 +9,7 @@ mutation ChangeCustomerPhone($input: ChangeCustomerPhoneInput!) {
       phone
       email
       fullName
+      marketingEmailOptIn
     }
     pendingDeletion
     tokens {

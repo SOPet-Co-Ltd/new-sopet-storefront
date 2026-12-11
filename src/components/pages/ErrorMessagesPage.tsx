@@ -199,8 +199,7 @@ function GroupFilterChips({
 }
 
 /** Matches Header spacer so sticky toolbar sits below the fixed site header. */
-const STICKY_TOP_CLASS =
-  'top-[calc(6.3125rem+env(safe-area-inset-top,0px))] md:top-[calc(6.8125rem+env(safe-area-inset-top,0px))]';
+const STICKY_TOP_CLASS = 'top-[calc(7.25rem+env(safe-area-inset-top,0px))]';
 
 const CONTENT_COLUMN_CLASS = 'mx-auto w-full max-w-4xl px-4 sm:px-6';
 

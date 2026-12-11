@@ -161,7 +161,7 @@ export function CheckoutPaymentSelection() {
   const { finalPrice } = useCheckoutTotals();
   const { isAuthenticated, customer } = useAuth();
   const canSaveCard = isAuthenticated && Boolean(customer);
-  const { paymentMethods, addPaymentMethod, loading: paymentMethodsLoading } = usePaymentMethods();
+  const { paymentMethods, addPaymentMethod } = usePaymentMethods();
   const { data: bankTransferData, loading: bankTransferLoading } = useQuery(
     BankTransferDetailsDocument,
     { fetchPolicy: 'cache-first' },
@@ -187,6 +187,7 @@ export function CheckoutPaymentSelection() {
   const cardEntryModeRef = useRef(cardEntryMode);
   const selectedSavedCardIdRef = useRef(selectedSavedCardId);
   const saveCardForNextTimeRef = useRef(saveCardForNextTime);
+  saveCardForNextTimeRef.current = saveCardForNextTime;
   const savedCardCvvRef = useRef(savedCardCvv);
   const cvvPromptResolverRef = useRef<((cvv: string) => void) | null>(null);
   const cvvPromptRejectRef = useRef<((error: Error) => void) | null>(null);
@@ -197,7 +198,7 @@ export function CheckoutPaymentSelection() {
 
   const hasSavedCards = canSaveCard && paymentMethods.length > 0;
   hasSavedCardsRef.current = hasSavedCards;
-  const isFirstSavedCard = canSaveCard && !paymentMethodsLoading && paymentMethods.length === 0;
+  const isFirstSavedCard = canSaveCard && paymentMethods.length === 0;
   const saveCardLabel = isFirstSavedCard
     ? 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น'
     : 'ตั้งเป็นค่าเริ่มต้น';
@@ -221,10 +222,9 @@ export function CheckoutPaymentSelection() {
     cardFormRef.current = cardForm;
     cardEntryModeRef.current = cardEntryMode;
     selectedSavedCardIdRef.current = selectedSavedCardId;
-    saveCardForNextTimeRef.current = saveCardForNextTime;
     savedCardCvvRef.current = savedCardCvv;
     notifyCheckoutCardPaymentValidityChange();
-  }, [cardEntryMode, cardForm, saveCardForNextTime, savedCardCvv, selectedSavedCardId]);
+  }, [cardEntryMode, cardForm, savedCardCvv, selectedSavedCardId]);
 
   const cardFieldErrors = useMemo(() => getCheckoutCardFieldErrors(cardForm), [cardForm]);
 

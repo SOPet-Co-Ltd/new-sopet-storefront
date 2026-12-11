@@ -138,7 +138,9 @@ export function CardPaymentForm({
             onChange={(checked) => onSaveCardChange?.(checked)}
             aria-label={saveCardLabel}
           />
-          <span className="sop-body-sm-regular text-sop-neutral-gray-200">{saveCardLabel}</span>
+          <span className="whitespace-nowrap sop-body-sm-regular text-sop-neutral-gray-200">
+            {saveCardLabel}
+          </span>
         </label>
       ) : null}
 

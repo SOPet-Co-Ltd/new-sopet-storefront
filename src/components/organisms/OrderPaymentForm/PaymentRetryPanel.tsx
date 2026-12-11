@@ -145,7 +145,7 @@ export function PaymentRetryPanel({
 }: PaymentRetryPanelProps) {
   const { isAuthenticated, customer } = useAuth();
   const canSaveCard = isAuthenticated && Boolean(customer);
-  const { paymentMethods, loading: paymentMethodsLoading } = usePaymentMethods();
+  const { paymentMethods } = usePaymentMethods();
   const { data: bankTransferData } = useQuery(BankTransferDetailsDocument, {
     fetchPolicy: 'cache-first',
   });
@@ -186,7 +186,7 @@ export function PaymentRetryPanel({
 
   const isSubmitting = externalSubmitting || localSubmitting;
   const hasSavedCards = canSaveCard && paymentMethods.length > 0;
-  const isFirstSavedCard = canSaveCard && !paymentMethodsLoading && paymentMethods.length === 0;
+  const isFirstSavedCard = canSaveCard && paymentMethods.length === 0;
   const saveCardLabel = isFirstSavedCard
     ? 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น'
     : 'ตั้งเป็นค่าเริ่มต้น';

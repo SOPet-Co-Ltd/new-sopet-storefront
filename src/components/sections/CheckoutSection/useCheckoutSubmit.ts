@@ -210,7 +210,7 @@ export function useCheckoutSubmit(
                 pan: cardPayment.cardForm.cardNumber,
                 expiryMonth: cardPayment.tokenizedCard.expiryMonth,
                 expiryYear: cardPayment.tokenizedCard.expiryYear,
-                isDefault: true,
+                isDefault: cardPayment.saveCardForNextTime,
               })
             : undefined;
 

@@ -30,6 +30,45 @@ afterEach(() => {
   mockUseAuth.mockReset();
 });
 
+describe('usePaymentMethods addPaymentMethod', () => {
+  it('clears the previous default in cache when add returns isDefault true', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+
+    const cards = [
+      savedCard({ id: 'pm-old', lastFour: '1111', isDefault: true }),
+      savedCard({ id: 'pm-new', lastFour: '2222', isDefault: false }),
+    ];
+
+    server.use(
+      graphql.query('PaymentMethods', () => HttpResponse.json({ data: { paymentMethods: cards } })),
+      graphql.mutation('AddPaymentMethod', () =>
+        HttpResponse.json({
+          data: {
+            addPaymentMethod: savedCard({
+              id: 'pm-new',
+              lastFour: '2222',
+              isDefault: true,
+            }),
+          },
+        }),
+      ),
+    );
+
+    const { result } = renderHook(() => usePaymentMethods(), { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(result.current.paymentMethods).toHaveLength(2);
+    });
+
+    await result.current.addPaymentMethod({ cardCipher: 'cipher', isDefault: true });
+
+    await waitFor(() => {
+      const defaults = result.current.paymentMethods.filter((method) => method.isDefault);
+      expect(defaults.map((method) => method.id)).toEqual(['pm-new']);
+    });
+  });
+});
+
 describe('usePaymentMethods setDefaultPaymentMethod', () => {
   it('never leaves two บัตรหลัก flags after setting a new default (ACC-SAVECARD-19)', async () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });

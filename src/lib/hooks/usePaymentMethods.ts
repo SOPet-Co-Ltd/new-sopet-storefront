@@ -72,6 +72,24 @@ export function usePaymentMethods(): UsePaymentMethodsResult {
         variables: { input },
         refetchQueries: [{ query: PaymentMethodsDocument }],
         awaitRefetchQueries: false,
+        update(cache, { data }) {
+          const method = data?.addPaymentMethod;
+          if (!method) {
+            return;
+          }
+          cache.updateQuery<PaymentMethodsQuery>({ query: PaymentMethodsDocument }, (existing) => {
+            if (!existing) {
+              return existing;
+            }
+            const withoutDuplicate = existing.paymentMethods.filter(
+              (item) => item.id !== method.id,
+            );
+            const nextMethods = method.isDefault
+              ? applyExclusiveDefaultPaymentMethod([...withoutDuplicate, method], method.id)
+              : [...withoutDuplicate, method];
+            return { paymentMethods: nextMethods };
+          });
+        },
       });
 
       const method = result.data?.addPaymentMethod;

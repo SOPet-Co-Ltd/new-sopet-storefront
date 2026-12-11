@@ -161,7 +161,12 @@ export function CheckoutPaymentSelection() {
   const { finalPrice } = useCheckoutTotals();
   const { isAuthenticated, customer } = useAuth();
   const canSaveCard = isAuthenticated && Boolean(customer);
-  const { paymentMethods, addPaymentMethod, loading: paymentMethodsLoading } = usePaymentMethods();
+  const {
+    paymentMethods,
+    addPaymentMethod,
+    setDefaultPaymentMethod,
+    loading: paymentMethodsLoading,
+  } = usePaymentMethods();
   const { data: bankTransferData, loading: bankTransferLoading } = useQuery(
     BankTransferDetailsDocument,
     { fetchPolicy: 'cache-first' },
@@ -389,23 +394,37 @@ export function CheckoutPaymentSelection() {
         expiryMonth: month,
         expiryYear: year,
       });
+      const setAsDefault = saveCardForNextTimeRef.current;
       const saved = await addPaymentMethod({
         cardCipher,
-        isDefault: saveCardForNextTimeRef.current,
+        isDefault: setAsDefault,
       });
+
+      let savedId = saved?.id;
+      if (setAsDefault && savedId && !saved?.isDefault) {
+        const defaulted = await setDefaultPaymentMethod(savedId);
+        savedId = defaulted?.id ?? savedId;
+      }
 
       setSaveCardActionHighlight(false);
       clearCardForm();
       setCardEntryMode('saved');
-      if (saved?.id) {
-        setSelectedSavedCardId(saved.id);
+      if (savedId) {
+        setSelectedSavedCardId(savedId);
       }
     } catch (error) {
       setCardFormError(getErrorMessage(error, 'ไม่สามารถบันทึกบัตรได้ กรุณาลองใหม่อีกครั้ง'));
     } finally {
       setIsSavingCard(false);
     }
-  }, [addPaymentMethod, cardForm, clearCardForm, isSavingCard, isSubmitting]);
+  }, [
+    addPaymentMethod,
+    cardForm,
+    clearCardForm,
+    isSavingCard,
+    isSubmitting,
+    setDefaultPaymentMethod,
+  ]);
 
   return (
     <div

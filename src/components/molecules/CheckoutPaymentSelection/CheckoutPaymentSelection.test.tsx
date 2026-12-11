@@ -13,6 +13,10 @@ import {
   SaveNewCardBeforePayError,
 } from './checkoutCardPaymentBridge';
 
+vi.mock('@/lib/payment/cardTransport', () => ({
+  encryptCardTransportPayload: vi.fn(async () => 'rsa:v1:card-cipher'),
+}));
+
 vi.mock('@/lib/hooks/useAuth', () => ({
   useAuth: vi.fn(() => ({
     customer: { id: 'cust-1' },
@@ -131,6 +135,58 @@ describe('CheckoutPaymentSelection saved card CVV', () => {
     expect(
       screen.getByRole('checkbox', { name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น' }),
     ).not.toBeChecked();
+  });
+
+  it('sets isDefault when บันทึก is tapped with ตั้งเป็นค่าเริ่มต้น checked', async () => {
+    const user = userEvent.setup();
+    const addPaymentMethod = vi.fn(async () => ({
+      id: 'saved-card-2',
+      brand: 'visa',
+      lastFour: '1111',
+      expiryMonth: 12,
+      expiryYear: 2030,
+      isDefault: true,
+      psp: 'beam',
+    }));
+    const setDefaultPaymentMethod = vi.fn();
+
+    vi.mocked(usePaymentMethods).mockReturnValue({
+      paymentMethods: [
+        {
+          id: 'saved-card-1',
+          brand: 'visa',
+          lastFour: '4242',
+          expiryMonth: 12,
+          expiryYear: 2030,
+          isDefault: true,
+          psp: 'beam',
+        },
+      ],
+      loading: false,
+      error: undefined,
+      refetch: vi.fn(),
+      addPaymentMethod,
+      deletePaymentMethod: vi.fn(),
+      setDefaultPaymentMethod,
+    });
+
+    renderSelection();
+    await user.click(await screen.findByTestId('payment-method-card'));
+    await user.click(await screen.findByTestId('checkout-add-new-card-button'));
+    await user.type(screen.getByTestId('card-number-input'), '4111111111111111');
+    await user.type(screen.getByTestId('card-name-input'), 'Test User');
+    await user.type(screen.getByTestId('card-expiry-input'), '1230');
+    await user.type(screen.getByTestId('card-cvv-input'), '123');
+    await user.click(screen.getByRole('checkbox', { name: 'ตั้งเป็นค่าเริ่มต้น' }));
+    await user.click(screen.getByTestId('checkout-save-card-button'));
+
+    await waitFor(() =>
+      expect(addPaymentMethod).toHaveBeenCalledWith({
+        cardCipher: 'rsa:v1:card-cipher',
+        isDefault: true,
+      }),
+    );
+    expect(setDefaultPaymentMethod).not.toHaveBeenCalled();
   });
 
   it('highlights บันทึก when pay is attempted on a new card form with saved cards', async () => {

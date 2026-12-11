@@ -192,13 +192,13 @@ export function CheckoutPaymentSelection() {
   const saveCardButtonRef = useRef<HTMLButtonElement | null>(null);
   const hasSavedCardsRef = useRef(false);
   const [prevHasSavedCards, setPrevHasSavedCards] = useState<boolean | null>(null);
+  const [prevSavedCardIdsKey, setPrevSavedCardIdsKey] = useState<string | null>(null);
 
   const hasSavedCards = canSaveCard && paymentMethods.length > 0;
   const savedCardIdsKey = useMemo(
     () => paymentMethods.map((method) => method.id).join(','),
     [paymentMethods],
   );
-  hasSavedCardsRef.current = hasSavedCards;
   const isFirstSavedCard = canSaveCard && !paymentMethodsLoading && paymentMethods.length === 0;
   const saveCardLabel = isFirstSavedCard
     ? 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น'
@@ -216,6 +216,25 @@ export function CheckoutPaymentSelection() {
       setSelectedSavedCardId(null);
     } else {
       setSelectedSavedCardId((current) => current ?? resolveDefaultSavedCardId(paymentMethods));
+    }
+  }
+
+  // Drop a selection that disappeared from the list (for example, deleted in
+  // profile). Hold the update until card is the active method so a change made
+  // on another method is applied when the shopper returns to card.
+  if (
+    paymentMethod === 'card' &&
+    !paymentMethodsLoading &&
+    savedCardIdsKey !== prevSavedCardIdsKey
+  ) {
+    setPrevSavedCardIdsKey(savedCardIdsKey);
+    const next = reconcileSavedCardSelectionAfterListChange(paymentMethods, selectedSavedCardId);
+    if (next) {
+      if (next.shouldClearCvv) {
+        setSavedCardCvv('');
+      }
+      setCardEntryMode(next.cardEntryMode);
+      setSelectedSavedCardId(next.selectedSavedCardId);
     }
   }
 
@@ -248,25 +267,16 @@ export function CheckoutPaymentSelection() {
     selectedSavedCardIdRef.current = selectedSavedCardId;
     saveCardForNextTimeRef.current = saveCardForNextTime;
     savedCardCvvRef.current = savedCardCvv;
+    hasSavedCardsRef.current = hasSavedCards;
     notifyCheckoutCardPaymentValidityChange();
-  }, [cardEntryMode, cardForm, saveCardForNextTime, savedCardCvv, selectedSavedCardId]);
-
-  useLayoutEffect(() => {
-    if (paymentMethod !== 'card' || paymentMethodsLoading) {
-      return;
-    }
-
-    const next = reconcileSavedCardSelectionAfterListChange(paymentMethods, selectedSavedCardId);
-    if (!next) {
-      return;
-    }
-
-    if (next.shouldClearCvv) {
-      setSavedCardCvv('');
-    }
-    setCardEntryMode(next.cardEntryMode);
-    setSelectedSavedCardId(next.selectedSavedCardId);
-  }, [paymentMethod, paymentMethods, paymentMethodsLoading, savedCardIdsKey, selectedSavedCardId]);
+  }, [
+    cardEntryMode,
+    cardForm,
+    hasSavedCards,
+    saveCardForNextTime,
+    savedCardCvv,
+    selectedSavedCardId,
+  ]);
 
   const cardFieldErrors = useMemo(() => getCheckoutCardFieldErrors(cardForm), [cardForm]);
 

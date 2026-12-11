@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  createCheckoutCardPaymentBridge,
   getCheckoutCardFieldErrors,
+  prepareCardPayment,
+  registerCheckoutCardPaymentBridge,
+  SaveNewCardBeforePayError,
   validateCheckoutCardForm,
 } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
 
@@ -31,6 +35,19 @@ describe('checkoutCardPaymentBridge inline validation', () => {
     expect(validateCheckoutCardForm(form)).toBe('กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)');
   });
 
+  it('flags an invalid month before the year is entered', () => {
+    const form = { ...validForm, expiry: '13' };
+    expect(getCheckoutCardFieldErrors(form).expiry).toBe('กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)');
+  });
+
+  it('flags an incomplete expiry on submit', () => {
+    const form = { ...validForm, expiry: '12' };
+    expect(getCheckoutCardFieldErrors(form).expiry).toBeUndefined();
+    expect(getCheckoutCardFieldErrors(form, { showEmptyRequired: true }).expiry).toBe(
+      'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)',
+    );
+  });
+
   it('flags an implausible far-future year as a date error instead of valid', () => {
     const form = { ...validForm, expiry: '09/87' };
     expect(getCheckoutCardFieldErrors(form).expiry).toBe('กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)');
@@ -57,5 +74,35 @@ describe('checkoutCardPaymentBridge inline validation', () => {
   it('accepts valid card form', () => {
     expect(getCheckoutCardFieldErrors(validForm)).toEqual({});
     expect(validateCheckoutCardForm(validForm)).toBeNull();
+  });
+});
+
+describe('prepareCardPayment save-new-card gate', () => {
+  const validForm = {
+    cardNumber: '4242-4242-4242-4242',
+    cardName: 'Test User',
+    expiry: '12/30',
+    cvv: '123',
+  };
+
+  it('blocks tokenize when a saved-card shopper must tap บันทึก first', async () => {
+    const onSaveNewCardRequired = vi.fn();
+    registerCheckoutCardPaymentBridge(
+      createCheckoutCardPaymentBridge({
+        getCardForm: () => validForm,
+        clearCardForm: vi.fn(),
+        getSavedPaymentMethodId: () => null,
+        getSavedCardCvv: () => '',
+        promptSavedCardCvv: vi.fn(),
+        shouldUseSavedCard: () => false,
+        getSaveCardForNextTime: () => false,
+        shouldRequireSaveNewCardBeforePay: () => true,
+        onSaveNewCardRequired,
+      }),
+    );
+
+    await expect(prepareCardPayment()).rejects.toBeInstanceOf(SaveNewCardBeforePayError);
+    expect(onSaveNewCardRequired).toHaveBeenCalledTimes(1);
+    registerCheckoutCardPaymentBridge(null);
   });
 });

@@ -152,6 +152,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   const apollo = useContext(getApolloContext());
   const wasAuthenticatedRef = useRef(isAuthenticated);
+  // Cart query identity does not change on logout, so Apollo can keep serving
+  // the customer cart. Hide that exact cart id until a different cart arrives.
+  const [hiddenCartId, setHiddenCartId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   // Serialize cart mutations against explicit refetches so a slow in-flight Cart
   // response cannot land after a mutation and wipe the items the mutation wrote.
@@ -259,7 +262,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const cart = data?.cart ?? null;
-  const items = useMemo(() => cart?.items ?? [], [cart]);
+  const visibleCart = hiddenCartId && cart?.id === hiddenCartId ? null : cart;
+  const items = useMemo(() => visibleCart?.items ?? [], [visibleCart]);
   const warnings = useMemo(() => cart?.warnings ?? [], [cart]);
   const hasSuspendedStoreItemRemovedWarning = useMemo(
     () => warnings.some((warning) => warning.code === SUSPENDED_STORE_ITEM_REMOVED_WARNING_CODE),
@@ -659,12 +663,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    const becameAuthenticated = isAuthenticated && !wasAuthenticatedRef.current;
+    const wasAuthenticated = wasAuthenticatedRef.current;
+    const becameAuthenticated = isAuthenticated && !wasAuthenticated;
+    const loggedOut = !isAuthenticated && wasAuthenticated;
     wasAuthenticatedRef.current = isAuthenticated;
+
+    if (loggedOut) {
+      // The watched Cart query is keyed by guest session id, so the customer
+      // cart written while signed in stays on screen after logout (cache-first).
+      setHiddenCartId(cart?.id ?? 'signed-out');
+      const cache = apollo?.client?.cache;
+      if (cache) {
+        writeCartToQuery(cache, {
+          __typename: 'CartType',
+          id: 'signed-out',
+          sessionId: getSessionIdForCart(),
+          customerId: null,
+          items: [],
+          warnings: [],
+        } as CartQuery['cart']);
+      }
+      return;
+    }
 
     if (!becameAuthenticated || typeof window === 'undefined') {
       return;
     }
+
+    setHiddenCartId(null);
 
     const guestSessionId = getSessionIdForCart();
 
@@ -684,11 +710,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         toast.error('ไม่สามารถรวมตะกร้าหลังเข้าสู่ระบบได้');
       });
-  }, [isAuthenticated, mergeCartMutation, refetchCart]);
+  }, [apollo, cart?.id, isAuthenticated, mergeCartMutation, refetchCart]);
 
   const value = useMemo<CartContextValue>(
     () => ({
-      cart,
+      cart: visibleCart,
       items,
       itemsByStore,
       itemCount,
@@ -718,7 +744,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [
       addItem,
       allItemsSelected,
-      cart,
+      visibleCart,
       changeItemVariant,
       error,
       hasSuspendedStoreItemRemovedWarning,

@@ -113,6 +113,10 @@ describe('CheckoutAddressSection integration', () => {
       expect(screen.getByTestId('shipping-address-line1')).toHaveAttribute('autocomplete', 'off');
       expect(screen.getByTestId('shipping-recipient-name')).toHaveAttribute('autocomplete', 'off');
       expect(screen.queryByTestId('address-summary')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('save-address-checkbox')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('checkbox', { name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น' }),
+      ).not.toBeInTheDocument();
     });
 
     it('renders auth-inline mode with contact, shipping, and save checkbox', async () => {

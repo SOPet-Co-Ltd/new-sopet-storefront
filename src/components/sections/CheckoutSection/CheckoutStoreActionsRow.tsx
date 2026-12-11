@@ -1,8 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CheckIcon, RightArrowIcon, TicketSaleIcon, TruckIcon } from '@/components/atoms/icons';
-import { toPromotionEstimateCartLines } from '@/lib/checkout/storePromotionUtils';
+import {
+  CheckIcon,
+  CloseIcon,
+  RightArrowIcon,
+  TicketSaleIcon,
+  TruckIcon,
+} from '@/components/atoms/icons';
+import {
+  formatStorePromotionDiscountLabel,
+  toPromotionEstimateCartLines,
+} from '@/lib/checkout/storePromotionUtils';
+import { cn } from '@/lib/utils';
 import { resolveStorePromoDiscount } from '@/lib/checkout/checkoutTotalsUtils';
 import { useCheckoutCartSelection } from '@/lib/hooks/useCheckoutCartSelection';
 import { useShippingOptions } from '@/lib/hooks/useShippingOptions';
@@ -69,7 +79,8 @@ export function CheckoutStoreActionsRow({
     shippingByStoreId,
     setShipping,
     storePromotionsByStoreId,
-    setStorePromotion,
+    setStorePromotionsForStore,
+    removeStorePromotion,
     isSubmitting,
   } = useCheckout();
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
@@ -80,9 +91,12 @@ export function CheckoutStoreActionsRow({
     return toPromotionEstimateCartLines(storeGroup?.items ?? []);
   }, [selectedItemsByStore, storeId]);
 
-  const appliedPromotion = storePromotionsByStoreId[storeId] ?? null;
+  const appliedPromotions = storePromotionsByStoreId[storeId] ?? [];
   const selectedShippingFee = shippingByStoreId[storeId]?.shippingFee ?? 0;
-  const appliedDiscountAmount = resolveStorePromoDiscount(appliedPromotion, selectedShippingFee);
+  const appliedDiscountAmount = appliedPromotions.reduce(
+    (sum, promotion) => sum + resolveStorePromoDiscount(promotion, selectedShippingFee),
+    0,
+  );
 
   const selectedOptionId = shippingByStoreId[storeId]?.shippingOptionId ?? null;
   const selectedOption = options.find((option) => option.id === selectedOptionId) ?? null;
@@ -106,57 +120,108 @@ export function CheckoutStoreActionsRow({
 
   return (
     <>
-      <div
-        className="flex w-full items-stretch gap-sop-20px"
-        data-testid={`checkout-store-actions-${storeId}`}
-      >
-        <CheckoutStoreActionButton
-          label="ส่วนลดร้านค้า"
-          icon={<TicketSaleIcon size={{ mobile: 32 }} color="#9C6ADE" />}
-          disabled={isSubmitting}
-          onClick={() => setIsPromotionModalOpen(true)}
-          testId={`checkout-store-discount-${storeId}`}
+      <div className="flex w-full flex-col gap-sop-8px">
+        <div
+          className="flex w-full items-stretch gap-sop-20px pb-sop-12px"
+          data-testid={`checkout-store-actions-${storeId}`}
         >
-          {appliedDiscountAmount > 0 ? (
-            <span className="flex items-center gap-sop-4px">
-              <CheckIcon size={{ mobile: 24 }} color="#31B953" />
-              <span className="sop-body-sm-medium text-sop-system-success-500">
-                ใช้ส่วนลด {formatCheckoutPrice(appliedDiscountAmount)} แล้ว
+          <CheckoutStoreActionButton
+            label="ส่วนลดร้านค้า"
+            icon={<TicketSaleIcon size={{ mobile: 32 }} color="#9C6ADE" />}
+            disabled={isSubmitting}
+            onClick={() => setIsPromotionModalOpen(true)}
+            testId={`checkout-store-discount-${storeId}`}
+          >
+            {appliedDiscountAmount > 0 ? (
+              <span className="flex items-center gap-sop-4px">
+                <CheckIcon size={{ mobile: 24 }} color="#31B953" />
+                <span className="sop-body-sm-medium text-sop-system-success-500">
+                  ใช้ส่วนลด {formatCheckoutPrice(appliedDiscountAmount)} แล้ว
+                </span>
               </span>
-            </span>
-          ) : (
-            <span className="sop-body-sm-medium text-sop-neutral-gray-400 underline">
-              เพิ่มส่วนลดร้านค้า
-            </span>
-          )}
-        </CheckoutStoreActionButton>
+            ) : (
+              <span className="sop-body-sm-medium text-sop-neutral-gray-400 underline">
+                เพิ่มส่วนลดร้านค้า
+              </span>
+            )}
+          </CheckoutStoreActionButton>
 
-        <div className="w-px shrink-0 self-stretch bg-sop-neutral-grayalpha-200" />
+          <div className="w-px shrink-0 self-stretch bg-sop-neutral-grayalpha-200" />
 
-        <CheckoutStoreActionButton
-          label="การจัดส่ง"
-          icon={<TruckIcon size={{ mobile: 32 }} color="#6E76EE" />}
-          disabled={shippingDisabled}
-          onClick={() => setIsShippingModalOpen(true)}
-          testId={`checkout-store-shipping-${storeId}`}
-        >
-          {loading ? (
-            <span className="sop-body-sm-medium text-sop-neutral-gray-400">กำลังโหลด...</span>
-          ) : error ? (
-            <span className="sop-body-sm-medium text-sop-system-error-500">
-              ไม่สามารถโหลดตัวเลือกจัดส่งได้
-            </span>
-          ) : selectedOption ? (
-            <span className="sop-body-sm-medium">
-              <span className="text-sop-base-black">{selectedOption.name}</span>{' '}
-              <span className="text-[#6E76EE]">{formatCheckoutPrice(selectedOption.price)}</span>
-            </span>
-          ) : (
-            <span className="sop-body-sm-medium text-sop-neutral-gray-400 underline">
-              เลือกการจัดส่ง
-            </span>
-          )}
-        </CheckoutStoreActionButton>
+          <CheckoutStoreActionButton
+            label="การจัดส่ง"
+            icon={<TruckIcon size={{ mobile: 32 }} color="#6E76EE" />}
+            disabled={shippingDisabled}
+            onClick={() => setIsShippingModalOpen(true)}
+            testId={`checkout-store-shipping-${storeId}`}
+          >
+            {loading ? (
+              <span className="sop-body-sm-medium text-sop-neutral-gray-400">กำลังโหลด...</span>
+            ) : error ? (
+              <span className="sop-body-sm-medium text-sop-system-error-500">
+                ไม่สามารถโหลดตัวเลือกจัดส่งได้
+              </span>
+            ) : selectedOption ? (
+              <span className="sop-body-sm-medium">
+                <span className="text-sop-base-black">{selectedOption.name}</span>{' '}
+                <span className="text-[#6E76EE]">{formatCheckoutPrice(selectedOption.price)}</span>
+              </span>
+            ) : (
+              <span className="sop-body-sm-medium text-sop-neutral-gray-400 underline">
+                เลือกการจัดส่ง
+              </span>
+            )}
+          </CheckoutStoreActionButton>
+        </div>
+
+        {appliedPromotions.length > 0 ? (
+          <div
+            className="flex flex-col gap-sop-8px"
+            data-testid={`applied-store-promotions-${storeId}`}
+          >
+            {appliedPromotions.map((promotion) => {
+              const lineDiscount = resolveStorePromoDiscount(promotion, selectedShippingFee);
+              const description = formatStorePromotionDiscountLabel(lineDiscount);
+              const name = promotion.name?.trim() || promotion.code;
+
+              return (
+                <div
+                  key={promotion.code}
+                  className={cn(
+                    'flex w-full items-center gap-sop-12px rounded-sop-16px border border-sop-neutral-grayalpha-300 px-sop-12px py-sop-8px',
+                    isSubmitting && 'opacity-60',
+                  )}
+                  data-testid="applied-store-promotion"
+                >
+                  <span
+                    className="flex shrink-0 items-center rounded-sop-12px bg-sop-primary-200 p-sop-8px"
+                    aria-hidden
+                  >
+                    <TicketSaleIcon color="#9C6ADE" size={{ mobile: 24, desktop: 24 }} />
+                  </span>
+                  <div className="min-w-0 flex-1 text-sop-primary-500">
+                    <p className="line-clamp-1 sop-body-sm-medium" title={name}>
+                      {name}
+                    </p>
+                    <p className="line-clamp-1 sop-body-xs-regular" title={description}>
+                      {description}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeStorePromotion(storeId, promotion.code)}
+                    disabled={isSubmitting}
+                    className="flex h-sop-20px w-sop-20px shrink-0 cursor-pointer items-center justify-center disabled:cursor-not-allowed"
+                    aria-label={`ลบส่วนลดร้านค้า ${promotion.code}`}
+                    data-testid={`remove-store-promotion-${promotion.code}`}
+                  >
+                    <CloseIcon color="#949495" size={{ mobile: 20, desktop: 20 }} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       {isPromotionModalOpen ? (
@@ -167,10 +232,12 @@ export function CheckoutStoreActionsRow({
           storeSubtotal={storeSubtotal}
           shippingFee={shippingByStoreId[storeId]?.shippingFee ?? 0}
           cartLines={cartLines}
-          appliedPromotion={appliedPromotion}
+          appliedPromotions={appliedPromotions}
           guestContactPhone={guestContactPhone}
           onClose={() => setIsPromotionModalOpen(false)}
-          onConfirm={(promotion) => setStorePromotion(storeId, promotion)}
+          onConfirm={(promotions) => {
+            setStorePromotionsForStore(storeId, promotions);
+          }}
         />
       ) : null}
 

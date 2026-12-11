@@ -309,7 +309,7 @@ describe('PaymentRetryPanel saved card CVV', () => {
 
   beforeEach(() => {
     vi.mocked(useAuth).mockReturnValue({
-      customer: null,
+      customer: { id: 'cust-1' } as never,
       isAuthenticated: true,
       isLoading: false,
       pendingDeletion: false,
@@ -439,7 +439,7 @@ describe('PaymentRetryPanel saved card CVV', () => {
       setDefaultPaymentMethod: vi.fn(),
     } as unknown as ReturnType<typeof usePaymentMethods>);
     vi.mocked(useAuth).mockReturnValue({
-      customer: null,
+      customer: { id: 'cust-1' } as never,
       isAuthenticated: true,
       isLoading: false,
       pendingDeletion: false,
@@ -455,9 +455,12 @@ describe('PaymentRetryPanel saved card CVV', () => {
     await user.type(screen.getByTestId('card-name-input'), 'Test User');
     await user.type(screen.getByTestId('card-expiry-input'), '12/30');
     await user.type(screen.getByTestId('card-cvv-input'), '123');
-    await user.click(
-      screen.getByRole('checkbox', { name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น' }),
-    );
+    const saveCheckbox = screen.getByRole('checkbox', {
+      name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น',
+    });
+    expect(saveCheckbox).not.toBeChecked();
+    await user.click(saveCheckbox);
+    expect(saveCheckbox).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'ยืนยันการชำระเงิน' }));
 
     await waitFor(() =>

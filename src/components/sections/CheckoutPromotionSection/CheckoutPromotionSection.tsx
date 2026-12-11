@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { CloseIcon, PlusIcon, TicketSaleIcon } from '@/components/atoms/icons';
@@ -13,7 +13,8 @@ import {
   formatAvailablePromotionSuggestion,
   formatPlatformPromotionAppliedDescription,
   getPlatformPromotionSectionStage,
-  shouldClearAppliedPlatformPromotion,
+  platformMerchandiseSubtotalForMinPurchase,
+  shouldClearAppliedPlatformPromotionWithStoreDiscounts,
   type PlatformPromotionSectionStage,
   type PlatformPromotionSelection,
 } from '@/lib/checkout/platformPromotionUtils';
@@ -23,7 +24,6 @@ import {
 } from '@/lib/checkout/storePromotionUtils';
 import { usePromotionListTimeEligibility } from '@/lib/hooks/usePromotionListTimeEligibility';
 import { useCheckout as useCheckoutMutations } from '@/lib/hooks/useCheckout';
-import { useCheckoutTotals } from '@/lib/hooks/useCheckoutTotals';
 import { useActivePlatformPromotions } from '@/lib/hooks/useActivePlatformPromotions';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useCheckoutCartSelection } from '@/lib/hooks/useCheckoutCartSelection';
@@ -165,47 +165,54 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
   } = useActivePlatformPromotions(true);
   const { validatePromotion, validatingPromotion } = useCheckoutMutations();
   const {
-    promotionCode,
-    promotionName,
-    promotionDiscount,
-    promotionType,
-    promotionDiscountValue,
-    promotionMaxDiscountAmount,
-    promotionFreeUnits,
-    promotionProductId,
-    setPromotion,
-    setPromotionName,
-    setPromotionDiscount,
-    setPromotionType,
-    setPromotionDiscountValue,
-    setPromotionMaxDiscountAmount,
-    setPromotionFreeUnits,
-    setPromotionProductId,
+    platformPromotions,
+    addPlatformPromotion,
+    removePlatformPromotion,
+    setPlatformPromotions,
     isSubmitting,
     shippingByStoreId,
+    storePromotionsByStoreId,
+    setStackedPromotionDiscountTotal,
   } = useCheckout();
-  const [manualCode, setManualCode] = useState(promotionCode ?? '');
+  const [manualCode, setManualCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  if (
-    !isSubmitting &&
-    !loadingPromotions &&
-    shouldClearAppliedPlatformPromotion(promotionCode, subtotal, promotions)
-  ) {
-    setPromotion(null);
-    setPromotionName(null);
-    setPromotionDiscount(0);
-    setPromotionType(null);
-    setPromotionDiscountValue(null);
-    setPromotionMaxDiscountAmount(null);
-    setPromotionFreeUnits(null);
-    setPromotionProductId(null);
-    setManualCode('');
-    setError(null);
-  }
+  const platformValidateMerchandiseSubtotal = useMemo(
+    () => platformMerchandiseSubtotalForMinPurchase(subtotal, storePromotionsByStoreId),
+    [subtotal, storePromotionsByStoreId],
+  );
 
-  const totals = useCheckoutTotals();
+  useEffect(() => {
+    if (isSubmitting || loadingPromotions || platformPromotions.length === 0) {
+      return;
+    }
+    const stale = platformPromotions.filter((applied) =>
+      shouldClearAppliedPlatformPromotionWithStoreDiscounts(
+        applied.code,
+        subtotal,
+        promotions,
+        storePromotionsByStoreId,
+      ),
+    );
+    if (stale.length === 0) {
+      return;
+    }
+    setStackedPromotionDiscountTotal(null);
+    for (const promotion of stale) {
+      removePlatformPromotion(promotion.code);
+    }
+  }, [
+    isSubmitting,
+    loadingPromotions,
+    platformPromotions,
+    promotions,
+    removePlatformPromotion,
+    setStackedPromotionDiscountTotal,
+    storePromotionsByStoreId,
+    subtotal,
+  ]);
+
   const cartLines = useMemo(() => toPromotionEstimateCartLines(selectedItems), [selectedItems]);
 
   const platformShippingFee = useMemo(
@@ -217,29 +224,7 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
     [shippingByStoreId],
   );
 
-  const appliedPromotion = useMemo<PlatformPromotionSelection>(() => {
-    if (!promotionCode) return null;
-
-    return {
-      code: promotionCode,
-      name: promotionName ?? promotionCode,
-      discountAmount: promotionDiscount,
-      type: promotionType,
-      discountValue: promotionDiscountValue,
-      maxDiscountAmount: promotionMaxDiscountAmount,
-      freeUnits: promotionFreeUnits,
-      productId: promotionProductId,
-    };
-  }, [
-    promotionCode,
-    promotionDiscount,
-    promotionDiscountValue,
-    promotionFreeUnits,
-    promotionMaxDiscountAmount,
-    promotionName,
-    promotionProductId,
-    promotionType,
-  ]);
+  const hasAppliedPromotion = platformPromotions.length > 0;
 
   const catalogPromotions = promotions as StorePromotion[];
 
@@ -251,7 +236,7 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
   } = usePromotionListTimeEligibility({
     promotions,
     catalogPromotions,
-    subtotal,
+    subtotal: platformValidateMerchandiseSubtotal,
     shippingFee: platformShippingFee,
     cartLines,
     context: { isGuest, cartLines },
@@ -260,29 +245,19 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
     catalogError: Boolean(promotionsError),
   });
 
-  const stage = getPlatformPromotionSectionStage(
-    Boolean(appliedPromotion),
-    availablePromotionCount,
-  );
+  const stage = getPlatformPromotionSectionStage(hasAppliedPromotion, availablePromotionCount);
 
-  const showBottomCard = Boolean(appliedPromotion) || !loadingPromotions;
+  const showBottomCard = hasAppliedPromotion || !loadingPromotions;
 
   if (isSubmitting && isModalOpen) {
     setIsModalOpen(false);
   }
 
-  const clearPromotion = () => {
+  const clearAllPlatformPromotions = () => {
     if (isSubmitting) {
       return;
     }
-    setPromotion(null);
-    setPromotionName(null);
-    setPromotionDiscount(0);
-    setPromotionType(null);
-    setPromotionDiscountValue(null);
-    setPromotionMaxDiscountAmount(null);
-    setPromotionFreeUnits(null);
-    setPromotionProductId(null);
+    setPlatformPromotions([]);
     setManualCode('');
     setError(null);
   };
@@ -302,55 +277,39 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
     setError(null);
 
     try {
+      const exists = platformPromotions.some(
+        (applied) => applied.code.toUpperCase() === normalizedCode.toUpperCase(),
+      );
+      if (exists) {
+        setError('โค้ดนี้ถูกใช้ในรายการแล้ว');
+        return;
+      }
+
       await applyCheckoutPromotionCode({
         code: normalizedCode,
-        subtotal,
+        subtotal: platformValidateMerchandiseSubtotal,
+        orderMerchandiseSubtotal: subtotal,
+        storePromotionsByStoreId,
         shippingFee: platformShippingFee,
         lines: cartLines,
         promotions: promotions as StorePromotion[],
+        appliedPromotions: platformPromotions,
         ...(isGuest && guestContactPhone ? { guestPhone: guestContactPhone } : {}),
         validatePromotion,
-        setPromotion,
-        setPromotionName,
-        setPromotionDiscount,
-        setPromotionType,
-        setPromotionDiscountValue,
-        setPromotionMaxDiscountAmount,
-        setPromotionFreeUnits,
-        setPromotionProductId,
+        addPlatformPromotion,
       });
+      setManualCode('');
     } catch (applyError) {
-      setPromotion(null);
-      setPromotionName(null);
-      setPromotionDiscount(0);
-      setPromotionType(null);
-      setPromotionDiscountValue(null);
-      setPromotionMaxDiscountAmount(null);
-      setPromotionFreeUnits(null);
-      setPromotionProductId(null);
       setError(getPromotionApplyErrorMessage(applyError));
     }
   };
 
-  const handleModalConfirm = (promotion: PlatformPromotionSelection) => {
+  const handleModalConfirm = (promotions: NonNullable<PlatformPromotionSelection>[]) => {
     if (isSubmitting) {
       return;
     }
 
-    if (!promotion) {
-      clearPromotion();
-      return;
-    }
-
-    setPromotion(promotion.code);
-    setPromotionName(promotion.name);
-    setPromotionDiscount(promotion.discountAmount);
-    setPromotionType(promotion.type ?? null);
-    setPromotionDiscountValue(promotion.discountValue ?? null);
-    setPromotionMaxDiscountAmount(promotion.maxDiscountAmount ?? null);
-    setPromotionFreeUnits(promotion.freeUnits ?? null);
-    setPromotionProductId(promotion.productId ?? null);
-    setManualCode(promotion.code);
+    setPlatformPromotions(promotions);
     setError(null);
   };
 
@@ -419,19 +378,28 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
             ) : null}
           </div>
 
-          {showBottomCard ? (
+          {showBottomCard && hasAppliedPromotion ? (
+            <div className="flex flex-col gap-sop-8px">
+              {platformPromotions.map((promotion) => (
+                <PlatformPromotionBottomCard
+                  key={promotion.code}
+                  stage="active"
+                  availableCount={availablePromotionCount}
+                  name={promotion.name}
+                  description={formatPlatformPromotionAppliedDescription(promotion.discountAmount)}
+                  disabled={isSubmitting}
+                  onOpenModal={() => setIsModalOpen(true)}
+                  onRemove={() => removePlatformPromotion(promotion.code)}
+                />
+              ))}
+            </div>
+          ) : showBottomCard ? (
             <PlatformPromotionBottomCard
               stage={stage}
               availableCount={availablePromotionCount}
-              name={appliedPromotion?.name}
-              description={
-                appliedPromotion
-                  ? formatPlatformPromotionAppliedDescription(totals.platformPromotionDiscount)
-                  : undefined
-              }
               disabled={isSubmitting}
               onOpenModal={() => setIsModalOpen(true)}
-              onRemove={clearPromotion}
+              onRemove={clearAllPlatformPromotions}
             />
           ) : null}
         </div>
@@ -439,10 +407,10 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
 
       <CheckoutPlatformPromotionModal
         isOpen={isModalOpen}
-        subtotal={subtotal}
+        subtotal={platformValidateMerchandiseSubtotal}
         shippingFee={platformShippingFee}
         cartLines={cartLines}
-        appliedPromotion={appliedPromotion}
+        appliedPromotions={platformPromotions}
         guestContactPhone={guestContactPhone}
         onClose={() => setIsModalOpen(false)}
         onConfirm={handleModalConfirm}

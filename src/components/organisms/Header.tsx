@@ -1,11 +1,9 @@
 import { Navbar } from './Navbar';
 
 /**
- * Promo bar is h-10 (2.5rem). Nav row is ~3.8125rem on mobile (py-2 + 45px logo)
- * and ~4.3125rem on md+ (py-3 + 45px logo).
+ * Promo bar is h-12 (3rem). Search row is py-2.5 (1.25rem) plus the h-12 field (3rem).
  */
-const HEADER_SPACER_CLASS =
-  'h-[calc(6.3125rem+env(safe-area-inset-top,0px))] shrink-0 md:h-[calc(6.8125rem+env(safe-area-inset-top,0px))]';
+const HEADER_SPACER_CLASS = 'h-[calc(7.25rem+env(safe-area-inset-top,0px))] shrink-0';
 
 export function Header() {
   return (

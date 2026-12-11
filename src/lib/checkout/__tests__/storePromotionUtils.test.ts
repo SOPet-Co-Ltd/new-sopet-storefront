@@ -13,10 +13,13 @@ import {
   mapSoftIneligibilityReason,
   mergeListTimeEligibility,
   parseStorePromotionConditions,
+  toPromotionEstimateCartLines,
   type PromotionEligibilityBatchItem,
   type PromotionEstimateCartLine,
   type StorePromotion,
 } from '@/lib/checkout/storePromotionUtils';
+import { sampleCartItem } from '@/test/mocks/fixtures/cart';
+import { CATALOG_STORE_ID } from '@/test/mocks/fixtures/catalog';
 import { sampleStorePromotion } from '@/test/mocks/fixtures/checkout';
 import {
   BXGY_PRODUCT_ID,
@@ -39,6 +42,14 @@ const promotionWithConditions = {
 };
 
 describe('storePromotionUtils', () => {
+  describe('toPromotionEstimateCartLines', () => {
+    it('includes storeId from product for stack preview subtotals', () => {
+      const lines = toPromotionEstimateCartLines([sampleCartItem]);
+      expect(lines).toHaveLength(1);
+      expect(lines[0]?.storeId).toBe(CATALOG_STORE_ID);
+    });
+  });
+
   describe('formatPromotionConditionText', () => {
     it('returns null when promotion has no purchase or discount caps', () => {
       expect(

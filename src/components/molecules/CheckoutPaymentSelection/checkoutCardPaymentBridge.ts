@@ -53,6 +53,8 @@ type CheckoutCardPaymentBridge = {
   promptSavedCardCvv: () => Promise<string>;
   shouldUseSavedCard: () => boolean;
   getSaveCardForNextTime: () => boolean;
+  shouldRequireSaveNewCardBeforePay: () => boolean;
+  onSaveNewCardRequired: () => void;
 };
 
 let bridge: CheckoutCardPaymentBridge | null = null;
@@ -106,9 +108,46 @@ export class SavedCardCvvCancelledError extends Error {
   }
 }
 
+/** Shoppers with saved cards must tap บันทึก before paying with a new card form. */
+export const SAVE_NEW_CARD_BEFORE_PAY_MESSAGE = 'กรุณาบันทึกบัตรใหม่ก่อนชำระเงิน';
+
+export class SaveNewCardBeforePayError extends Error {
+  constructor() {
+    super(SAVE_NEW_CARD_BEFORE_PAY_MESSAGE);
+    this.name = 'SaveNewCardBeforePayError';
+  }
+}
+
 export type CheckoutCardFieldErrors = Partial<
   Record<keyof CheckoutCardFormState, string | null | undefined>
 >;
+
+function getExpiryFieldError(expiry: string, showEmptyRequired: boolean): string | undefined {
+  if (!expiry) {
+    return showEmptyRequired ? 'กรุณากรอกวันหมดอายุ' : undefined;
+  }
+
+  const monthDigits = expiry.split('/')[0]?.replace(/\D/g, '') ?? '';
+  if (monthDigits.length >= 2 && !isExpiryMonthValid(expiry)) {
+    return 'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)';
+  }
+
+  if (isCompleteExpiry(expiry)) {
+    if (!isExpiryYearPlausible(expiry)) {
+      return 'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)';
+    }
+    if (!isExpiryDateValid(expiry)) {
+      return 'บัตรหมดอายุแล้ว กรุณาใช้บัตรอื่น';
+    }
+    return undefined;
+  }
+
+  if (showEmptyRequired || expiry.length >= 4) {
+    return 'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)';
+  }
+
+  return undefined;
+}
 
 export function getCheckoutCardFieldErrors(
   form: CheckoutCardFormState,
@@ -133,18 +172,9 @@ export function getCheckoutCardFieldErrors(
   }
 
   const expiry = form.expiry.trim();
-  if (!expiry) {
-    if (options?.showEmptyRequired) {
-      errors.expiry = 'กรุณากรอกวันหมดอายุ';
-    }
-  } else if (isCompleteExpiry(expiry)) {
-    if (!isExpiryMonthValid(expiry) || !isExpiryYearPlausible(expiry)) {
-      errors.expiry = 'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)';
-    } else if (!isExpiryDateValid(expiry)) {
-      errors.expiry = 'บัตรหมดอายุแล้ว กรุณาใช้บัตรอื่น';
-    }
-  } else if (expiry.length >= 4) {
-    errors.expiry = 'กรุณากรอกวันหมดอายุให้ถูกต้อง (MM/YY)';
+  const expiryError = getExpiryFieldError(expiry, options?.showEmptyRequired === true);
+  if (expiryError) {
+    errors.expiry = expiryError;
   }
 
   if (requireCvv) {
@@ -227,6 +257,11 @@ export async function prepareCardPayment(): Promise<CardPaymentPayload> {
     return { type: 'saved', savedPaymentMethodId, cardSecurityCode };
   }
 
+  if (bridge.shouldRequireSaveNewCardBeforePay()) {
+    bridge.onSaveNewCardRequired();
+    throw new SaveNewCardBeforePayError();
+  }
+
   const form = bridge.getCardForm();
   const validationError = validateCheckoutCardForm(form);
   if (validationError) {
@@ -273,6 +308,8 @@ export function createCheckoutCardPaymentBridge(handlers: {
   promptSavedCardCvv: () => Promise<string>;
   shouldUseSavedCard: () => boolean;
   getSaveCardForNextTime: () => boolean;
+  shouldRequireSaveNewCardBeforePay: () => boolean;
+  onSaveNewCardRequired: () => void;
 }): CheckoutCardPaymentBridge {
   return {
     getCardForm: handlers.getCardForm,
@@ -282,6 +319,8 @@ export function createCheckoutCardPaymentBridge(handlers: {
     promptSavedCardCvv: handlers.promptSavedCardCvv,
     shouldUseSavedCard: handlers.shouldUseSavedCard,
     getSaveCardForNextTime: handlers.getSaveCardForNextTime,
+    shouldRequireSaveNewCardBeforePay: handlers.shouldRequireSaveNewCardBeforePay,
+    onSaveNewCardRequired: handlers.onSaveNewCardRequired,
     validateCardForm: () => validateCheckoutCardForm(handlers.getCardForm()) === null,
     tokenizeCardForCheckout: async () => tokenizeCard(buildTokenizeInput(handlers.getCardForm())),
   };

@@ -312,7 +312,7 @@ describe('Journey 1 — list-time hybrid + NOT_NEW_CUSTOMER (both modals)', () =
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -357,12 +357,12 @@ describe('Journey 1 — list-time hybrid + NOT_NEW_CUSTOMER (both modals)', () =
     await user.click(within(modal).getByTestId('store-promotion-confirm-button'));
 
     await waitFor(() => {
-      expect(onConfirm).toHaveBeenCalledWith(
+      expect(onConfirm).toHaveBeenCalledWith([
         expect.objectContaining({
           code: fixedAmountClampPromotion.code,
           discountAmount: 100,
         }),
-      );
+      ]);
     });
     expect(validatePromotionCount).toBe(1);
     expect(validatePromotionsCount).toBe(1);
@@ -449,7 +449,7 @@ describe('Journey 1 — list-time hybrid + NOT_NEW_CUSTOMER (both modals)', () =
         <CheckoutPlatformPromotionModal
           isOpen
           subtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -506,7 +506,7 @@ describe('Journey 2 — AC-051 / UI-D-005 batch failure (both modals)', () => {
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -543,7 +543,7 @@ describe('Journey 2 — AC-051 / UI-D-005 batch failure (both modals)', () => {
         <CheckoutPlatformPromotionModal
           isOpen
           subtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -639,7 +639,7 @@ describe('Journey 3 — available selectable / unapply + confirm authority (AC-0
           storeId={CHECKOUT_STORE_ID}
           storeName="ร้านทดสอบ"
           storeSubtotal={500}
-          appliedPromotion={null}
+          appliedPromotions={[]}
           onClose={vi.fn()}
           onConfirm={onConfirm}
         />
@@ -683,12 +683,12 @@ describe('Journey 3 — available selectable / unapply + confirm authority (AC-0
     await user.click(within(modal).getByTestId('store-promotion-confirm-button'));
 
     await waitFor(() => {
-      expect(onConfirm).toHaveBeenCalledWith(
+      expect(onConfirm).toHaveBeenCalledWith([
         expect.objectContaining({
           code: fixedAmountClampPromotion.code,
           discountAmount: 100,
         }),
-      );
+      ]);
     });
     expect(validatePromotionCount).toBe(1);
     expect(validatePromotionsCount).toBe(1);

@@ -46,7 +46,7 @@ export type CreateOrderCheckoutContext = {
   isAuthenticated: boolean;
   shippingByStoreId: Record<string, { shippingOptionId: string }>;
   selectedAddressId: string | null;
-  promotionCode: string | null;
+  platformPromotionCodes: string[];
   storePromotionCodes: string[];
   paymentMethod: PaymentMethod | null;
   sessionId?: string | null;
@@ -322,8 +322,10 @@ export function toCreateOrderInput(
     input.sessionId = checkoutContext.sessionId;
   }
 
-  if (checkoutContext.promotionCode?.trim()) {
-    input.platformPromotionCode = checkoutContext.promotionCode.trim();
+  if (checkoutContext.platformPromotionCodes.length > 0) {
+    input.platformPromotionCodes = checkoutContext.platformPromotionCodes.map((code) =>
+      code.trim().toUpperCase(),
+    );
   }
 
   if (checkoutContext.storePromotionCodes.length > 0) {

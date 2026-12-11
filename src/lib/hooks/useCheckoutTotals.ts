@@ -9,16 +9,23 @@ export function useCheckoutTotals() {
   const { selectedItemCount, selectedSubtotal, selectedItemsByStore } = useCheckoutCartSelection();
   const {
     shippingByStoreId,
-    promotionDiscount,
-    promotionType,
-    promotionDiscountValue,
-    promotionMaxDiscountAmount,
+    platformPromotions,
     storePromotionsByStoreId,
+    stackedPromotionDiscountTotal,
   } = useCheckout();
 
   const storeIds = useMemo(
     () => selectedItemsByStore.map((group) => group.storeId),
     [selectedItemsByStore],
+  );
+
+  const platformPromotionDiscount = useMemo(
+    () =>
+      platformPromotions.reduce(
+        (sum, promotion) => sum + Math.max(0, promotion.discountAmount ?? 0),
+        0,
+      ),
+    [platformPromotions],
   );
 
   return useMemo(
@@ -29,10 +36,11 @@ export function useCheckoutTotals() {
         storeIds,
         shippingByStoreId,
         storePromotionsByStoreId,
-        platformPromotionDiscount: promotionDiscount,
-        platformPromotionType: promotionType,
-        platformPromotionDiscountValue: promotionDiscountValue,
-        platformPromotionMaxDiscountAmount: promotionMaxDiscountAmount,
+        platformPromotionDiscount,
+        platformPromotionType: platformPromotions[0]?.type ?? null,
+        platformPromotionDiscountValue: platformPromotions[0]?.discountValue ?? null,
+        platformPromotionMaxDiscountAmount: platformPromotions[0]?.maxDiscountAmount ?? null,
+        stackedPromotionDiscountTotal,
       }),
     [
       selectedSubtotal,
@@ -40,10 +48,9 @@ export function useCheckoutTotals() {
       storeIds,
       shippingByStoreId,
       storePromotionsByStoreId,
-      promotionDiscount,
-      promotionType,
-      promotionDiscountValue,
-      promotionMaxDiscountAmount,
+      platformPromotionDiscount,
+      platformPromotions,
+      stackedPromotionDiscountTotal,
     ],
   );
 }

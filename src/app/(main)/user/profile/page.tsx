@@ -15,6 +15,7 @@ import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useProfile } from '@/lib/hooks/useProfile';
 import { ProfileSummarySection } from '@/components/molecules/account/ProfileSummarySection';
+import { MarketingEmailOptInRow } from '@/components/molecules/account/MarketingEmailOptInRow';
 import { formatCustomerDateOfBirth } from '@/lib/helpers/dateOfBirth';
 import { formatThaiPhoneNumber } from '@/lib/helpers/phone';
 import { cn } from '@/lib/utils';
@@ -216,6 +217,19 @@ export default function UserProfilePage() {
               actionLabel={hasDateOfBirth ? 'เปลี่ยน' : 'เพิ่ม'}
             />
           </div>
+        </section>
+
+        <section aria-labelledby="profile-marketing-heading">
+          <h2
+            id="profile-marketing-heading"
+            className="mb-3 sop-body-sm-medium text-sop-neutral-gray-200"
+          >
+            การตลาด
+          </h2>
+          <MarketingEmailOptInRow
+            hasEmail={hasEmail}
+            initialOptIn={customer?.marketingEmailOptIn ?? false}
+          />
         </section>
 
         <section aria-labelledby="profile-details-heading">

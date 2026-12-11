@@ -25,6 +25,11 @@ import {
   toPromotionEstimateCartLines,
   type PromotionEstimateCartLine,
 } from '@/lib/checkout/storePromotionUtils';
+import {
+  validateSubtotalForPlatformPromotion,
+  validateSubtotalForStorePromotion,
+  type StorePromotionLaneState,
+} from '@/lib/checkout/promotionStackBasis';
 import type { UseCheckoutResult } from '@/lib/hooks/useCheckout';
 import type { CheckoutStep } from '@/lib/providers/CheckoutProvider';
 import {
@@ -86,13 +91,20 @@ export type SubmitCheckoutParams = {
   /** Checkout summary payable total (THB) — used to block ฿0 online payment before createOrder. */
   payableTotalThb: number;
   checkoutHook: Pick<UseCheckoutResult, 'validatePromotion' | 'createOrder' | 'createPayment'>;
-  /** Store-lane coupons to re-check before createOrder. Platform uses checkoutContext.promotionCode. */
+  /** Store-lane coupons to re-check before createOrder. Platform uses checkoutContext.platformPromotionCodes. */
   storePromotions?: Array<{
     storeId: string;
     code: string;
+    type?: string | null;
     subtotal: number;
     shippingFee?: number;
     lines?: PromotionEstimateCartLine[];
+  }>;
+  storePromotionsByStoreId?: StorePromotionLaneState;
+  platformPromotionsForValidate?: Array<{
+    code: string;
+    type?: string | null;
+    discountAmount?: number;
   }>;
   cardToken?: string | null;
   /** RSA-encrypted CVV for the card token or saved card; sent with createPayment only, never persisted. */
@@ -130,7 +142,7 @@ export function createSubmitCheckoutGuard(): SubmitCheckoutGuard {
 function buildSubmitKey(params: SubmitCheckoutParams): string {
   return JSON.stringify({
     step: params.step,
-    promotionCode: params.checkoutContext.promotionCode,
+    platformPromotionCodes: params.checkoutContext.platformPromotionCodes,
     paymentMethod: params.checkoutContext.paymentMethod,
     itemCount: params.cart.items.length,
     subtotal: params.subtotal,
@@ -204,12 +216,29 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
   }
 
   const guestPhone = params.guestForm?.contactPhone ?? null;
-  const platformCode = params.checkoutContext.promotionCode?.trim();
-  if (platformCode) {
+  const cartLines = toPromotionEstimateCartLines(params.cart.items);
+  const storeLaneState = params.storePromotionsByStoreId ?? {};
+  const platformLane = params.platformPromotionsForValidate ?? [];
+
+  for (const platformCode of params.checkoutContext.platformPromotionCodes) {
+    const trimmed = platformCode.trim();
+    if (!trimmed) continue;
+    const matched = platformLane.find(
+      (promotion) => promotion.code.toUpperCase() === trimmed.toUpperCase(),
+    );
+    const otherPlatform = platformLane.filter(
+      (promotion) => promotion.code.toUpperCase() !== trimmed.toUpperCase(),
+    );
+    const validateSubtotal = validateSubtotalForPlatformPromotion(
+      matched?.type ?? null,
+      params.subtotal,
+      storeLaneState,
+      otherPlatform,
+    );
     await assertAppliedPromotionEligible({
-      code: platformCode,
-      subtotal: params.subtotal,
-      lines: toPromotionEstimateCartLines(params.cart.items),
+      code: trimmed,
+      subtotal: validateSubtotal,
+      lines: cartLines,
       guestPhone,
       validatePromotion: params.checkoutHook.validatePromotion,
     });
@@ -218,9 +247,15 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
   for (const storePromotion of params.storePromotions ?? []) {
     const code = storePromotion.code.trim();
     if (!code) continue;
+    const validateSubtotal = validateSubtotalForStorePromotion(
+      storePromotion.storeId,
+      storePromotion.type ?? null,
+      storePromotion.subtotal,
+      storeLaneState,
+    );
     await assertAppliedPromotionEligible({
       code,
-      subtotal: storePromotion.subtotal,
+      subtotal: validateSubtotal,
       storeId: storePromotion.storeId,
       shippingFee: storePromotion.shippingFee,
       lines: storePromotion.lines,
@@ -280,6 +315,7 @@ async function runSubmitCheckout(params: SubmitCheckoutParams): Promise<SubmitCh
     try {
       order = await params.checkoutHook.createOrder({
         ...orderInput,
+        platformPromotionCodes: undefined,
         platformPromotionCode: undefined,
         storePromotionCodes: undefined,
       });

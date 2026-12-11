@@ -49,6 +49,9 @@ export function useCheckout(): UseCheckoutResult {
   const validatePromotion = useCallback(
     async (input: ValidatePromotionInput) => {
       const result = await runValidatePromotion({ variables: { input } });
+      if (result.error) {
+        throw result.error;
+      }
       return result.data?.validatePromotion;
     },
     [runValidatePromotion],

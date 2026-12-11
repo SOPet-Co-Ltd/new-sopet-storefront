@@ -10,6 +10,7 @@ import { CheckoutPaymentSelection } from '@/components/molecules/CheckoutPayment
 import { CheckoutSummarySection } from '@/components/molecules/CheckoutSummarySection/CheckoutSummarySection';
 import { CheckoutPromotionSection } from '@/components/sections/CheckoutPromotionSection/CheckoutPromotionSection';
 import { CheckoutAutoApplyController } from '@/components/sections/CheckoutSection/CheckoutAutoApplyController';
+import { CheckoutStackPreviewController } from '@/components/sections/CheckoutSection/CheckoutStackPreviewController';
 import { CheckoutSection } from '@/components/sections/CheckoutSection/CheckoutSection';
 import {
   useCheckoutSubmit,
@@ -253,6 +254,7 @@ export default function CheckoutPage() {
           guestContactPhone={guestForm.contactPhone}
           guestIdentityReady={isAuthenticated || guestIdentityReady}
         />
+        <CheckoutStackPreviewController guestContactPhone={guestForm.contactPhone} />
         <CheckoutErrorToast />
         <div className="lg:px-sop-80px flex flex-col px-0 pb-28 md:pb-0 lg:pb-sop-80px lg:pt-sop-20px">
           <div className="flex w-full flex-col gap-sop-16px xl:flex-row xl:items-start xl:gap-sop-20px">

@@ -12,6 +12,8 @@ import {
   type CheckoutCardFormState,
 } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
 import { cleanCardNumber } from '@/components/molecules/CheckoutPaymentSelection/paymentFormat';
+import { ERROR_CODES } from '@/lib/errors/errorCodes';
+import { ERROR_MESSAGES } from '@/lib/errors/errorMessages';
 import { getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { detectBeamCardBrand, parseCardExpiry } from '@/lib/payment/beam';
 import { encryptCardTransportPayload } from '@/lib/payment/cardTransport';
@@ -29,9 +31,14 @@ export default function AddCreditCardPage() {
   const [isDefault, setIsDefault] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showRequiredErrors, setShowRequiredErrors] = useState(false);
   const fieldErrors = useMemo(
-    () => getCheckoutCardFieldErrors(cardForm, { requireCvv: false }),
-    [cardForm],
+    () =>
+      getCheckoutCardFieldErrors(cardForm, {
+        requireCvv: false,
+        showEmptyRequired: showRequiredErrors,
+      }),
+    [cardForm, showRequiredErrors],
   );
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -40,11 +47,22 @@ export default function AddCreditCardPage() {
     try {
       setLoading(true);
       setError(null);
+      setShowRequiredErrors(true);
 
       const form = cardForm;
+      const inlineErrors = getCheckoutCardFieldErrors(form, {
+        requireCvv: false,
+        showEmptyRequired: true,
+      });
       const validationError = validateCheckoutCardForm(form, { requireCvv: false });
       if (validationError) {
-        setError(validationError);
+        const hasFieldError = Boolean(
+          inlineErrors.cardNumber || inlineErrors.cardName || inlineErrors.expiry,
+        );
+        // Keep required copy under each empty field (ACC-SAVECARD-03).
+        if (!hasFieldError) {
+          setError(validationError);
+        }
         return;
       }
 
@@ -60,7 +78,7 @@ export default function AddCreditCardPage() {
           method.expiryYear === year,
       );
       if (alreadySaved) {
-        router.push('/user/credit');
+        setError(ERROR_MESSAGES[ERROR_CODES.PAYMENT_METHOD_ALREADY_EXISTS]);
         return;
       }
 

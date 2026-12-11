@@ -169,6 +169,34 @@ describe('ThankYouPageContent', () => {
     });
   });
 
+  it('guest mode displays Bangkok daily order number from PaymentByOrderId', async () => {
+    sessionStorage.setItem(`sopet_guest_pay:${CHECKOUT_ORDER_ID}`, 'guest-pay-token-test');
+    server.use(
+      graphql.query('PaymentByOrderId', () => {
+        return HttpResponse.json({
+          data: {
+            paymentByOrderId: {
+              ...paidPaymentByOrderId,
+              orderNumber: '101226A01',
+            },
+          },
+        });
+      }),
+      graphql.query('RecommendedProducts', () => {
+        return HttpResponse.json({ data: { recommendedProducts: [] } });
+      }),
+    );
+
+    render(<ThankYouPageContent orderId={CHECKOUT_ORDER_ID} />, {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('thank-you-order-number')).toHaveTextContent('101226A01');
+    });
+    expect(screen.queryByText(CHECKOUT_ORDER_ID)).not.toBeInTheDocument();
+  });
+
   it('never flashes the raw route order id — only ORD- customer codes', async () => {
     sessionStorage.setItem(`sopet_guest_pay:${CHECKOUT_ORDER_ID}`, 'guest-pay-token-test');
     let resolvePayment: ((value: unknown) => void) | undefined;

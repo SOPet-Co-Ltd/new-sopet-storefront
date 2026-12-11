@@ -9,12 +9,16 @@ import {
   type AutoApplyCandidate,
   type ScoredAutoApplyCandidate,
 } from '@/lib/checkout/rankAutoApplyPromotions';
+import { hasStoreLanePromotions } from '@/lib/checkout/appliedPromotionTypes';
+import type { AppliedPlatformPromotion } from '@/lib/checkout/appliedPromotionTypes';
 import {
   parseStorePromotionConditions,
   type PromotionEstimateCartLine,
   type StorePromotionSelection,
 } from '@/lib/checkout/storePromotionUtils';
 import { isUnderMinPurchase } from '@/lib/checkout/platformPromotionUtils';
+import { platformItemMerchandiseBaseAfterHypotheticalStoreItemDiscounts } from '@/lib/checkout/promotionStackBasis';
+import { isShippingPromotionType } from '@/lib/checkout/storePromotionUtils';
 import { validateCheckoutPromotionCode } from '@/lib/checkout/validateCheckoutPromotion';
 
 /** Active-list row shape used for auto-apply candidacy (platform or store). */
@@ -87,10 +91,13 @@ function readAutoApplyQueryData(result: unknown):
 }
 
 export type RunCheckoutAutoApplyParams = {
-  /** C1 snapshot — platform emptiness = `promotionCode == null`. */
-  promotionCode: string | null;
-  /** C1 snapshot — store emptiness = no `storePromotionsByStoreId[storeId]?.code`. */
-  storePromotionsByStoreId: Record<string, StorePromotionSelection>;
+  /** C1 snapshot — platform lane empty when no codes are applied. */
+  platformPromotionCodes: string[];
+  /** C1 snapshot — store emptiness = no promotions on that store lane. */
+  storePromotionsByStoreId: Record<
+    string,
+    StorePromotionSelection | StorePromotionSelection[] | null | undefined
+  >;
   storeIds: string[];
   platformSubtotal: number;
   storeSubtotals: Record<string, number>;
@@ -114,16 +121,12 @@ export type RunCheckoutAutoApplyParams = {
   fetchPlatformPromotions?: () => Promise<AutoApplyListPromotion[]>;
   /** Test seam — overrides `client.query` per storeId. */
   fetchStorePromotions?: (storeId: string) => Promise<AutoApplyListPromotion[]>;
-  setPromotion: (code: string | null) => void;
-  setPromotionName: (name: string | null) => void;
-  setPromotionDiscount: (amount: number) => void;
-  setPromotionType: (type: string | null) => void;
-  /** Catalog value used to recompute shipping discounts after the fee loads. */
-  setPromotionDiscountValue?: (value: number | null) => void;
-  setPromotionMaxDiscountAmount?: (value: number | null) => void;
-  setPromotionFreeUnits: (freeUnits: number | null) => void;
-  setPromotionProductId: (productId: string | null) => void;
+  setPlatformPromotions: (promotions: AppliedPlatformPromotion[]) => void;
   setStorePromotion: (storeId: string, promotion: StorePromotionSelection) => void;
+  setStorePromotionsForStore?: (
+    storeId: string,
+    promotions: NonNullable<StorePromotionSelection>[],
+  ) => void;
   /**
    * Preferred N-store write — one state update for every store winner.
    * Falls back to repeated `setStorePromotion` when omitted (tests / older callers).
@@ -203,27 +206,21 @@ async function scoreLaneCandidates(
 
 function applyPlatformWinner(
   winner: ScoredWithConditions,
-  setters: Pick<
-    RunCheckoutAutoApplyParams,
-    | 'setPromotion'
-    | 'setPromotionName'
-    | 'setPromotionDiscount'
-    | 'setPromotionType'
-    | 'setPromotionDiscountValue'
-    | 'setPromotionMaxDiscountAmount'
-    | 'setPromotionFreeUnits'
-    | 'setPromotionProductId'
-  >,
+  setters: Pick<RunCheckoutAutoApplyParams, 'setPlatformPromotions'>,
 ): void {
   const productId = parseStorePromotionConditions(winner.listConditions).productId ?? null;
-  setters.setPromotion(winner.validation.code);
-  setters.setPromotionName(winner.validation.name);
-  setters.setPromotionDiscount(winner.validation.discountAmount);
-  setters.setPromotionType(winner.type ?? null);
-  setters.setPromotionDiscountValue?.(winner.discountValue ?? null);
-  setters.setPromotionMaxDiscountAmount?.(winner.maxDiscountAmount ?? null);
-  setters.setPromotionFreeUnits(winner.validation.freeUnits ?? null);
-  setters.setPromotionProductId(productId);
+  setters.setPlatformPromotions([
+    {
+      code: winner.validation.code,
+      name: winner.validation.name,
+      discountAmount: winner.validation.discountAmount,
+      type: winner.type ?? null,
+      discountValue: winner.discountValue ?? null,
+      maxDiscountAmount: winner.maxDiscountAmount ?? null,
+      freeUnits: winner.validation.freeUnits ?? null,
+      productId,
+    },
+  ]);
 }
 
 function buildStorePromotionSelection(winner: ScoredWithConditions): StorePromotionSelection {
@@ -305,9 +302,9 @@ export async function runCheckoutAutoApply(
   params: RunCheckoutAutoApplyParams,
 ): Promise<RunCheckoutAutoApplyResult> {
   // C1 snapshot — before any I/O (UI-AA-006 / Mount Sequence step 5).
-  const platformEmpty = params.promotionCode == null;
+  const platformEmpty = params.platformPromotionCodes.length === 0;
   const emptyStoreIds = params.storeIds.filter(
-    (storeId) => !params.storePromotionsByStoreId[storeId]?.code,
+    (storeId) => !hasStoreLanePromotions(params.storePromotionsByStoreId, storeId),
   );
 
   const appliedStoreCodes: Record<string, string> = {};
@@ -329,16 +326,48 @@ export async function runCheckoutAutoApply(
   let platformWinner: ScoredWithConditions | undefined;
   const storeWinnerById = new Map<string, ScoredWithConditions>();
 
-  // Platform scoring overlaps store lanes; each store lane is scored one-at-a-time
-  // so N-store carts cannot cross validate results under load.
-  const platformTask = (async () => {
-    if (!platformEmpty) {
-      return;
+  // Store lanes first (MS-031); platform minimum / percentage uses merchandise after store item discounts.
+  for (const storeId of emptyStoreIds) {
+    const list = listByStoreId.get(storeId);
+    if (list == null) {
+      continue;
     }
 
     try {
+      const scored = await scoreLaneCandidates(list, {
+        subtotal: params.storeSubtotals[storeId] ?? 0,
+        storeId,
+        shippingFee: params.storeShippingFees?.[storeId] ?? 0,
+        lines: params.storeLinesByStoreId?.[storeId],
+        guestPhone: params.guestPhone,
+        validatePromotion: params.validatePromotion,
+      });
+      const ranked = rankAutoApplyPromotions(scored);
+      const winner = ranked[0] as ScoredWithConditions | undefined;
+      if (!winner) {
+        continue;
+      }
+      storeWinnerById.set(storeId, winner);
+    } catch {
+      // Soft-fail store lane.
+    }
+  }
+
+  if (platformEmpty) {
+    let hypotheticalStoreItemDiscount = 0;
+    for (const winner of storeWinnerById.values()) {
+      if (!isShippingPromotionType(winner.type)) {
+        hypotheticalStoreItemDiscount += Math.max(0, winner.validation.discountAmount);
+      }
+    }
+    const platformMerchBase = platformItemMerchandiseBaseAfterHypotheticalStoreItemDiscounts(
+      params.platformSubtotal,
+      hypotheticalStoreItemDiscount,
+    );
+
+    try {
       const scored = await scoreLaneCandidates(platformList, {
-        subtotal: params.platformSubtotal,
+        subtotal: platformMerchBase,
         shippingFee: params.platformShippingFee ?? 0,
         lines: params.platformLines,
         guestPhone: params.guestPhone,
@@ -349,37 +378,7 @@ export async function runCheckoutAutoApply(
     } catch {
       // Soft-fail platform lane.
     }
-  })();
-
-  const storeTask = (async () => {
-    for (const storeId of emptyStoreIds) {
-      const list = listByStoreId.get(storeId);
-      if (list == null) {
-        continue;
-      }
-
-      try {
-        const scored = await scoreLaneCandidates(list, {
-          subtotal: params.storeSubtotals[storeId] ?? 0,
-          storeId,
-          shippingFee: params.storeShippingFees?.[storeId] ?? 0,
-          lines: params.storeLinesByStoreId?.[storeId],
-          guestPhone: params.guestPhone,
-          validatePromotion: params.validatePromotion,
-        });
-        const ranked = rankAutoApplyPromotions(scored);
-        const winner = ranked[0] as ScoredWithConditions | undefined;
-        if (!winner) {
-          continue;
-        }
-        storeWinnerById.set(storeId, winner);
-      } catch {
-        // Soft-fail store lane.
-      }
-    }
-  })();
-
-  await Promise.all([platformTask, storeTask]);
+  }
 
   // Apply after every lane has scored. Store winners land in one provider write
   // so sibling lanes cannot drop when N>2 or when shipping updates interleave.
@@ -389,17 +388,15 @@ export async function runCheckoutAutoApply(
   }
 
   if (storeWinnerById.size > 0) {
-    const updates: Record<string, StorePromotionSelection> = {};
     for (const [storeId, winner] of storeWinnerById) {
-      updates[storeId] = buildStorePromotionSelection(winner);
+      const promotion = buildStorePromotionSelection(winner);
       appliedStoreCodes[storeId] = winner.validation.code;
-    }
-
-    if (params.setStorePromotions) {
-      params.setStorePromotions(updates);
-    } else {
-      for (const [storeId, promotion] of Object.entries(updates)) {
-        params.setStorePromotion(storeId, promotion);
+      if (promotion) {
+        if (params.setStorePromotionsForStore) {
+          params.setStorePromotionsForStore(storeId, [promotion]);
+        } else {
+          params.setStorePromotion(storeId, promotion);
+        }
       }
     }
   }

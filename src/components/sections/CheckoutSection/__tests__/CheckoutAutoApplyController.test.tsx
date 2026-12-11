@@ -71,23 +71,22 @@ vi.mock('@/lib/providers/CartProvider', () => ({
 }));
 
 const mockCheckout = {
-  promotionCode: null as string | null,
+  platformPromotions: [] as Array<{ code: string }>,
   storePromotionsByStoreId: {} as Record<string, unknown>,
   shippingByStoreId: {} as Record<string, { shippingOptionId: string; shippingFee: number }>,
-  setPromotion: vi.fn(),
-  setPromotionName: vi.fn(),
-  setPromotionDiscount: vi.fn(),
-  setPromotionType: vi.fn(),
-  setPromotionDiscountValue: vi.fn(),
-  setPromotionMaxDiscountAmount: vi.fn(),
-  setPromotionFreeUnits: vi.fn(),
-  setPromotionProductId: vi.fn(),
-  setStorePromotion: vi.fn(),
-  setStorePromotions: vi.fn(),
+  setPlatformPromotions: vi.fn(),
+  setStorePromotionsForStore: vi.fn(),
+  removePlatformPromotion: vi.fn(),
+  removeStorePromotion: vi.fn(),
+  setStackedPromotionDiscountTotal: vi.fn(),
 };
 
 vi.mock('@/lib/providers/CheckoutProvider', () => ({
   useCheckout: () => mockCheckout,
+  getCheckoutPromotionCodes: () => ({
+    platformPromotionCodes: mockCheckout.platformPromotions.map((p) => p.code),
+    storePromotionCodes: [],
+  }),
 }));
 
 vi.mock('@/lib/hooks/useAuth', () => ({
@@ -122,7 +121,7 @@ describe('CheckoutAutoApplyController', () => {
       },
     ];
     mockCart.selectedSubtotal = 100;
-    mockCheckout.promotionCode = null;
+    mockCheckout.platformPromotions = [];
     mockCheckout.storePromotionsByStoreId = {};
   });
 
@@ -199,9 +198,9 @@ describe('CheckoutAutoApplyController', () => {
       },
     ];
     mockCart.selectedSubtotal = 300;
-    mockCheckout.promotionCode = 'OLD_PLAT';
+    mockCheckout.platformPromotions = [{ code: 'OLD_PLAT' }];
     mockCheckout.storePromotionsByStoreId = {
-      'store-a': { code: 'OLD_STORE', name: 'Old', discountAmount: 10 },
+      'store-a': [{ code: 'OLD_STORE', name: 'Old', discountAmount: 10 }],
     };
 
     const nextFp = buildAutoApplyCartFingerprint([{ variantId: 'var-a', quantity: 3 }]);
@@ -213,11 +212,11 @@ describe('CheckoutAutoApplyController', () => {
       expect(runCheckoutAutoApply).toHaveBeenCalledTimes(1);
     });
 
-    expect(mockCheckout.setPromotion).toHaveBeenCalledWith(null);
-    expect(mockCheckout.setStorePromotions).toHaveBeenCalledWith({ 'store-a': null });
+    expect(mockCheckout.setPlatformPromotions).toHaveBeenCalledWith([]);
+    expect(mockCheckout.setStorePromotionsForStore).toHaveBeenCalledWith('store-a', []);
     expect(runCheckoutAutoApply).toHaveBeenCalledWith(
       expect.objectContaining({
-        promotionCode: null,
+        platformPromotionCodes: [],
         storePromotionsByStoreId: {},
       }),
     );
@@ -244,8 +243,8 @@ describe('CheckoutAutoApplyController', () => {
     runCheckoutAutoApply.mockClear();
 
     mockCheckout.storePromotionsByStoreId = {
-      'store-a': { code: 'AUTO_A', name: 'Auto A', discountAmount: 30 },
-      'store-b': { code: 'MANUAL_B', name: 'Manual B', discountAmount: 15 },
+      'store-a': [{ code: 'AUTO_A', name: 'Auto A', discountAmount: 30 }],
+      'store-b': [{ code: 'MANUAL_B', name: 'Manual B', discountAmount: 15 }],
     };
     rerender(<CheckoutAutoApplyController guestIdentityReady guestContactPhone="" />);
 
@@ -274,13 +273,13 @@ describe('CheckoutAutoApplyController', () => {
       expect(runCheckoutAutoApply).toHaveBeenCalled();
     });
 
-    mockCheckout.promotionCode = 'ONCE';
+    mockCheckout.platformPromotions = [{ code: 'ONCE' }];
     view.rerender(
       <CheckoutAutoApplyController guestIdentityReady guestContactPhone="0932937667" />,
     );
 
     await waitFor(() => {
-      expect(mockCheckout.setPromotion).toHaveBeenCalledWith(null);
+      expect(mockCheckout.removePlatformPromotion).toHaveBeenCalledWith('ONCE');
     });
   });
 });

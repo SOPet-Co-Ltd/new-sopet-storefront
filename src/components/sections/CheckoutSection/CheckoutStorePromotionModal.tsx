@@ -12,22 +12,32 @@ import {
   buildValidatePromotionsInput,
   useValidatePromotions,
 } from '@/lib/hooks/useValidatePromotions';
+import { buildAppliedPromotionsFromCodes } from '@/lib/checkout/buildAppliedPromotionsFromCodes';
 import {
+  buildPromotionKindLookup,
+  initialSelectedPromotionCodes,
+  isPromotionCheckboxDisabledByKind,
+  isPromotionCodeSelected,
+  normalizePromotionCodeKey,
+  promotionKindLimitMessage,
+  togglePromotionCodeInSet,
+  trySelectPromotionCodeInSet,
+} from '@/lib/checkout/promotionModalSelection';
+import {
+  PromotionValidationError,
   SoftPromotionIneligibilityError,
   guestPhoneForPromotionValidation,
+  typedCouponErrorMessage,
   validateCheckoutPromotionCode,
 } from '@/lib/checkout/validateCheckoutPromotion';
 import {
   estimatePromotionDiscount,
   formatStorePromotionDiscountLabel,
-  getInitialStorePromotionSelection,
   mergeListTimeEligibility,
-  parseStorePromotionConditions,
   type ListTimeBatchStatus,
   type PromotionEligibilityBatchItem,
   type PromotionEstimateCartLine,
   type StorePromotion,
-  type StorePromotionModalSelection,
   type StorePromotionSelection,
 } from '@/lib/checkout/storePromotionUtils';
 import { cn } from '@/lib/utils';
@@ -67,10 +77,10 @@ type CheckoutStorePromotionModalProps = {
   shippingFee?: number;
   /** Cart lines for BxGy Rule A/B preview (optional; omit → BxGy estimate ฿0). */
   cartLines?: PromotionEstimateCartLine[];
-  appliedPromotion: StorePromotionSelection;
+  appliedPromotions: NonNullable<StorePromotionSelection>[];
   guestContactPhone?: string;
   onClose: () => void;
-  onConfirm: (promotion: StorePromotionSelection) => void;
+  onConfirm: (promotions: NonNullable<StorePromotionSelection>[]) => void;
 };
 
 export function CheckoutStorePromotionModal({
@@ -80,7 +90,7 @@ export function CheckoutStorePromotionModal({
   storeSubtotal,
   shippingFee = 0,
   cartLines,
-  appliedPromotion,
+  appliedPromotions,
   guestContactPhone,
   onClose,
   onConfirm,
@@ -88,14 +98,13 @@ export function CheckoutStorePromotionModal({
   const isMobile = useIsMobile(768);
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const isGuest = !isAuthenticated;
-  const guestPhone = guestPhoneForPromotionValidation(isAuthenticated, guestContactPhone);
   const { promotions, loading, error } = useActiveStorePromotions(isOpen ? storeId : null);
   const { validatePromotion, validatingPromotion } = useCheckoutMutations();
   const { validatePromotions } = useValidatePromotions();
 
   const [manualCode, setManualCode] = useState('');
-  const [selection, setSelection] = useState<StorePromotionModalSelection>(() =>
-    getInitialStorePromotionSelection(appliedPromotion),
+  const [selectedCodes, setSelectedCodes] = useState<Set<string>>(() =>
+    initialSelectedPromotionCodes(appliedPromotions),
   );
   const [validatedPromotions, setValidatedPromotions] = useState<StorePromotion[]>([]);
   const [manualError, setManualError] = useState<string | null>(null);
@@ -119,6 +128,11 @@ export function CheckoutStorePromotionModal({
     return Array.from(byCode.values());
   }, [promotions, validatedPromotions]);
 
+  const promotionsKindLookup = useMemo(
+    () => buildPromotionKindLookup(allPromotions),
+    [allPromotions],
+  );
+
   const { available, unavailable, softEligibilityError } = useMemo(
     () =>
       mergeListTimeEligibility(
@@ -131,32 +145,59 @@ export function CheckoutStorePromotionModal({
     [allPromotions, batchItems, batchStatus, cartLines, isGuest, storeSubtotal],
   );
 
-  const selectedPromotion = useMemo(() => {
-    if (selection.type !== 'promo') return null;
-    return (
-      allPromotions.find(
-        (promotion) => promotion.code.toUpperCase() === selection.code.toUpperCase(),
-      ) ?? null
-    );
-  }, [allPromotions, selection]);
+  const orderedCodes = useMemo(() => {
+    const seen = new Set<string>();
+    const ordered: string[] = [];
+    const push = (code: string) => {
+      const key = normalizePromotionCodeKey(code);
+      if (seen.has(key)) return;
+      seen.add(key);
+      ordered.push(code);
+    };
+    for (const promotion of appliedPromotions) {
+      push(promotion.code);
+    }
+    for (const promotion of available) {
+      push(promotion.code);
+    }
+    for (const promotion of validatedPromotions) {
+      push(promotion.code);
+    }
+    for (const code of selectedCodes) {
+      if (!seen.has(code)) {
+        ordered.push(code);
+      }
+    }
+    return ordered;
+  }, [appliedPromotions, available, selectedCodes, validatedPromotions]);
 
   const footerDiscountAmount = useMemo(() => {
-    if (selection.type === 'none' || !selectedPromotion) return 0;
-    return estimatePromotionDiscount(selectedPromotion, storeSubtotal, cartLines, shippingFee);
-  }, [cartLines, selectedPromotion, selection, shippingFee, storeSubtotal]);
+    let total = 0;
+    for (const code of orderedCodes) {
+      if (!isPromotionCodeSelected(selectedCodes, code)) continue;
+      const promotion = allPromotions.find(
+        (candidate) => candidate.code.toUpperCase() === code.toUpperCase(),
+      );
+      if (!promotion) continue;
+      total += estimatePromotionDiscount(promotion, storeSubtotal, cartLines, shippingFee);
+    }
+    return total;
+  }, [allPromotions, cartLines, orderedCodes, selectedCodes, shippingFee, storeSubtotal]);
+
+  const selectedCount = selectedCodes.size;
 
   const listTimePending =
     promotions.length > 0 && (batchStatus === 'idle' || batchStatus === 'loading');
   // Hold skeleton until auth + catalog + list-time batch settle — avoids available/unavailable flash.
   const showListSkeleton = authLoading || loading || listTimePending;
-  const showApplyFooter = available.length > 0 || Boolean(appliedPromotion);
+  const showApplyFooter = available.length > 0 || appliedPromotions.length > 0;
 
   // Reset modal state when it opens/closes, adjusting state during render
   // instead of syncing via an effect (avoids an extra render pass).
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
     if (isOpen) {
-      setSelection(getInitialStorePromotionSelection(appliedPromotion));
+      setSelectedCodes(initialSelectedPromotionCodes(appliedPromotions));
       setManualCode('');
       setValidatedPromotions([]);
       setBatchStatus('idle');
@@ -243,7 +284,7 @@ export function CheckoutStorePromotionModal({
         storeId,
         shippingFee,
         lines: cartLines,
-        guestPhone,
+        guestPhone: guestPhoneForPromotionValidation(isAuthenticated, guestContactPhone),
         validatePromotion,
       });
 
@@ -251,36 +292,58 @@ export function CheckoutStorePromotionModal({
         (promotion) => promotion.code.toUpperCase() === result.code.toUpperCase(),
       );
 
-      if (matchedPromotion) {
-        setSelection({ type: 'promo', code: matchedPromotion.code });
-      } else {
-        setValidatedPromotions((prev) => [
-          ...prev,
-          {
-            id: result.code,
-            code: result.code,
-            name: result.name,
-            description: null,
-            type: 'fixed_amount',
-            discountValue: result.discountAmount,
-            minPurchaseAmount: null,
-            maxDiscountAmount: null,
-            expiresAt: null,
-            scope: 'store',
-            storeId,
-            conditions: null,
-            autoApply: false,
-            priority: 0,
-          },
-        ]);
-        setSelection({ type: 'promo', code: result.code });
+      const promoType = matchedPromotion?.type ?? result.type;
+      const codeToSelect = matchedPromotion?.code ?? result.code;
+      const lookup = matchedPromotion
+        ? promotionsKindLookup
+        : (() => {
+            const withHidden = new Map(promotionsKindLookup);
+            withHidden.set(normalizePromotionCodeKey(result.code), { type: promoType });
+            return withHidden;
+          })();
+
+      const nextSelected = trySelectPromotionCodeInSet(
+        selectedCodes,
+        codeToSelect,
+        promoType,
+        lookup,
+      );
+      if (!nextSelected) {
+        setManualError(promotionKindLimitMessage(promoType));
+        return;
       }
+
+      if (!matchedPromotion) {
+        const hiddenPromotion: StorePromotion = {
+          id: result.code,
+          code: result.code,
+          name: result.name,
+          description: null,
+          type: result.type ?? 'fixed_amount',
+          discountValue: result.discountAmount,
+          minPurchaseAmount: null,
+          maxDiscountAmount: null,
+          expiresAt: null,
+          scope: 'store',
+          storeId,
+          conditions: null,
+          autoApply: false,
+          priority: 0,
+        };
+        setValidatedPromotions((prev) => [...prev, hiddenPromotion]);
+      }
+
+      setSelectedCodes(nextSelected);
     } catch (err) {
       if (err instanceof SoftPromotionIneligibilityError) {
         setManualError(err.message);
         return;
       }
-      setManualError('โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว');
+      if (err instanceof PromotionValidationError) {
+        setManualError(err.message);
+        return;
+      }
+      setManualError(typedCouponErrorMessage(err, 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว'));
     }
   };
 
@@ -289,46 +352,33 @@ export function CheckoutStorePromotionModal({
     setIsConfirming(true);
 
     try {
-      if (selection.type === 'none') {
-        onConfirm(null);
+      if (selectedCodes.size === 0) {
+        onConfirm([]);
         onClose();
         return;
       }
 
-      const result = await validateCheckoutPromotionCode({
-        code: selection.code,
+      const applied = await buildAppliedPromotionsFromCodes({
+        selectedCodes,
+        orderedCodes,
+        allPromotions,
         subtotal: storeSubtotal,
         storeId,
         shippingFee,
         lines: cartLines,
-        guestPhone,
+        isAuthenticated,
+        guestContactPhone,
         validatePromotion,
       });
 
-      const matched = allPromotions.find(
-        (promotion) => promotion.code.toUpperCase() === result.code.toUpperCase(),
-      );
-      const productId = matched
-        ? (parseStorePromotionConditions(matched.conditions).productId ?? null)
-        : null;
-
-      onConfirm({
-        code: result.code,
-        name: result.name,
-        discountAmount: result.discountAmount,
-        type: matched?.type ?? null,
-        discountValue: matched?.discountValue ?? null,
-        maxDiscountAmount: matched?.maxDiscountAmount ?? null,
-        freeUnits: result.freeUnits ?? null,
-        productId,
-      });
+      onConfirm(applied);
       onClose();
     } catch (err) {
       if (err instanceof SoftPromotionIneligibilityError) {
         setConfirmError(err.message);
         return;
       }
-      setConfirmError('คูปองไม่ถูกต้อง หรือเงื่อนไขไม่ครบถ้วน');
+      setConfirmError(typedCouponErrorMessage(err, 'คูปองไม่ถูกต้อง หรือเงื่อนไขไม่ครบถ้วน'));
     } finally {
       setIsConfirming(false);
     }
@@ -346,6 +396,9 @@ export function CheckoutStorePromotionModal({
           <h2 className="sop-body-lg-medium text-sop-neutral-gray-200">
             เลือกส่วนลดร้านค้า {storeName}
           </h2>
+          <p className="sop-body-xs-regular text-sop-neutral-gray-400">
+            เลือกได้ส่วนลดสินค้า 1 โค้ด และส่วนลดค่าส่ง 1 โค้ด แล้วกดใช้ส่วนลดที่เลือก
+          </p>
           <div className="flex items-stretch gap-sop-16px">
             <div className="min-w-0 flex-1">
               <Input
@@ -414,7 +467,11 @@ export function CheckoutStorePromotionModal({
                 }}
                 data-testid="store-promotion-confirm-button"
               >
-                ใช้ส่วนลดนี้
+                {selectedCount === 0
+                  ? 'ไม่ใช้ส่วนลด'
+                  : selectedCount === 1
+                    ? 'ใช้ส่วนลดนี้'
+                    : `ใช้ส่วนลดที่เลือก (${selectedCount})`}
               </Button>
             </>
           ) : (
@@ -446,9 +503,13 @@ export function CheckoutStorePromotionModal({
             <PromoSection title="ใช้ได้ตอนนี้" count={available.length}>
               <div className="grid grid-cols-1 gap-sop-8px sm:grid-cols-2">
                 {available.map((promotion) => {
-                  const isSelected =
-                    selection.type === 'promo' &&
-                    selection.code.toUpperCase() === promotion.code.toUpperCase();
+                  const isSelected = isPromotionCodeSelected(selectedCodes, promotion.code);
+                  const kindBlocked = isPromotionCheckboxDisabledByKind({
+                    selectedCodes,
+                    promotionCode: promotion.code,
+                    promotionType: promotion.type,
+                    promotionsByCode: promotionsKindLookup,
+                  });
 
                   return (
                     <SelectableStorePromotionCard
@@ -456,15 +517,18 @@ export function CheckoutStorePromotionModal({
                       promotion={promotion}
                       storeSubtotal={storeSubtotal}
                       selected={isSelected}
-                      disabled={listTimePending}
-                      onSelect={() => setSelection({ type: 'promo', code: promotion.code })}
+                      disabled={listTimePending || kindBlocked}
+                      multiSelect
+                      onSelect={() =>
+                        setSelectedCodes((prev) => togglePromotionCodeInSet(prev, promotion.code))
+                      }
                     />
                   );
                 })}
                 {showApplyFooter ? (
                   <NoStoreDiscountCard
-                    selected={selection.type === 'none'}
-                    onSelect={() => setSelection({ type: 'none' })}
+                    selected={selectedCount === 0}
+                    onSelect={() => setSelectedCodes(new Set())}
                   />
                 ) : null}
               </div>

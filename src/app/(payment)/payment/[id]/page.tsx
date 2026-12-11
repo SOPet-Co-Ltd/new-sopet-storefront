@@ -152,6 +152,14 @@ export default function PaymentPage() {
     return refetch();
   }, [refetch]);
 
+  const handleBankTransferNext = useCallback(() => {
+    const orderId = payment?.orderId ?? (lookupMode === 'orderId' ? routeId : null);
+    if (!orderId) {
+      return;
+    }
+    router.push(`/thank-you/${orderId}`);
+  }, [lookupMode, payment?.orderId, routeId, router]);
+
   useEffect(() => {
     if (lookupMode !== 'paymentId' || hasTriedFallback.current || loading) {
       return;
@@ -292,6 +300,7 @@ export default function PaymentPage() {
           void refetch();
         }}
         onCheckStatus={handleCheckStatus}
+        onBankTransferNext={handleBankTransferNext}
         onExpired={() => {
           void refetch();
         }}

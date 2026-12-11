@@ -2,7 +2,14 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import type { StorePromotionSelection } from '@/lib/checkout/storePromotionUtils';
+import type {
+  AppliedPlatformPromotion,
+  AppliedStorePromotion,
+} from '@/lib/checkout/appliedPromotionTypes';
+import {
+  flattenStorePromotionCodes,
+  normalizeStorePromotionsByStoreId,
+} from '@/lib/checkout/appliedPromotionTypes';
 
 export type CheckoutStep = 'shipping' | 'payment' | 'review';
 
@@ -18,20 +25,10 @@ export type CheckoutState = {
   step: CheckoutStep;
   shippingByStoreId: Record<string, ShippingSelection>;
   selectedAddressId: string | null;
-  promotionCode: string | null;
-  promotionName: string | null;
-  promotionDiscount: number;
-  /** Platform promotion type (e.g. free_shipping) for checkout totals stacking. */
-  promotionType: string | null;
-  /** Catalog discountValue so shipping promos recompute after the fee loads. */
-  promotionDiscountValue: number | null;
-  /** Catalog maxDiscountAmount cap for platform shipping promos. */
-  promotionMaxDiscountAmount: number | null;
-  /** Platform BxGy Gate A — server freeUnits only. */
-  promotionFreeUnits: number | null;
-  /** Platform BxGy product P from conditions JSON. */
-  promotionProductId: string | null;
-  storePromotionsByStoreId: Record<string, StorePromotionSelection>;
+  platformPromotions: AppliedPlatformPromotion[];
+  storePromotionsByStoreId: Record<string, AppliedStorePromotion[]>;
+  /** Server previewStackedPromotions discount — drives checkout totals when set. */
+  stackedPromotionDiscountTotal: number | null;
   paymentMethod: PaymentMethod | null;
   requiredStoreIds: string[];
 };
@@ -41,38 +38,28 @@ function createInitialCheckoutState(): CheckoutState {
     step: 'shipping',
     shippingByStoreId: {},
     selectedAddressId: null,
-    promotionCode: null,
-    promotionName: null,
-    promotionDiscount: 0,
-    promotionType: null,
-    promotionDiscountValue: null,
-    promotionMaxDiscountAmount: null,
-    promotionFreeUnits: null,
-    promotionProductId: null,
+    platformPromotions: [],
     storePromotionsByStoreId: {},
+    stackedPromotionDiscountTotal: null,
     paymentMethod: null,
     requiredStoreIds: [],
   };
 }
 
 export type CheckoutContextValue = CheckoutState & {
-  /** True from pay-click until success navigation or failure unlock. Locks checkout UI. */
   isSubmitting: boolean;
   setIsSubmitting: (value: boolean) => void;
   setStep: (step: CheckoutStep) => void;
   setShipping: (storeId: string, selection: ShippingSelection) => void;
   setAddress: (addressId: string | null) => void;
-  setPromotion: (code: string | null) => void;
-  setPromotionName: (name: string | null) => void;
-  setPromotionDiscount: (amount: number) => void;
-  setPromotionType: (type: string | null) => void;
-  setPromotionDiscountValue: (value: number | null) => void;
-  setPromotionMaxDiscountAmount: (value: number | null) => void;
-  setPromotionFreeUnits: (freeUnits: number | null) => void;
-  setPromotionProductId: (productId: string | null) => void;
-  setStorePromotion: (storeId: string, promotion: StorePromotionSelection) => void;
-  /** Atomic multi-store write — keeps sibling lanes intact (N-store auto-apply / manual). */
-  setStorePromotions: (updates: Record<string, StorePromotionSelection>) => void;
+  setPlatformPromotions: (promotions: AppliedPlatformPromotion[]) => void;
+  addPlatformPromotion: (promotion: AppliedPlatformPromotion) => void;
+  removePlatformPromotion: (code: string) => void;
+  appendStorePromotion: (storeId: string, promotion: AppliedStorePromotion) => void;
+  removeStorePromotion: (storeId: string, code: string) => void;
+  setStorePromotionsForStore: (storeId: string, promotions: AppliedStorePromotion[]) => void;
+  setStorePromotions: (updates: Record<string, AppliedStorePromotion[]>) => void;
+  setStackedPromotionDiscountTotal: (amount: number | null) => void;
   setPaymentMethod: (method: PaymentMethod | null) => void;
   setRequiredStoreIds: (storeIds: string[]) => void;
   canAdvanceToPayment: () => boolean;
@@ -141,66 +128,108 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, selectedAddressId: addressId }));
   }, []);
 
-  const setPromotion = useCallback((code: string | null) => {
+  const setPlatformPromotions = useCallback((promotions: AppliedPlatformPromotion[]) => {
+    setState((prev) =>
+      prev.platformPromotions === promotions ? prev : { ...prev, platformPromotions: promotions },
+    );
+  }, []);
+
+  const addPlatformPromotion = useCallback((promotion: AppliedPlatformPromotion) => {
+    setState((prev) => {
+      const exists = prev.platformPromotions.some(
+        (applied) => applied.code.toUpperCase() === promotion.code.toUpperCase(),
+      );
+      if (exists) {
+        return prev;
+      }
+      return { ...prev, platformPromotions: [...prev.platformPromotions, promotion] };
+    });
+  }, []);
+
+  const removePlatformPromotion = useCallback((code: string) => {
+    const normalized = code.trim().toUpperCase();
     setState((prev) => ({
       ...prev,
-      promotionCode: code,
-      promotionDiscount: code ? prev.promotionDiscount : 0,
-      promotionName: code ? prev.promotionName : null,
-      promotionType: code ? prev.promotionType : null,
-      promotionDiscountValue: code ? prev.promotionDiscountValue : null,
-      promotionMaxDiscountAmount: code ? prev.promotionMaxDiscountAmount : null,
-      promotionFreeUnits: code ? prev.promotionFreeUnits : null,
-      promotionProductId: code ? prev.promotionProductId : null,
+      platformPromotions: prev.platformPromotions.filter(
+        (promotion) => promotion.code.toUpperCase() !== normalized,
+      ),
     }));
   }, []);
 
-  const setPromotionName = useCallback((name: string | null) => {
-    setState((prev) => ({ ...prev, promotionName: name }));
+  const appendStorePromotion = useCallback((storeId: string, promotion: AppliedStorePromotion) => {
+    setState((prev) => {
+      const lane = prev.storePromotionsByStoreId[storeId] ?? [];
+      const exists = lane.some(
+        (applied) => applied.code.toUpperCase() === promotion.code.toUpperCase(),
+      );
+      if (exists) {
+        return prev;
+      }
+      return {
+        ...prev,
+        storePromotionsByStoreId: {
+          ...prev.storePromotionsByStoreId,
+          [storeId]: [...lane, promotion],
+        },
+      };
+    });
   }, []);
 
-  const setPromotionDiscount = useCallback((amount: number) => {
-    setState((prev) => ({ ...prev, promotionDiscount: amount }));
+  const removeStorePromotion = useCallback((storeId: string, code: string) => {
+    const normalized = code.trim().toUpperCase();
+    setState((prev) => {
+      const lane = prev.storePromotionsByStoreId[storeId] ?? [];
+      const nextLane = lane.filter((promotion) => promotion.code.toUpperCase() !== normalized);
+      const storePromotionsByStoreId = { ...prev.storePromotionsByStoreId };
+      if (nextLane.length === 0) {
+        delete storePromotionsByStoreId[storeId];
+      } else {
+        storePromotionsByStoreId[storeId] = nextLane;
+      }
+      return { ...prev, storePromotionsByStoreId };
+    });
   }, []);
 
-  const setPromotionType = useCallback((type: string | null) => {
-    setState((prev) => ({ ...prev, promotionType: type }));
+  const setStorePromotionsForStore = useCallback(
+    (storeId: string, promotions: AppliedStorePromotion[]) => {
+      setState((prev) => {
+        const storePromotionsByStoreId = { ...prev.storePromotionsByStoreId };
+        if (promotions.length === 0) {
+          delete storePromotionsByStoreId[storeId];
+        } else {
+          storePromotionsByStoreId[storeId] = promotions;
+        }
+        return { ...prev, storePromotionsByStoreId };
+      });
+    },
+    [],
+  );
+
+  const setStorePromotions = useCallback((updates: Record<string, AppliedStorePromotion[]>) => {
+    setState((prev) => {
+      const normalized = normalizeStorePromotionsByStoreId(updates);
+      const unchanged = Object.entries(normalized).every(
+        ([storeId, lane]) => prev.storePromotionsByStoreId[storeId] === lane,
+      );
+      if (unchanged) {
+        return prev;
+      }
+      return {
+        ...prev,
+        storePromotionsByStoreId: {
+          ...prev.storePromotionsByStoreId,
+          ...normalized,
+        },
+      };
+    });
   }, []);
 
-  const setPromotionDiscountValue = useCallback((value: number | null) => {
-    setState((prev) => ({ ...prev, promotionDiscountValue: value }));
-  }, []);
-
-  const setPromotionMaxDiscountAmount = useCallback((value: number | null) => {
-    setState((prev) => ({ ...prev, promotionMaxDiscountAmount: value }));
-  }, []);
-
-  const setPromotionFreeUnits = useCallback((freeUnits: number | null) => {
-    setState((prev) => ({ ...prev, promotionFreeUnits: freeUnits }));
-  }, []);
-
-  const setPromotionProductId = useCallback((productId: string | null) => {
-    setState((prev) => ({ ...prev, promotionProductId: productId }));
-  }, []);
-
-  const setStorePromotion = useCallback((storeId: string, promotion: StorePromotionSelection) => {
-    setState((prev) => ({
-      ...prev,
-      storePromotionsByStoreId: {
-        ...prev.storePromotionsByStoreId,
-        [storeId]: promotion,
-      },
-    }));
-  }, []);
-
-  const setStorePromotions = useCallback((updates: Record<string, StorePromotionSelection>) => {
-    setState((prev) => ({
-      ...prev,
-      storePromotionsByStoreId: {
-        ...prev.storePromotionsByStoreId,
-        ...updates,
-      },
-    }));
+  const setStackedPromotionDiscountTotal = useCallback((amount: number | null) => {
+    setState((prev) =>
+      prev.stackedPromotionDiscountTotal === amount
+        ? prev
+        : { ...prev, stackedPromotionDiscountTotal: amount },
+    );
   }, []);
 
   const setPaymentMethod = useCallback((method: PaymentMethod | null) => {
@@ -219,16 +248,14 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
       setStep,
       setShipping,
       setAddress,
-      setPromotion,
-      setPromotionName,
-      setPromotionDiscount,
-      setPromotionType,
-      setPromotionDiscountValue,
-      setPromotionMaxDiscountAmount,
-      setPromotionFreeUnits,
-      setPromotionProductId,
-      setStorePromotion,
+      setPlatformPromotions,
+      addPlatformPromotion,
+      removePlatformPromotion,
+      appendStorePromotion,
+      removeStorePromotion,
+      setStorePromotionsForStore,
       setStorePromotions,
+      setStackedPromotionDiscountTotal,
       setPaymentMethod,
       setRequiredStoreIds,
       canAdvanceToPayment,
@@ -241,16 +268,14 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
       setStep,
       setShipping,
       setAddress,
-      setPromotion,
-      setPromotionName,
-      setPromotionDiscount,
-      setPromotionType,
-      setPromotionDiscountValue,
-      setPromotionMaxDiscountAmount,
-      setPromotionFreeUnits,
-      setPromotionProductId,
-      setStorePromotion,
+      setPlatformPromotions,
+      addPlatformPromotion,
+      removePlatformPromotion,
+      appendStorePromotion,
+      removeStorePromotion,
+      setStorePromotionsForStore,
       setStorePromotions,
+      setStackedPromotionDiscountTotal,
       setPaymentMethod,
       setRequiredStoreIds,
       canAdvanceToPayment,
@@ -268,4 +293,14 @@ export function useCheckout(): CheckoutContextValue {
     throw new Error('useCheckout must be used within CheckoutProvider');
   }
   return context;
+}
+
+/** Derived promotion lane codes for createOrder / preview. */
+export function getCheckoutPromotionCodes(
+  state: Pick<CheckoutState, 'platformPromotions' | 'storePromotionsByStoreId'>,
+): { platformPromotionCodes: string[]; storePromotionCodes: string[] } {
+  return {
+    platformPromotionCodes: state.platformPromotions.map((promotion) => promotion.code),
+    storePromotionCodes: flattenStorePromotionCodes(state.storePromotionsByStoreId),
+  };
 }

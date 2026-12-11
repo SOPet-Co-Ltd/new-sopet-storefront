@@ -363,18 +363,22 @@ describe('promotion-auto-apply integration', () => {
         expect(checkout).toBeDefined();
       });
 
-      checkout!.setPromotion('USER_PLAT');
-      checkout!.setPromotionName('User platform');
-      checkout!.setPromotionDiscount(5);
-      checkout!.setStorePromotion('store-a', {
+      checkout!.setPlatformPromotions([
+        {
+          code: 'USER_PLAT',
+          name: 'User platform',
+          discountAmount: 5,
+        },
+      ]);
+      checkout!.appendStorePromotion('store-a', {
         code: 'USER_STORE_A',
         name: 'User store A',
         discountAmount: 15,
       });
 
       await waitFor(() => {
-        expect(checkout!.promotionCode).toBe('USER_PLAT');
-        expect(checkout!.storePromotionsByStoreId['store-a']?.code).toBe('USER_STORE_A');
+        expect(checkout!.platformPromotions[0]?.code).toBe('USER_PLAT');
+        expect(checkout!.storePromotionsByStoreId['store-a']?.[0]?.code).toBe('USER_STORE_A');
       });
 
       const queriedStoreIds: string[] = [];
@@ -411,7 +415,7 @@ describe('promotion-auto-apply integration', () => {
       );
 
       const result = await runCheckoutAutoApply({
-        promotionCode: checkout!.promotionCode,
+        platformPromotionCodes: checkout!.platformPromotions.map((p) => p.code),
         storePromotionsByStoreId: checkout!.storePromotionsByStoreId,
         storeIds: ['store-a', 'store-b'],
         platformSubtotal: 500,
@@ -429,13 +433,15 @@ describe('promotion-auto-apply integration', () => {
         ],
         fetchStorePromotions,
         validatePromotion,
-        setPromotion: checkout!.setPromotion,
-        setPromotionName: checkout!.setPromotionName,
-        setPromotionDiscount: checkout!.setPromotionDiscount,
-        setPromotionType: checkout!.setPromotionType,
-        setPromotionFreeUnits: checkout!.setPromotionFreeUnits,
-        setPromotionProductId: checkout!.setPromotionProductId,
-        setStorePromotion: checkout!.setStorePromotion,
+        setPlatformPromotions: checkout!.setPlatformPromotions,
+        setStorePromotion: checkout!.setStorePromotionsForStore
+          ? (storeId, promotion) => {
+              if (promotion) {
+                checkout!.setStorePromotionsForStore(storeId, [promotion]);
+              }
+            }
+          : () => {},
+        setStorePromotionsForStore: checkout!.setStorePromotionsForStore,
       });
 
       expect(result.settled).toBe(true);
@@ -444,12 +450,12 @@ describe('promotion-auto-apply integration', () => {
 
       await waitFor(() => {
         // C1: prefilled unchanged
-        expect(checkout!.promotionCode).toBe('USER_PLAT');
-        expect(checkout!.promotionDiscount).toBe(5);
-        expect(checkout!.storePromotionsByStoreId['store-a']?.code).toBe('USER_STORE_A');
+        expect(checkout!.platformPromotions[0]?.code).toBe('USER_PLAT');
+        expect(checkout!.platformPromotions[0]?.discountAmount).toBe(5);
+        expect(checkout!.storePromotionsByStoreId['store-a']?.[0]?.code).toBe('USER_STORE_A');
         // Empty store-b filled independently
-        expect(checkout!.storePromotionsByStoreId['store-b']?.code).toBe('AUTO_B');
-        expect(checkout!.storePromotionsByStoreId['store-b']?.discountAmount).toBe(40);
+        expect(checkout!.storePromotionsByStoreId['store-b']?.[0]?.code).toBe('AUTO_B');
+        expect(checkout!.storePromotionsByStoreId['store-b']?.[0]?.discountAmount).toBe(40);
       });
 
       // Prefilled platform/store-a candidates must not be validated for overwrite
@@ -505,7 +511,7 @@ describe('promotion-auto-apply integration', () => {
       });
 
       const result = await runCheckoutAutoApply({
-        promotionCode: checkout!.promotionCode,
+        platformPromotionCodes: checkout!.platformPromotions.map((p) => p.code),
         storePromotionsByStoreId: checkout!.storePromotionsByStoreId,
         storeIds: ['store-a', 'store-b'],
         platformSubtotal: 500,
@@ -523,14 +529,13 @@ describe('promotion-auto-apply integration', () => {
         ],
         fetchStorePromotions,
         validatePromotion,
-        setPromotion: checkout!.setPromotion,
-        setPromotionName: checkout!.setPromotionName,
-        setPromotionDiscount: checkout!.setPromotionDiscount,
-        setPromotionType: checkout!.setPromotionType,
-        setPromotionFreeUnits: checkout!.setPromotionFreeUnits,
-        setPromotionProductId: checkout!.setPromotionProductId,
-        setStorePromotion: checkout!.setStorePromotion,
-        setStorePromotions: checkout!.setStorePromotions,
+        setPlatformPromotions: checkout!.setPlatformPromotions,
+        setStorePromotionsForStore: checkout!.setStorePromotionsForStore,
+        setStorePromotion: (storeId, promotion) => {
+          if (promotion) {
+            checkout!.setStorePromotionsForStore(storeId, [promotion]);
+          }
+        },
       });
 
       expect(result.settled).toBe(true);
@@ -538,16 +543,16 @@ describe('promotion-auto-apply integration', () => {
       expect(fetchStorePromotions).toHaveBeenCalledTimes(2);
 
       await waitFor(() => {
-        expect(checkout!.promotionCode).toBe('AUTO_PLAT');
-        expect(checkout!.storePromotionsByStoreId['store-a']?.code).toBe('AUTO_A');
-        expect(checkout!.storePromotionsByStoreId['store-a']?.discountAmount).toBe(30);
-        expect(checkout!.storePromotionsByStoreId['store-b']?.code).toBe('AUTO_B');
-        expect(checkout!.storePromotionsByStoreId['store-b']?.discountAmount).toBe(40);
+        expect(checkout!.platformPromotions[0]?.code).toBe('AUTO_PLAT');
+        expect(checkout!.storePromotionsByStoreId['store-a']?.[0]?.code).toBe('AUTO_A');
+        expect(checkout!.storePromotionsByStoreId['store-a']?.[0]?.discountAmount).toBe(30);
+        expect(checkout!.storePromotionsByStoreId['store-b']?.[0]?.code).toBe('AUTO_B');
+        expect(checkout!.storePromotionsByStoreId['store-b']?.[0]?.discountAmount).toBe(40);
       });
 
       // AC-012: independent winners — not a shared single code across stores
-      expect(checkout!.storePromotionsByStoreId['store-a']?.code).not.toBe(
-        checkout!.storePromotionsByStoreId['store-b']?.code,
+      expect(checkout!.storePromotionsByStoreId['store-a']?.[0]?.code).not.toBe(
+        checkout!.storePromotionsByStoreId['store-b']?.[0]?.code,
       );
 
       const validatedCodes = validatePromotion.mock.calls.map((c) => c[0].code).sort();
@@ -605,7 +610,7 @@ describe('promotion-auto-apply integration', () => {
       });
 
       await runCheckoutAutoApply({
-        promotionCode: null,
+        platformPromotionCodes: [],
         storePromotionsByStoreId: {},
         storeIds: ['store-a', 'store-b', 'store-c'],
         platformSubtotal: 900,
@@ -620,33 +625,34 @@ describe('promotion-auto-apply integration', () => {
           };
           return validation(amounts[input.code] ?? 0, input.code);
         },
-        setPromotion: checkout!.setPromotion,
-        setPromotionName: checkout!.setPromotionName,
-        setPromotionDiscount: checkout!.setPromotionDiscount,
-        setPromotionType: checkout!.setPromotionType,
-        setPromotionFreeUnits: checkout!.setPromotionFreeUnits,
-        setPromotionProductId: checkout!.setPromotionProductId,
-        setStorePromotion: checkout!.setStorePromotion,
-        setStorePromotions: checkout!.setStorePromotions,
+        setPlatformPromotions: checkout!.setPlatformPromotions,
+        setStorePromotionsForStore: checkout!.setStorePromotionsForStore,
+        setStorePromotion: (storeId, promotion) => {
+          if (promotion) {
+            checkout!.setStorePromotionsForStore(storeId, [promotion]);
+          }
+        },
       });
 
       await waitFor(() => {
-        expect(checkout!.storePromotionsByStoreId['store-a']?.code).toBe('AUTO_A');
-        expect(checkout!.storePromotionsByStoreId['store-b']?.code).toBe('AUTO_B');
-        expect(checkout!.storePromotionsByStoreId['store-c']?.code).toBe('AUTO_C');
+        expect(checkout!.storePromotionsByStoreId['store-a']?.[0]?.code).toBe('AUTO_A');
+        expect(checkout!.storePromotionsByStoreId['store-b']?.[0]?.code).toBe('AUTO_B');
+        expect(checkout!.storePromotionsByStoreId['store-c']?.[0]?.code).toBe('AUTO_C');
       });
 
       act(() => {
-        checkout!.setStorePromotion('store-b', {
+        checkout!.appendStorePromotion('store-b', {
           code: 'MANUAL_B',
           name: 'Manual B',
           discountAmount: 15,
         });
       });
 
-      expect(checkout!.storePromotionsByStoreId['store-a']?.code).toBe('AUTO_A');
-      expect(checkout!.storePromotionsByStoreId['store-b']?.code).toBe('MANUAL_B');
-      expect(checkout!.storePromotionsByStoreId['store-c']?.code).toBe('AUTO_C');
+      expect(checkout!.storePromotionsByStoreId['store-a']?.[0]?.code).toBe('AUTO_A');
+      expect(checkout!.storePromotionsByStoreId['store-b']?.map((p) => p.code)).toContain(
+        'MANUAL_B',
+      );
+      expect(checkout!.storePromotionsByStoreId['store-c']?.[0]?.code).toBe('AUTO_C');
       expect(fetchStorePromotions).toHaveBeenCalledTimes(3);
     });
 
@@ -661,7 +667,7 @@ describe('promotion-auto-apply integration', () => {
       });
 
       await runCheckoutAutoApply({
-        promotionCode: checkout!.promotionCode,
+        platformPromotionCodes: [],
         storePromotionsByStoreId: checkout!.storePromotionsByStoreId,
         storeIds: ['store-a'],
         platformSubtotal: 500,
@@ -687,17 +693,13 @@ describe('promotion-auto-apply integration', () => {
           },
         ],
         validatePromotion: vi.fn(async () => validation(100, 'SHOULD_NOT')),
-        setPromotion: checkout!.setPromotion,
-        setPromotionName: checkout!.setPromotionName,
-        setPromotionDiscount: checkout!.setPromotionDiscount,
-        setPromotionType: checkout!.setPromotionType,
-        setPromotionFreeUnits: checkout!.setPromotionFreeUnits,
-        setPromotionProductId: checkout!.setPromotionProductId,
-        setStorePromotion: checkout!.setStorePromotion,
+        setPlatformPromotions: checkout!.setPlatformPromotions,
+        setStorePromotionsForStore: checkout!.setStorePromotionsForStore,
+        setStorePromotion: () => {},
       });
 
       await waitFor(() => {
-        expect(checkout!.promotionCode).toBeNull();
+        expect(checkout!.platformPromotions).toEqual([]);
         expect(checkout!.storePromotionsByStoreId['store-a']).toBeUndefined();
       });
     });

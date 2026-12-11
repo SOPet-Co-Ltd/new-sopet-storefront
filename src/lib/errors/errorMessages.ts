@@ -102,6 +102,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.INVALID_PASSWORD]: 'รหัสผ่านไม่ถูกต้อง',
   [ERROR_CODES.INVALID_PAYOUT_AMOUNT]: 'จำนวนเงินจ่ายไม่ถูกต้อง',
   [ERROR_CODES.INVALID_PHONE]: 'เบอร์โทรศัพท์ไม่ถูกต้อง',
+  [ERROR_CODES.DUPLICATE_PROMOTION]: 'โค้ดส่วนลดซ้ำในรายการ',
   [ERROR_CODES.INVALID_PROMOTION]: 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว',
   [ERROR_CODES.INVALID_PROMOTION_DATE_RANGE]: 'ช่วงวันที่โปรโมชันไม่ถูกต้อง',
   [ERROR_CODES.INVALID_RATING]: 'คะแนนรีวิวไม่ถูกต้อง',
@@ -163,7 +164,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.PAYLOAD_TOO_LARGE]: 'ไฟล์หรือข้อมูลมีขนาดใหญ่เกินไป',
   [ERROR_CODES.PAYMENT_HELD_PORTION_BLOCKED]:
     'ไม่สามารถชำระเงินส่วนที่ถูกพักได้ในขณะนี้ เนื่องจากร้านค้าถูกระงับชั่วคราว',
-  [ERROR_CODES.PAYMENT_METHOD_ALREADY_EXISTS]: 'บัตรนี้ถูกบันทึกไว้แล้ว',
+  [ERROR_CODES.PAYMENT_METHOD_ALREADY_EXISTS]: 'บัตรใบนี้มีอยู่แล้วในบัญชี',
   [ERROR_CODES.PAYMENT_METHOD_NOT_FOUND]: 'ไม่พบวิธีการชำระเงิน',
   [ERROR_CODES.PAYMENT_NOT_CONFIRMABLE]: 'ไม่สามารถยืนยันการชำระเงินได้',
   [ERROR_CODES.PAYMENT_NOT_FOUND]: 'ไม่พบรายการชำระเงิน',
@@ -189,11 +190,14 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.PROMOTION_CUSTOMER_LIMIT]: 'คุณใช้โค้ดส่วนลดนี้ครบจำนวนครั้งแล้ว',
   [ERROR_CODES.PROMOTION_EXPIRED]: 'โค้ดส่วนลดหมดอายุแล้ว',
   [ERROR_CODES.PROMOTION_LIMIT]: 'โค้ดส่วนลดถูกใช้ครบจำนวนแล้ว',
-  [ERROR_CODES.PROMOTION_MIN_PURCHASE]: 'ยอดสั่งซื้อยังไม่ถึงขั้นต่ำของโค้ดส่วนลด',
+  [ERROR_CODES.PROMOTION_MIN_PURCHASE]:
+    'ไม่สามารถใช้โค้ดส่วนลดนี้ได้ เนื่องจากยอดสินค้ายังไม่ถึงขั้นต่ำ',
   [ERROR_CODES.PROMOTION_NOT_FOUND]: 'ไม่พบโค้ดส่วนลด',
   [ERROR_CODES.PROMOTION_NOT_STARTED]: 'โค้ดส่วนลดยังไม่เริ่มใช้งาน',
   [ERROR_CODES.PROMOTION_SCOPE]: 'โค้ดส่วนลดใช้ไม่ได้กับสินค้าในตะกร้า',
-  [ERROR_CODES.PROMOTION_STORE]: 'โค้ดส่วนลดใช้ได้เฉพาะร้านที่กำหนด',
+  [ERROR_CODES.PROMOTION_STACK_LIMIT]:
+    'ใช้ส่วนลดสินค้าหรือค่าส่งได้คนละ 1 โค้ด กรุณายกเลิกโค้ดเดิมก่อน',
+  [ERROR_CODES.PROMOTION_STORE]: 'โค้ดนี้ใช้กับร้านนี้ไม่ได้',
   [ERROR_CODES.QUANTITY_TOO_LARGE]: 'จำนวนสินค้ามากเกินไป',
   [ERROR_CODES.RATE_LIMIT_EXCEEDED]: 'มีการร้องขอมากเกินไป กรุณารอสักครู่แล้วลองใหม่',
   [ERROR_CODES.REACTIVATION_REQUEST_NOT_FOUND]: 'ไม่พบคำขอเปิดใช้งานร้าน',
@@ -396,6 +400,7 @@ const CODE_GROUPS: Record<string, ErrorCode[]> = {
     ERROR_CODES.PROMOTION_NOT_FOUND,
     ERROR_CODES.PROMOTION_NOT_STARTED,
     ERROR_CODES.PROMOTION_SCOPE,
+    ERROR_CODES.PROMOTION_STACK_LIMIT,
     ERROR_CODES.PROMOTION_STORE,
   ],
   Catalog: [

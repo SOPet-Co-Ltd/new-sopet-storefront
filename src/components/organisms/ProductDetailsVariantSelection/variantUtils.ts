@@ -38,27 +38,28 @@ export function parseVariantOptions(optionsJson: string | null): VariantOptions 
 }
 
 /**
- * Build option groups with stable key/value order so chips do not shuffle
- * when the API returns variants in a different order between requests.
+ * Option chips follow the order values were added. The API returns variants in
+ * that saved order, so the first time a value appears is its display position.
  */
 export function buildOptionGroups(
   variants: ProductVariant[] | null | undefined,
 ): Record<string, string[]> {
-  const groups: Record<string, Set<string>> = {};
+  const groups = new Map<string, string[]>();
 
   for (const variant of variants ?? []) {
     const options = parseVariantOptions(variant.optionsJson);
     for (const [key, value] of Object.entries(options)) {
-      if (!groups[key]) {
-        groups[key] = new Set();
+      const values = groups.get(key) ?? [];
+      if (!groups.has(key)) {
+        groups.set(key, values);
       }
-      groups[key].add(value);
+      if (!values.includes(value)) {
+        values.push(value);
+      }
     }
   }
 
-  const sortedKeys = Object.keys(groups).sort(compareStrings);
-
-  return Object.fromEntries(sortedKeys.map((key) => [key, [...groups[key]].sort(compareStrings)]));
+  return Object.fromEntries(groups);
 }
 
 export function findVariantByOptions(
@@ -167,6 +168,21 @@ export function getDefaultVariant(
   const pool = inStock.length > 0 ? inStock : variants;
 
   return [...pool].sort(byPriceThenId)[0] ?? null;
+}
+
+/**
+ * Options to preselect when every dimension has only one value.
+ * Multiple choices in any group return null so the customer still picks.
+ */
+export function singleChoiceOptions(
+  variants: ProductVariant[] | null | undefined,
+): VariantOptions | null {
+  const groups = buildOptionGroups(variants);
+  const keys = Object.keys(groups);
+  if (keys.length === 0) return null;
+  if (!keys.every((key) => groups[key].length === 1)) return null;
+
+  return Object.fromEntries(keys.map((key) => [key, groups[key][0]]));
 }
 
 export function getDefaultSelectedOptions(

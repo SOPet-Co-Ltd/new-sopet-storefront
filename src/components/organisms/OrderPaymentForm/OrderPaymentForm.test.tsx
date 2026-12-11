@@ -655,7 +655,7 @@ describe('OrderPaymentForm', () => {
         }}
         loading={false}
         error={undefined}
-        onCheckStatus={vi.fn()}
+        onBankTransferNext={vi.fn()}
         orderCreatedAt="2024-05-12T07:30:00.000Z"
       />,
     );
@@ -663,7 +663,10 @@ describe('OrderPaymentForm', () => {
     expect(screen.queryByTestId('payment-busy-back')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'กลับไปที่คำสั่งซื้อ' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /คัดลอกบัญชีธนาคาร/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'โอนเงินแล้ว ดำเนินการต่อ' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' }),
+    ).not.toBeInTheDocument();
   });
 
   it('hides bank-transfer instructions while choosing a new payment method', async () => {
@@ -679,7 +682,7 @@ describe('OrderPaymentForm', () => {
         }}
         loading={false}
         error={undefined}
-        onCheckStatus={vi.fn()}
+        onBankTransferNext={vi.fn()}
         onRetryPayment={vi.fn()}
         orderCreatedAt="2024-05-12T07:30:00.000Z"
       />,
@@ -692,7 +695,7 @@ describe('OrderPaymentForm', () => {
 
     expect(screen.queryByTestId('bank-transfer-waiting')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' }),
+      screen.queryByRole('button', { name: 'โอนเงินแล้ว ดำเนินการต่อ' }),
     ).not.toBeInTheDocument();
     expect(screen.getByTestId('payment-retry-panel')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'เลือกวิธีชำระเงินใหม่' })).toBeInTheDocument();
@@ -702,6 +705,6 @@ describe('OrderPaymentForm', () => {
 
     expect(screen.getByTestId('bank-transfer-waiting')).toBeInTheDocument();
     expect(screen.queryByTestId('payment-retry-panel')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'โอนเงินแล้ว ดำเนินการต่อ' })).toBeInTheDocument();
   });
 });

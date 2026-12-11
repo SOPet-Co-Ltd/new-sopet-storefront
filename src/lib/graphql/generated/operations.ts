@@ -17,7 +17,13 @@ export type ChangeCustomerPhoneMutationVariables = Exact<{
 export type ChangeCustomerPhoneMutation = {
   changeCustomerPhone: {
     pendingDeletion: boolean | null;
-    customer: { id: string; phone: string; email: string | null; fullName: string | null } | null;
+    customer: {
+      id: string;
+      phone: string;
+      email: string | null;
+      fullName: string | null;
+      marketingEmailOptIn: boolean;
+    } | null;
     tokens: { accessToken: string; refreshToken: string } | null;
   };
 };
@@ -149,7 +155,13 @@ export type VerifyCustomerOtpMutation = {
   verifyCustomerOtp: {
     pendingDeletion: boolean | null;
     reactivationToken: string | null;
-    customer: { id: string; phone: string; email: string | null; fullName: string | null } | null;
+    customer: {
+      id: string;
+      phone: string;
+      email: string | null;
+      fullName: string | null;
+      marketingEmailOptIn: boolean;
+    } | null;
     tokens: { accessToken: string; refreshToken: string } | null;
   };
 };
@@ -161,7 +173,13 @@ export type ReactivateAccountMutationVariables = Exact<{
 export type ReactivateAccountMutation = {
   reactivateAccount: {
     pendingDeletion: boolean | null;
-    customer: { id: string; phone: string; email: string | null; fullName: string | null } | null;
+    customer: {
+      id: string;
+      phone: string;
+      email: string | null;
+      fullName: string | null;
+      marketingEmailOptIn: boolean;
+    } | null;
     tokens: { accessToken: string; refreshToken: string } | null;
   };
 };
@@ -478,6 +496,7 @@ export type ValidatePromotionQuery = {
   validatePromotion: {
     code: string;
     name: string;
+    type: string;
     discountAmount: number;
     ineligibilityReason: string | null;
     freeUnits: number | null;
@@ -660,6 +679,7 @@ export type MeQuery = {
       fullName: string | null;
       profilePhotoUrl: string | null;
       dateOfBirth: string | null;
+      marketingEmailOptIn: boolean;
     } | null;
   };
 };
@@ -772,6 +792,14 @@ export type OrderConfirmationFieldsFragment = {
   discountAmount: number;
   total: number;
   paymentMethod: string;
+  promotionUsages: Array<{
+    promotionId: string;
+    code: string;
+    name: string;
+    scope: string;
+    storeId: string | null;
+    discountAmount: number;
+  }> | null;
   items: Array<{
     id: string;
     variantId: string;
@@ -827,6 +855,14 @@ export type OrderQuery = {
     discountAmount: number;
     total: number;
     paymentMethod: string;
+    promotionUsages: Array<{
+      promotionId: string;
+      code: string;
+      name: string;
+      scope: string;
+      storeId: string | null;
+      discountAmount: number;
+    }> | null;
     items: Array<{
       id: string;
       variantId: string;
@@ -862,6 +898,14 @@ export type ConfirmOrderDeliveredMutation = {
     discountAmount: number;
     total: number;
     paymentMethod: string;
+    promotionUsages: Array<{
+      promotionId: string;
+      code: string;
+      name: string;
+      scope: string;
+      storeId: string | null;
+      discountAmount: number;
+    }> | null;
     items: Array<{
       id: string;
       variantId: string;
@@ -1333,6 +1377,7 @@ export type UpdateProfileMutation = {
     fullName: string | null;
     profilePhotoUrl: string | null;
     dateOfBirth: string | null;
+    marketingEmailOptIn: boolean;
   };
 };
 
@@ -1411,6 +1456,27 @@ export type ValidatePromotionsQuery = {
       ineligibilityReason: string | null;
       discountAmount: number | null;
       freeUnits: number | null;
+    }>;
+  };
+};
+
+export type PreviewStackedPromotionsMutationVariables = Exact<{
+  input: Types.PreviewStackedPromotionsInput;
+}>;
+
+export type PreviewStackedPromotionsMutation = {
+  previewStackedPromotions: {
+    discountAmount: number;
+    freeUnits: number;
+    items: Array<{
+      id: string;
+      code: string;
+      name: string;
+      scope: string;
+      storeId: string | null;
+      type: string;
+      discountAmount: number;
+      freeUnits: number;
     }>;
   };
 };
@@ -1715,6 +1781,12 @@ export type ApprovedBrandsQuery = { approvedBrands: Array<{ id: string; name: st
 export type ApprovedTagsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type ApprovedTagsQuery = { approvedTags: Array<{ id: string; name: string; slug: string }> };
+
+export type UnsubscribeMarketingEmailMutationVariables = Exact<{
+  token: string;
+}>;
+
+export type UnsubscribeMarketingEmailMutation = { unsubscribeMarketingEmail: boolean };
 
 export type UploadImageMutationVariables = Exact<{
   base64: string;
@@ -2291,6 +2363,21 @@ export const OrderConfirmationFieldsFragmentDoc = {
           { kind: 'Field', name: { kind: 'Name', value: 'subtotal' } },
           { kind: 'Field', name: { kind: 'Name', value: 'shippingFee' } },
           { kind: 'Field', name: { kind: 'Name', value: 'discountAmount' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'promotionUsages' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'promotionId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'code' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'scope' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'storeId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'discountAmount' } },
+              ],
+            },
+          },
           { kind: 'Field', name: { kind: 'Name', value: 'total' } },
           { kind: 'Field', name: { kind: 'Name', value: 'paymentMethod' } },
           {
@@ -2622,6 +2709,7 @@ export const ChangeCustomerPhoneDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'email' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },
@@ -3017,6 +3105,7 @@ export const VerifyCustomerOtpDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'email' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },
@@ -3084,6 +3173,7 @@ export const ReactivateAccountDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'email' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },
@@ -3367,6 +3457,7 @@ export const ValidatePromotionDocument = {
               selections: [
                 { kind: 'Field', name: { kind: 'Name', value: 'code' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'type' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'discountAmount' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'ineligibilityReason' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'freeUnits' } },
@@ -3711,6 +3802,7 @@ export const MeDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'profilePhotoUrl' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'dateOfBirth' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },
@@ -4997,6 +5089,7 @@ export const UpdateProfileDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'profilePhotoUrl' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'dateOfBirth' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
               ],
             },
           },
@@ -5129,6 +5222,72 @@ export const ValidatePromotionsDocument = {
     },
   ],
 } as unknown as DocumentNode<ValidatePromotionsQuery, ValidatePromotionsQueryVariables>;
+export const PreviewStackedPromotionsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'PreviewStackedPromotions' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'PreviewStackedPromotionsInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'previewStackedPromotions' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'discountAmount' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeUnits' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'items' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'code' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'scope' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'storeId' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'type' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'discountAmount' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'freeUnits' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  PreviewStackedPromotionsMutation,
+  PreviewStackedPromotionsMutationVariables
+>;
 export const RecommendedProductsDocument = {
   kind: 'Document',
   definitions: [
@@ -6064,6 +6223,45 @@ export const ApprovedTagsDocument = {
     },
   ],
 } as unknown as DocumentNode<ApprovedTagsQuery, ApprovedTagsQueryVariables>;
+export const UnsubscribeMarketingEmailDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UnsubscribeMarketingEmail' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'token' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'unsubscribeMarketingEmail' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'token' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'token' } },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UnsubscribeMarketingEmailMutation,
+  UnsubscribeMarketingEmailMutationVariables
+>;
 export const UploadImageDocument = {
   kind: 'Document',
   definitions: [

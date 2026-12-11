@@ -24,26 +24,25 @@ function variant(
 }
 
 describe('buildOptionGroups', () => {
-  it('returns option values in stable sorted order regardless of variant order', () => {
-    const variantsA = [
-      variant({ id: 'v1', price: 100, optionsJson: '{"test":"test2"}' }),
-      variant({ id: 'v2', price: 80, optionsJson: '{"test":"Test"}' }),
-      variant({ id: 'v3', price: 90, optionsJson: '{"test":"test"}' }),
+  it('keeps option values in the order they were added, not alphabetical', () => {
+    const variants = [
+      variant({ id: 'v1', price: 100, optionsJson: '{"Size":"S"}' }),
+      variant({ id: 'v2', price: 90, optionsJson: '{"Size":"M"}' }),
+      variant({ id: 'v3', price: 80, optionsJson: '{"Size":"L"}' }),
+      variant({ id: 'v4', price: 70, optionsJson: '{"Size":"XL"}' }),
     ];
-    const variantsB = [...variantsA].reverse();
 
-    expect(buildOptionGroups(variantsA).test).toEqual(buildOptionGroups(variantsB).test);
-    // Stable th-locale order (numeric + case/variant sensitive)
-    expect(buildOptionGroups(variantsA).test).toEqual(['test', 'Test', 'test2']);
+    expect(buildOptionGroups(variants).Size).toEqual(['S', 'M', 'L', 'XL']);
   });
 
-  it('sorts option keys stably', () => {
+  it('keeps option groups in the order they first appear', () => {
     const variants = [
       variant({ id: 'v1', price: 100, optionsJson: '{"size":"M","color":"Red"}' }),
       variant({ id: 'v2', price: 100, optionsJson: '{"size":"L","color":"Blue"}' }),
     ];
 
-    expect(Object.keys(buildOptionGroups(variants))).toEqual(['color', 'size']);
+    expect(Object.keys(buildOptionGroups(variants))).toEqual(['size', 'color']);
+    expect(buildOptionGroups(variants).size).toEqual(['M', 'L']);
   });
 });
 

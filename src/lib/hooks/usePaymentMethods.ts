@@ -145,11 +145,13 @@ export function usePaymentMethods(): UsePaymentMethodsResult {
     [data?.paymentMethods, setDefaultMutation],
   );
 
+  const refetchPaymentMethods = useCallback(() => refetch(), [refetch]);
+
   return {
     paymentMethods: data?.paymentMethods ?? [],
     loading: isAuthenticated && loading,
     error: toHookError(error),
-    refetch: () => refetch(),
+    refetch: refetchPaymentMethods,
     addPaymentMethod,
     deletePaymentMethod,
     setDefaultPaymentMethod,

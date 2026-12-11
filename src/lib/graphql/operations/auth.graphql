@@ -25,6 +25,7 @@ mutation VerifyCustomerOtp($input: VerifyCustomerOtpInput!) {
       phone
       email
       fullName
+      marketingEmailOptIn
     }
     pendingDeletion
     reactivationToken
@@ -42,6 +43,7 @@ mutation ReactivateAccount($input: ReactivateAccountInput!) {
       phone
       email
       fullName
+      marketingEmailOptIn
     }
     pendingDeletion
     tokens {

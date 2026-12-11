@@ -17,7 +17,13 @@ export type ChangeCustomerPhoneMutationVariables = Exact<{
 export type ChangeCustomerPhoneMutation = {
   changeCustomerPhone: {
     pendingDeletion: boolean | null;
-    customer: { id: string; phone: string; email: string | null; fullName: string | null } | null;
+    customer: {
+      id: string;
+      phone: string;
+      email: string | null;
+      fullName: string | null;
+      marketingEmailOptIn: boolean;
+    } | null;
     tokens: { accessToken: string; refreshToken: string } | null;
   };
 };
@@ -149,7 +155,13 @@ export type VerifyCustomerOtpMutation = {
   verifyCustomerOtp: {
     pendingDeletion: boolean | null;
     reactivationToken: string | null;
-    customer: { id: string; phone: string; email: string | null; fullName: string | null } | null;
+    customer: {
+      id: string;
+      phone: string;
+      email: string | null;
+      fullName: string | null;
+      marketingEmailOptIn: boolean;
+    } | null;
     tokens: { accessToken: string; refreshToken: string } | null;
   };
 };
@@ -161,7 +173,13 @@ export type ReactivateAccountMutationVariables = Exact<{
 export type ReactivateAccountMutation = {
   reactivateAccount: {
     pendingDeletion: boolean | null;
-    customer: { id: string; phone: string; email: string | null; fullName: string | null } | null;
+    customer: {
+      id: string;
+      phone: string;
+      email: string | null;
+      fullName: string | null;
+      marketingEmailOptIn: boolean;
+    } | null;
     tokens: { accessToken: string; refreshToken: string } | null;
   };
 };
@@ -2691,6 +2709,7 @@ export const ChangeCustomerPhoneDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'email' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },
@@ -3086,6 +3105,7 @@ export const VerifyCustomerOtpDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'email' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },
@@ -3153,6 +3173,7 @@ export const ReactivateAccountDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'email' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },

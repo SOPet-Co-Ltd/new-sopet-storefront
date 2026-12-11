@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('token=abc'),
 }));
 
-vi.mock('@apollo/client', () => ({
+vi.mock('@apollo/client/react', () => ({
   useMutation: () => [unsubscribe, { loading: false, error: undefined }],
 }));
 

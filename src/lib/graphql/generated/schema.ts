@@ -1046,9 +1046,32 @@ export type MarketingEmailDeliveryType = {
   status: MarketingDeliveryStatus;
 };
 
+export type MarketingEmailOverviewType = {
+  __typename?: 'MarketingEmailOverviewType';
+  campaignDraftCount: Scalars['Int']['output'];
+  campaignFailedCount: Scalars['Int']['output'];
+  campaignSendingCount: Scalars['Int']['output'];
+  campaignSentCount: Scalars['Int']['output'];
+  campaignTotal: Scalars['Int']['output'];
+  deliveryTotals: MarketingCampaignStatsType;
+  recentCampaigns: Array<MarketingEmailRecentCampaignType>;
+  segmentCount: Scalars['Int']['output'];
+  templateCount: Scalars['Int']['output'];
+};
+
+export type MarketingEmailRecentCampaignType = {
+  __typename?: 'MarketingEmailRecentCampaignType';
+  completedAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  stats: MarketingCampaignStatsType;
+  status: MarketingCampaignStatus;
+};
+
 export type MarketingEmailSegmentType = {
   __typename?: 'MarketingEmailSegmentType';
   createdAt: Scalars['DateTime']['output'];
+  customerIds?: Maybe<Array<Scalars['String']['output']>>;
   hasPaidOrder?: Maybe<Scalars['Boolean']['output']>;
   id: Scalars['String']['output'];
   name: Scalars['String']['output'];
@@ -1114,7 +1137,6 @@ export type Mutation = {
   approveStoreRequest: StoreRequestType;
   approveTag: TagType;
   cancelPayoutRequest: PayoutType;
-  cancelScheduledMarketingEmailCampaign: MarketingEmailCampaignType;
   cancelVendorOrder: OrderType;
   changeCustomerPhone: CustomerAuthPayload;
   changePassword: MessagePayload;
@@ -1156,6 +1178,9 @@ export type Mutation = {
   deleteBrand: DeleteTaxonomyResultType;
   deleteCategory: DeleteTaxonomyResultType;
   deleteCustomerAddressAsAdmin: Scalars['Boolean']['output'];
+  deleteMarketingEmailCampaign: Scalars['Boolean']['output'];
+  deleteMarketingEmailSegment: Scalars['Boolean']['output'];
+  deleteMarketingEmailTemplate: Scalars['Boolean']['output'];
   deletePaymentMethod: Scalars['Boolean']['output'];
   deletePetType: DeleteTaxonomyResultType;
   deletePlatformAd: Scalars['Boolean']['output'];
@@ -1211,7 +1236,6 @@ export type Mutation = {
   revokeAdminInvitation: AdminInvitationType;
   revokeStoreApiKey: Scalars['Boolean']['output'];
   revokeStoreInvitation: StoreMemberInvitationType;
-  scheduleMarketingEmailCampaign: MarketingEmailCampaignType;
   sendCustomerOtp: SendCustomerOtpPayload;
   sendMarketingEmailCampaign: MarketingEmailCampaignType;
   sendTestEmailContentTemplate: Scalars['Boolean']['output'];
@@ -1246,6 +1270,8 @@ export type Mutation = {
   updateLoginPageImages: LoginPageImagesType;
   updateMarketingEmailAutomation: MarketingEmailAutomationType;
   updateMarketingEmailCampaign: MarketingEmailCampaignType;
+  updateMarketingEmailSegment: MarketingEmailSegmentType;
+  updateMarketingEmailTemplate: MarketingEmailTemplateType;
   updateOrderShippingAddressAsAdmin: OrderType;
   updateOrderStatus: OrderType;
   updatePetType: PetTypeType;
@@ -1380,10 +1406,6 @@ export type MutationApproveStoreRequestArgs = {
 };
 
 export type MutationApproveTagArgs = {
-  id: Scalars['String']['input'];
-};
-
-export type MutationCancelScheduledMarketingEmailCampaignArgs = {
   id: Scalars['String']['input'];
 };
 
@@ -1548,6 +1570,18 @@ export type MutationDeleteCategoryArgs = {
 
 export type MutationDeleteCustomerAddressAsAdminArgs = {
   customerId: Scalars['String']['input'];
+  id: Scalars['String']['input'];
+};
+
+export type MutationDeleteMarketingEmailCampaignArgs = {
+  id: Scalars['String']['input'];
+};
+
+export type MutationDeleteMarketingEmailSegmentArgs = {
+  id: Scalars['String']['input'];
+};
+
+export type MutationDeleteMarketingEmailTemplateArgs = {
   id: Scalars['String']['input'];
 };
 
@@ -1755,11 +1789,6 @@ export type MutationRevokeStoreInvitationArgs = {
   storeId?: InputMaybe<Scalars['String']['input']>;
 };
 
-export type MutationScheduleMarketingEmailCampaignArgs = {
-  id: Scalars['String']['input'];
-  scheduledAt: Scalars['DateTime']['input'];
-};
-
 export type MutationSendCustomerOtpArgs = {
   input: SendCustomerOtpInput;
 };
@@ -1909,6 +1938,16 @@ export type MutationUpdateMarketingEmailAutomationArgs = {
 export type MutationUpdateMarketingEmailCampaignArgs = {
   id: Scalars['String']['input'];
   input: UpdateMarketingEmailCampaignInput;
+};
+
+export type MutationUpdateMarketingEmailSegmentArgs = {
+  id: Scalars['String']['input'];
+  input: UpdateMarketingEmailSegmentInput;
+};
+
+export type MutationUpdateMarketingEmailTemplateArgs = {
+  id: Scalars['String']['input'];
+  input: UpdateMarketingEmailTemplateInput;
 };
 
 export type MutationUpdateOrderShippingAddressAsAdminArgs = {
@@ -2669,7 +2708,10 @@ export type Query = {
   marketingEmailCampaignDeliveries: MarketingEmailDeliveryConnection;
   marketingEmailCampaignStats: MarketingCampaignStatsType;
   marketingEmailCampaigns: MarketingEmailCampaignConnection;
+  marketingEmailOverview: MarketingEmailOverviewType;
+  marketingEmailSegment: MarketingEmailSegmentType;
   marketingEmailSegments: Array<MarketingEmailSegmentType>;
+  marketingEmailTemplate: MarketingEmailTemplateType;
   marketingEmailTemplates: Array<MarketingEmailTemplateType>;
   me: MeResult;
   myBrandProposals: Array<BrandType>;
@@ -2942,6 +2984,14 @@ export type QueryMarketingEmailCampaignStatsArgs = {
 export type QueryMarketingEmailCampaignsArgs = {
   limit?: Scalars['Int']['input'];
   page?: Scalars['Int']['input'];
+};
+
+export type QueryMarketingEmailSegmentArgs = {
+  id: Scalars['String']['input'];
+};
+
+export type QueryMarketingEmailTemplateArgs = {
+  id: Scalars['String']['input'];
 };
 
 export type QueryMyReviewsArgs = {
@@ -3967,6 +4017,18 @@ export type UpdateMarketingEmailCampaignInput = {
   previewText?: InputMaybe<Scalars['String']['input']>;
   segmentId?: InputMaybe<Scalars['String']['input']>;
   subject?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateMarketingEmailSegmentInput = {
+  filter?: InputMaybe<MarketingSegmentFilterInput>;
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateMarketingEmailTemplateInput = {
+  bodyHtml?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  previewText?: InputMaybe<Scalars['String']['input']>;
+  subjectTemplate?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdateOrderShippingAddressAsAdminInput = {

@@ -46,10 +46,10 @@ describe('SearchFilterSidebar taxonomy filters', () => {
     expect(sidebar.className).toMatch(/lg:overflow-y-auto/);
     expect(sidebar.className).toMatch(/lg:scrollbar-none/);
     expect(sidebar.className).toMatch(
-      /lg:top-\[calc\(6\.8125rem\+env\(safe-area-inset-top,0px\)\+1rem\)\]/,
+      /lg:top-\[calc\(7\.25rem\+env\(safe-area-inset-top,0px\)\+1rem\)\]/,
     );
     expect(sidebar.className).toMatch(
-      /lg:max-h-\[calc\(100dvh-\(6\.8125rem\+env\(safe-area-inset-top,0px\)\)-2rem\)\]/,
+      /lg:max-h-\[calc\(100dvh-\(7\.25rem\+env\(safe-area-inset-top,0px\)\)-2rem\)\]/,
     );
   });
 

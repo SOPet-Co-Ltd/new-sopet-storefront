@@ -27,7 +27,7 @@ describe('ErrorMessagesPage', () => {
     expect(toolbar.className).toMatch(/border-sop-neutral-grayalpha-200/);
     expect(toolbar.className).toMatch(/backdrop-blur/);
     // Sticks below the fixed site header, not under it at top-0
-    expect(toolbar.className).toMatch(/top-\[calc\(6\.3125rem/);
+    expect(toolbar.className).toMatch(/top-\[calc\(7\.25rem/);
     expect(toolbar).toContainElement(
       screen.getByRole('searchbox', { name: 'ค้นหารหัสข้อผิดพลาด' }),
     );

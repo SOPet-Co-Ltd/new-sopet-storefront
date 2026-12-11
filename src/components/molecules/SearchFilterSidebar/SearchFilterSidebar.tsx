@@ -442,8 +442,8 @@ export function SearchFilterSidebar({ className }: SearchFilterSidebarProps) {
     <aside
       className={cn(
         'overflow-hidden rounded-sop-20 bg-white pb-6 shadow-xs',
-        'lg:sticky lg:top-[calc(6.8125rem+env(safe-area-inset-top,0px)+1rem)]',
-        'lg:max-h-[calc(100dvh-(6.8125rem+env(safe-area-inset-top,0px))-2rem)] lg:overflow-y-auto',
+        'lg:sticky lg:top-[calc(7.25rem+env(safe-area-inset-top,0px)+1rem)]',
+        'lg:max-h-[calc(100dvh-(7.25rem+env(safe-area-inset-top,0px))-2rem)] lg:overflow-y-auto',
         'lg:[-ms-overflow-style:none] lg:scrollbar-none lg:[&::-webkit-scrollbar]:hidden',
         className,
       )}

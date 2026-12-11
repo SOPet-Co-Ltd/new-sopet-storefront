@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAuth } from '@/lib/hooks/useAuth';
+import { usePaymentMethods } from '@/lib/hooks/usePaymentMethods';
 import { CheckoutProvider } from '@/lib/providers/CheckoutProvider';
 import { createApolloTestWrapper } from '@/test/createApolloTestWrapper';
 import { CheckoutPaymentSelection } from './CheckoutPaymentSelection';
@@ -12,7 +14,7 @@ import {
 
 vi.mock('@/lib/hooks/useAuth', () => ({
   useAuth: vi.fn(() => ({
-    customer: null,
+    customer: { id: 'cust-1' },
     isAuthenticated: true,
     isLoading: false,
     pendingDeletion: false,
@@ -108,5 +110,56 @@ describe('CheckoutPaymentSelection saved card CVV', () => {
       savedPaymentMethodId: 'saved-card-1',
       cardSecurityCode: '123',
     });
+  });
+
+  it('checks save-for-next-time when the signed-in shopper has no card yet', async () => {
+    const user = userEvent.setup();
+    vi.mocked(usePaymentMethods).mockReturnValue({
+      paymentMethods: [],
+      loading: false,
+      error: undefined,
+      refetch: vi.fn(),
+      addPaymentMethod: vi.fn(),
+      deletePaymentMethod: vi.fn(),
+      setDefaultPaymentMethod: vi.fn(),
+    });
+
+    renderSelection();
+    await user.click(await screen.findByTestId('payment-method-card'));
+
+    expect(
+      screen.getByRole('checkbox', { name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น' }),
+    ).toBeChecked();
+  });
+
+  it('hides save-for-next-time when the shopper is a guest', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useAuth).mockReturnValue({
+      customer: null,
+      isAuthenticated: false,
+      isLoading: false,
+      pendingDeletion: false,
+      sendOtp: vi.fn(),
+      verifyOtp: vi.fn(),
+      reactivateAccount: vi.fn(),
+      logout: vi.fn(),
+    });
+    vi.mocked(usePaymentMethods).mockReturnValue({
+      paymentMethods: [],
+      loading: false,
+      error: undefined,
+      refetch: vi.fn(),
+      addPaymentMethod: vi.fn(),
+      deletePaymentMethod: vi.fn(),
+      setDefaultPaymentMethod: vi.fn(),
+    });
+
+    renderSelection();
+    await user.click(await screen.findByTestId('payment-method-card'));
+
+    expect(
+      screen.queryByRole('checkbox', { name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'ตั้งเป็นค่าเริ่มต้น' })).not.toBeInTheDocument();
   });
 });

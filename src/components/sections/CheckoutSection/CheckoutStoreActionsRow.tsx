@@ -122,7 +122,7 @@ export function CheckoutStoreActionsRow({
     <>
       <div className="flex w-full flex-col gap-sop-8px">
         <div
-          className="flex w-full items-stretch gap-sop-20px"
+          className="flex w-full items-stretch gap-sop-20px pb-sop-12px"
           data-testid={`checkout-store-actions-${storeId}`}
         >
           <CheckoutStoreActionButton

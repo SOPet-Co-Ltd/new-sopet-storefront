@@ -11,6 +11,8 @@ import {
 import {
   PromotionValidationError,
   SoftPromotionIneligibilityError,
+  promotionMinPurchaseMessage,
+  promotionStoreMismatchMessage,
   validateCheckoutPromotionCode,
 } from '@/lib/checkout/validateCheckoutPromotion';
 import {
@@ -637,6 +639,12 @@ export function getPromotionApplyErrorMessage(error: unknown): string {
   if (error instanceof PromotionValidationError) {
     return error.message;
   }
+
+  const storeMismatch = promotionStoreMismatchMessage(error);
+  if (storeMismatch) return storeMismatch;
+
+  const minPurchase = promotionMinPurchaseMessage(error);
+  if (minPurchase) return minPurchase;
 
   return getErrorMessage(error, 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว');
 }

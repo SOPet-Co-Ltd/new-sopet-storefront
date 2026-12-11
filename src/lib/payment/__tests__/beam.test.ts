@@ -186,6 +186,8 @@ describe('checkout card payment bridge', () => {
     getSavedPaymentMethodId: () => null as string | null,
     shouldUseSavedCard: () => false,
     getSaveCardForNextTime: () => false,
+    shouldRequireSaveNewCardBeforePay: () => false,
+    onSaveNewCardRequired: () => undefined,
   };
 
   beforeEach(() => {
@@ -283,13 +285,13 @@ describe('checkout card payment bridge', () => {
 
     registerCheckoutCardPaymentBridge(
       createCheckoutCardPaymentBridge({
+        ...savedHandlers,
         getCardForm: () => VALID_CARD_FORM,
         clearCardForm: vi.fn(),
         getSavedPaymentMethodId: () => 'saved-card-1',
         getSavedCardCvv: () => '',
         promptSavedCardCvv,
         shouldUseSavedCard: () => true,
-        getSaveCardForNextTime: () => false,
       }),
     );
 

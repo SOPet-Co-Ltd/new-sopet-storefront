@@ -17,7 +17,13 @@ export type ChangeCustomerPhoneMutationVariables = Exact<{
 export type ChangeCustomerPhoneMutation = {
   changeCustomerPhone: {
     pendingDeletion: boolean | null;
-    customer: { id: string; phone: string; email: string | null; fullName: string | null } | null;
+    customer: {
+      id: string;
+      phone: string;
+      email: string | null;
+      fullName: string | null;
+      marketingEmailOptIn: boolean;
+    } | null;
     tokens: { accessToken: string; refreshToken: string } | null;
   };
 };
@@ -149,7 +155,13 @@ export type VerifyCustomerOtpMutation = {
   verifyCustomerOtp: {
     pendingDeletion: boolean | null;
     reactivationToken: string | null;
-    customer: { id: string; phone: string; email: string | null; fullName: string | null } | null;
+    customer: {
+      id: string;
+      phone: string;
+      email: string | null;
+      fullName: string | null;
+      marketingEmailOptIn: boolean;
+    } | null;
     tokens: { accessToken: string; refreshToken: string } | null;
   };
 };
@@ -161,7 +173,13 @@ export type ReactivateAccountMutationVariables = Exact<{
 export type ReactivateAccountMutation = {
   reactivateAccount: {
     pendingDeletion: boolean | null;
-    customer: { id: string; phone: string; email: string | null; fullName: string | null } | null;
+    customer: {
+      id: string;
+      phone: string;
+      email: string | null;
+      fullName: string | null;
+      marketingEmailOptIn: boolean;
+    } | null;
     tokens: { accessToken: string; refreshToken: string } | null;
   };
 };
@@ -661,6 +679,7 @@ export type MeQuery = {
       fullName: string | null;
       profilePhotoUrl: string | null;
       dateOfBirth: string | null;
+      marketingEmailOptIn: boolean;
     } | null;
   };
 };
@@ -1358,6 +1377,7 @@ export type UpdateProfileMutation = {
     fullName: string | null;
     profilePhotoUrl: string | null;
     dateOfBirth: string | null;
+    marketingEmailOptIn: boolean;
   };
 };
 
@@ -1761,6 +1781,12 @@ export type ApprovedBrandsQuery = { approvedBrands: Array<{ id: string; name: st
 export type ApprovedTagsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type ApprovedTagsQuery = { approvedTags: Array<{ id: string; name: string; slug: string }> };
+
+export type UnsubscribeMarketingEmailMutationVariables = Exact<{
+  token: string;
+}>;
+
+export type UnsubscribeMarketingEmailMutation = { unsubscribeMarketingEmail: boolean };
 
 export type UploadImageMutationVariables = Exact<{
   base64: string;
@@ -2683,6 +2709,7 @@ export const ChangeCustomerPhoneDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'email' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },
@@ -3078,6 +3105,7 @@ export const VerifyCustomerOtpDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'email' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },
@@ -3145,6 +3173,7 @@ export const ReactivateAccountDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'email' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },
@@ -3773,6 +3802,7 @@ export const MeDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'profilePhotoUrl' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'dateOfBirth' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
                     ],
                   },
                 },
@@ -5059,6 +5089,7 @@ export const UpdateProfileDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'profilePhotoUrl' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'dateOfBirth' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'marketingEmailOptIn' } },
               ],
             },
           },
@@ -6192,6 +6223,45 @@ export const ApprovedTagsDocument = {
     },
   ],
 } as unknown as DocumentNode<ApprovedTagsQuery, ApprovedTagsQueryVariables>;
+export const UnsubscribeMarketingEmailDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UnsubscribeMarketingEmail' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'token' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'unsubscribeMarketingEmail' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'token' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'token' } },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UnsubscribeMarketingEmailMutation,
+  UnsubscribeMarketingEmailMutationVariables
+>;
 export const UploadImageDocument = {
   kind: 'Document',
   definitions: [

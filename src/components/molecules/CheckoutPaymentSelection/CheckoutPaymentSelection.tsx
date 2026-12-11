@@ -191,15 +191,37 @@ export function CheckoutPaymentSelection() {
   const paymentPanelRef = useRef<HTMLDivElement | null>(null);
   const saveCardButtonRef = useRef<HTMLButtonElement | null>(null);
   const hasSavedCardsRef = useRef(false);
+  const refetchPaymentMethodsRef = useRef(refetchPaymentMethods);
+  const [emptyPaymentMethodsResolved, setEmptyPaymentMethodsResolved] = useState(false);
   const [prevHasSavedCards, setPrevHasSavedCards] = useState<boolean | null>(null);
   const [prevSavedCardIdsKey, setPrevSavedCardIdsKey] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    refetchPaymentMethodsRef.current = refetchPaymentMethods;
+  }, [refetchPaymentMethods]);
+
+  if (!canSaveCard && emptyPaymentMethodsResolved) {
+    setEmptyPaymentMethodsResolved(false);
+  } else if (canSaveCard && paymentMethods.length > 0 && emptyPaymentMethodsResolved) {
+    setEmptyPaymentMethodsResolved(false);
+  } else if (
+    canSaveCard &&
+    !paymentMethodsLoading &&
+    paymentMethods.length === 0 &&
+    !emptyPaymentMethodsResolved
+  ) {
+    setEmptyPaymentMethodsResolved(true);
+  }
 
   const hasSavedCards = canSaveCard && paymentMethods.length > 0;
   const savedCardIdsKey = useMemo(
     () => paymentMethods.map((method) => method.id).join(','),
     [paymentMethods],
   );
-  const isFirstSavedCard = canSaveCard && !paymentMethodsLoading && paymentMethods.length === 0;
+  const isFirstSavedCard =
+    canSaveCard &&
+    paymentMethods.length === 0 &&
+    (emptyPaymentMethodsResolved || !paymentMethodsLoading);
   const saveCardLabel = isFirstSavedCard
     ? 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น'
     : 'ตั้งเป็นค่าเริ่มต้น';
@@ -243,8 +265,8 @@ export function CheckoutPaymentSelection() {
       return;
     }
 
-    void refetchPaymentMethods();
-  }, [canSaveCard, refetchPaymentMethods]);
+    void refetchPaymentMethodsRef.current();
+  }, [canSaveCard]);
 
   useEffect(() => {
     if (!canSaveCard) {
@@ -253,13 +275,13 @@ export function CheckoutPaymentSelection() {
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        void refetchPaymentMethods();
+        void refetchPaymentMethodsRef.current();
       }
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [canSaveCard, refetchPaymentMethods]);
+  }, [canSaveCard]);
 
   useLayoutEffect(() => {
     cardFormRef.current = cardForm;

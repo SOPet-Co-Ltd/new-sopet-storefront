@@ -229,6 +229,71 @@ describe('CheckoutPaymentSelection saved card CVV', () => {
     );
   });
 
+  it('does not refetch payment methods when toggling the first-card save checkbox', async () => {
+    const user = userEvent.setup();
+    const refetch = vi.fn();
+    vi.mocked(usePaymentMethods).mockImplementation(() => ({
+      paymentMethods: [],
+      loading: false,
+      error: undefined,
+      refetch: () => refetch(),
+      addPaymentMethod: vi.fn(),
+      deletePaymentMethod: vi.fn(),
+      setDefaultPaymentMethod: vi.fn(),
+    }));
+
+    renderSelection();
+    await user.click(await screen.findByTestId('payment-method-card'));
+
+    const callsAfterOpenCard = refetch.mock.calls.length;
+    expect(callsAfterOpenCard).toBeGreaterThanOrEqual(1);
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น',
+    });
+    await user.click(checkbox);
+    await user.click(checkbox);
+
+    expect(refetch.mock.calls.length).toBe(callsAfterOpenCard);
+  });
+
+  it('keeps the first-card save label during a background payment-methods refetch', async () => {
+    const user = userEvent.setup();
+    let paymentMethodsLoading = false;
+    vi.mocked(usePaymentMethods).mockImplementation(() => ({
+      paymentMethods: [],
+      loading: paymentMethodsLoading,
+      error: undefined,
+      refetch: vi.fn(),
+      addPaymentMethod: vi.fn(),
+      deletePaymentMethod: vi.fn(),
+      setDefaultPaymentMethod: vi.fn(),
+    }));
+
+    const Wrapper = createApolloTestWrapper();
+    const tree = (
+      <Wrapper>
+        <CheckoutProvider>
+          <CheckoutPaymentSelection />
+        </CheckoutProvider>
+      </Wrapper>
+    );
+    const { rerender } = render(tree);
+
+    await user.click(await screen.findByTestId('payment-method-card'));
+    expect(
+      screen.getByRole('checkbox', { name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น' }),
+    ).toBeInTheDocument();
+
+    paymentMethodsLoading = true;
+    rerender(tree);
+
+    expect(
+      screen.getByRole('checkbox', { name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'ตั้งเป็นค่าเริ่มต้น' })).not.toBeInTheDocument();
+  });
+
   it('hides save-for-next-time when the shopper is a guest', async () => {
     const user = userEvent.setup();
     vi.mocked(useAuth).mockReturnValue({

@@ -1,5 +1,9 @@
 import type { ActivePlatformPromotionsQuery } from '@/lib/graphql/generated/graphql';
 import { formatCheckoutPrice } from '@/components/sections/CheckoutSection/checkoutOrderItemUtils';
+import {
+  platformItemMerchandiseBase,
+  type StorePromotionLaneState,
+} from '@/lib/checkout/promotionStackBasis';
 
 export type PlatformPromotion = ActivePlatformPromotionsQuery['activePlatformPromotions'][number];
 
@@ -43,6 +47,27 @@ export function shouldClearAppliedPlatformPromotion(
   );
   if (!matched) return false;
   return isUnderMinPurchase(subtotal, matched.minPurchaseAmount);
+}
+
+/** Merchandise subtotal for platform min checks after applied store item discounts (MS-031). */
+export function platformMerchandiseSubtotalForMinPurchase(
+  orderMerchandiseSubtotal: number,
+  storePromotionsByStoreId: StorePromotionLaneState,
+): number {
+  return platformItemMerchandiseBase(orderMerchandiseSubtotal, storePromotionsByStoreId);
+}
+
+export function shouldClearAppliedPlatformPromotionWithStoreDiscounts(
+  promotionCode: string | null | undefined,
+  orderMerchandiseSubtotal: number,
+  promotions: Array<{ code: string; minPurchaseAmount?: number | null }>,
+  storePromotionsByStoreId: StorePromotionLaneState,
+): boolean {
+  const merchandiseBase = platformMerchandiseSubtotalForMinPurchase(
+    orderMerchandiseSubtotal,
+    storePromotionsByStoreId,
+  );
+  return shouldClearAppliedPlatformPromotion(promotionCode, merchandiseBase, promotions);
 }
 
 export function getInitialPlatformPromotionSelection(

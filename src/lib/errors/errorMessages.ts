@@ -193,7 +193,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.PROMOTION_NOT_FOUND]: 'ไม่พบโค้ดส่วนลด',
   [ERROR_CODES.PROMOTION_NOT_STARTED]: 'โค้ดส่วนลดยังไม่เริ่มใช้งาน',
   [ERROR_CODES.PROMOTION_SCOPE]: 'โค้ดส่วนลดใช้ไม่ได้กับสินค้าในตะกร้า',
-  [ERROR_CODES.PROMOTION_STORE]: 'โค้ดส่วนลดใช้ได้เฉพาะร้านที่กำหนด',
+  [ERROR_CODES.PROMOTION_STORE]: 'โค้ดนี้ใช้กับร้านนี้ไม่ได้',
   [ERROR_CODES.QUANTITY_TOO_LARGE]: 'จำนวนสินค้ามากเกินไป',
   [ERROR_CODES.RATE_LIMIT_EXCEEDED]: 'มีการร้องขอมากเกินไป กรุณารอสักครู่แล้วลองใหม่',
   [ERROR_CODES.REACTIVATION_REQUEST_NOT_FOUND]: 'ไม่พบคำขอเปิดใช้งานร้าน',

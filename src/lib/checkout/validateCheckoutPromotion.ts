@@ -100,6 +100,37 @@ export function extractPromotionErrorCode(error: unknown): string | null {
   return code;
 }
 
+function promotionErrorDetails(error: unknown): { storeName?: unknown } | null {
+  if (!error || typeof error !== 'object') return null;
+
+  const record = error as {
+    extensions?: { details?: { storeName?: unknown } };
+    graphQLErrors?: Array<{ extensions?: { details?: { storeName?: unknown } } }>;
+    errors?: Array<{ extensions?: { details?: { storeName?: unknown } } }>;
+  };
+
+  const direct = record.extensions?.details;
+  if (direct) return direct;
+
+  for (const graphError of record.graphQLErrors ?? record.errors ?? []) {
+    if (graphError.extensions?.details) return graphError.extensions.details;
+  }
+
+  return null;
+}
+
+/** Shopper copy when a code belongs to a different store than the checkout lane. */
+export function promotionStoreMismatchMessage(error: unknown): string | null {
+  if (extractPromotionErrorCode(error) !== 'PROMOTION_STORE') return null;
+
+  const storeName = promotionErrorDetails(error)?.storeName;
+  if (typeof storeName === 'string' && storeName.trim()) {
+    return `โค้ดนี้ใช้ได้เฉพาะร้าน ${storeName.trim()}`;
+  }
+
+  return 'โค้ดนี้ใช้กับร้านนี้ไม่ได้';
+}
+
 export function toValidatePromotionLines(
   lines: PromotionEstimateCartLine[] | ValidatePromotionLineInput[] | undefined,
   storeId?: string | null,

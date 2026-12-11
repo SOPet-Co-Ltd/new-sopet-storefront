@@ -3,6 +3,7 @@ import {
   SoftPromotionIneligibilityError,
   extractPromotionErrorCode,
   isCreateOrderHardEligibilityCode,
+  promotionStoreMismatchMessage,
   validateCheckoutPromotionCode,
 } from '@/lib/checkout/validateCheckoutPromotion';
 import { mapSoftIneligibilityReason } from '@/lib/checkout/storePromotionUtils';
@@ -149,6 +150,32 @@ describe('validateCheckoutPromotionCode lines + soft UX', () => {
         SOFT_REASON_FIXTURE_LABELS.GUEST_REQUIRED,
       );
     }
+  });
+});
+
+describe('promotionStoreMismatchMessage', () => {
+  it('names the store that owns the code', () => {
+    expect(
+      promotionStoreMismatchMessage({
+        graphQLErrors: [
+          {
+            message: 'PROMOTION_STORE',
+            extensions: {
+              code: 'PROMOTION_STORE',
+              details: { storeName: 'QA Limit Test 24Nov' },
+            },
+          },
+        ],
+      }),
+    ).toBe('โค้ดนี้ใช้ได้เฉพาะร้าน QA Limit Test 24Nov');
+  });
+
+  it('says the code does not apply to this store when the store name is missing', () => {
+    expect(
+      promotionStoreMismatchMessage({
+        graphQLErrors: [{ extensions: { code: 'PROMOTION_STORE' }, message: 'PROMOTION_STORE' }],
+      }),
+    ).toBe('โค้ดนี้ใช้กับร้านนี้ไม่ได้');
   });
 });
 

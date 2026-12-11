@@ -32,6 +32,7 @@ import {
   promotionKindFromType,
   promotionKindLimitMessage,
 } from '@/lib/checkout/promotionModalSelection';
+import { validateSubtotalForPlatformPromotion } from '@/lib/checkout/promotionStackBasis';
 import {
   prepareCardPayment,
   SavedCardCvvCancelledError,
@@ -238,11 +239,18 @@ export function useCheckoutSubmit(
               return lane.map((selection) => ({
                 storeId: group.storeId,
                 code: selection.code.trim(),
+                type: selection.type,
                 subtotal: group.subtotal,
                 shippingFee: shippingByStoreId[group.storeId]?.shippingFee ?? 0,
                 lines: toPromotionEstimateCartLines(group.items),
               }));
             }),
+            storePromotionsByStoreId,
+            platformPromotionsForValidate: platformPromotions.map((promotion) => ({
+              code: promotion.code,
+              type: promotion.type,
+              discountAmount: promotion.discountAmount,
+            })),
             cardToken: finalCardToken,
             cardSecurityCodeCipher: finalCardSecurityCodeCipher,
             savedPaymentMethodId: finalSavedPaymentMethodId,
@@ -565,6 +573,8 @@ function clearRejectedCheckoutPromotion(
 export async function applyCheckoutPromotionCode({
   code,
   subtotal,
+  orderMerchandiseSubtotal,
+  storePromotionsByStoreId,
   shippingFee,
   lines,
   guestPhone,
@@ -575,6 +585,9 @@ export async function applyCheckoutPromotionCode({
 }: {
   code: string;
   subtotal: number;
+  /** Full order merchandise — used with store lane to derive MS-031 validate subtotal. */
+  orderMerchandiseSubtotal?: number;
+  storePromotionsByStoreId?: import('@/lib/checkout/promotionStackBasis').StorePromotionLaneState;
   shippingFee?: number | null;
   lines?: import('@/lib/checkout/storePromotionUtils').PromotionEstimateCartLine[];
   promotions?: Array<{
@@ -587,6 +600,7 @@ export async function applyCheckoutPromotionCode({
   appliedPromotions?: ReadonlyArray<{
     code: string;
     type?: string | null;
+    discountAmount?: number;
   }>;
   validatePromotion: ReturnType<typeof useCheckoutMutations>['validatePromotion'];
   addPlatformPromotion: (
@@ -605,9 +619,22 @@ export async function applyCheckoutPromotionCode({
     }
   }
 
+  let validateMerchandiseSubtotal = subtotal;
+  if (orderMerchandiseSubtotal != null && storePromotionsByStoreId != null) {
+    validateMerchandiseSubtotal = validateSubtotalForPlatformPromotion(
+      catalogMatch?.type ?? null,
+      orderMerchandiseSubtotal,
+      storePromotionsByStoreId,
+      appliedPromotions.map((promotion) => ({
+        type: promotion.type,
+        discountAmount: promotion.discountAmount,
+      })),
+    );
+  }
+
   const validation = await validateCheckoutPromotionCode({
     code,
-    subtotal,
+    subtotal: validateMerchandiseSubtotal,
     shippingFee,
     lines,
     guestPhone,

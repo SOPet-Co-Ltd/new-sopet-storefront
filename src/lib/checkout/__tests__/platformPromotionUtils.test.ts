@@ -4,6 +4,7 @@ import {
   getPlatformPromotionSectionStage,
   isUnderMinPurchase,
   shouldClearAppliedPlatformPromotion,
+  shouldClearAppliedPlatformPromotionWithStoreDiscounts,
 } from '@/lib/checkout/platformPromotionUtils';
 
 describe('platformPromotionUtils', () => {
@@ -49,6 +50,35 @@ describe('platformPromotionUtils', () => {
 
     it('keeps FREESHIP when merchandise meets the minimum', () => {
       expect(shouldClearAppliedPlatformPromotion('FREESHIP', 2695, [freeship])).toBe(false);
+    });
+  });
+
+  describe('shouldClearAppliedPlatformPromotionWithStoreDiscounts', () => {
+    const plat500 = { code: 'PLAT500', minPurchaseAmount: 500 };
+    const storeItem200 = {
+      'store-1': [{ code: 'S200', name: 'S', discountAmount: 200, type: 'fixed_amount' }],
+    };
+
+    it('keeps platform code when post-store merchandise still meets minimum (750 - 200)', () => {
+      expect(
+        shouldClearAppliedPlatformPromotionWithStoreDiscounts(
+          'PLAT500',
+          750,
+          [plat500],
+          storeItem200,
+        ),
+      ).toBe(false);
+    });
+
+    it('clears platform code when post-store merchandise is below minimum (600 - 200)', () => {
+      expect(
+        shouldClearAppliedPlatformPromotionWithStoreDiscounts(
+          'PLAT500',
+          600,
+          [plat500],
+          storeItem200,
+        ),
+      ).toBe(true);
     });
   });
 

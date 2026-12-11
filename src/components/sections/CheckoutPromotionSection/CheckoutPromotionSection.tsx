@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { CloseIcon, PlusIcon, TicketSaleIcon } from '@/components/atoms/icons';
@@ -13,7 +13,8 @@ import {
   formatAvailablePromotionSuggestion,
   formatPlatformPromotionAppliedDescription,
   getPlatformPromotionSectionStage,
-  shouldClearAppliedPlatformPromotion,
+  platformMerchandiseSubtotalForMinPurchase,
+  shouldClearAppliedPlatformPromotionWithStoreDiscounts,
   type PlatformPromotionSectionStage,
   type PlatformPromotionSelection,
 } from '@/lib/checkout/platformPromotionUtils';
@@ -170,19 +171,47 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
     setPlatformPromotions,
     isSubmitting,
     shippingByStoreId,
+    storePromotionsByStoreId,
+    setStackedPromotionDiscountTotal,
   } = useCheckout();
   const [manualCode, setManualCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  if (!isSubmitting && !loadingPromotions && platformPromotions.length === 1) {
-    const onlyCode = platformPromotions[0]?.code;
-    if (shouldClearAppliedPlatformPromotion(onlyCode, subtotal, promotions)) {
-      setPlatformPromotions([]);
-      setManualCode('');
-      setError(null);
+  const platformValidateMerchandiseSubtotal = useMemo(
+    () => platformMerchandiseSubtotalForMinPurchase(subtotal, storePromotionsByStoreId),
+    [subtotal, storePromotionsByStoreId],
+  );
+
+  useEffect(() => {
+    if (isSubmitting || loadingPromotions || platformPromotions.length === 0) {
+      return;
     }
-  }
+    const stale = platformPromotions.filter((applied) =>
+      shouldClearAppliedPlatformPromotionWithStoreDiscounts(
+        applied.code,
+        subtotal,
+        promotions,
+        storePromotionsByStoreId,
+      ),
+    );
+    if (stale.length === 0) {
+      return;
+    }
+    setStackedPromotionDiscountTotal(null);
+    for (const promotion of stale) {
+      removePlatformPromotion(promotion.code);
+    }
+  }, [
+    isSubmitting,
+    loadingPromotions,
+    platformPromotions,
+    promotions,
+    removePlatformPromotion,
+    setStackedPromotionDiscountTotal,
+    storePromotionsByStoreId,
+    subtotal,
+  ]);
 
   const cartLines = useMemo(() => toPromotionEstimateCartLines(selectedItems), [selectedItems]);
 
@@ -207,7 +236,7 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
   } = usePromotionListTimeEligibility({
     promotions,
     catalogPromotions,
-    subtotal,
+    subtotal: platformValidateMerchandiseSubtotal,
     shippingFee: platformShippingFee,
     cartLines,
     context: { isGuest, cartLines },
@@ -258,7 +287,9 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
 
       await applyCheckoutPromotionCode({
         code: normalizedCode,
-        subtotal,
+        subtotal: platformValidateMerchandiseSubtotal,
+        orderMerchandiseSubtotal: subtotal,
+        storePromotionsByStoreId,
         shippingFee: platformShippingFee,
         lines: cartLines,
         promotions: promotions as StorePromotion[],
@@ -376,7 +407,7 @@ export function CheckoutPromotionSection({ guestContactPhone }: CheckoutPromotio
 
       <CheckoutPlatformPromotionModal
         isOpen={isModalOpen}
-        subtotal={subtotal}
+        subtotal={platformValidateMerchandiseSubtotal}
         shippingFee={platformShippingFee}
         cartLines={cartLines}
         appliedPromotions={platformPromotions}

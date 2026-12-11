@@ -185,6 +185,7 @@ export function CheckoutPaymentSelection() {
   const cardEntryModeRef = useRef(cardEntryMode);
   const selectedSavedCardIdRef = useRef(selectedSavedCardId);
   const saveCardForNextTimeRef = useRef(saveCardForNextTime);
+  saveCardForNextTimeRef.current = saveCardForNextTime;
   const savedCardCvvRef = useRef(savedCardCvv);
   const cvvPromptResolverRef = useRef<((cvv: string) => void) | null>(null);
   const cvvPromptRejectRef = useRef<((error: Error) => void) | null>(null);
@@ -199,7 +200,7 @@ export function CheckoutPaymentSelection() {
     [paymentMethods],
   );
   hasSavedCardsRef.current = hasSavedCards;
-  const isFirstSavedCard = canSaveCard && !paymentMethodsLoading && paymentMethods.length === 0;
+  const isFirstSavedCard = canSaveCard && paymentMethods.length === 0;
   const saveCardLabel = isFirstSavedCard
     ? 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น'
     : 'ตั้งเป็นค่าเริ่มต้น';
@@ -224,14 +225,6 @@ export function CheckoutPaymentSelection() {
       return;
     }
 
-    void refetchPaymentMethods();
-  }, [canSaveCard, refetchPaymentMethods]);
-
-  useEffect(() => {
-    if (!canSaveCard) {
-      return;
-    }
-
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         void refetchPaymentMethods();
@@ -246,10 +239,9 @@ export function CheckoutPaymentSelection() {
     cardFormRef.current = cardForm;
     cardEntryModeRef.current = cardEntryMode;
     selectedSavedCardIdRef.current = selectedSavedCardId;
-    saveCardForNextTimeRef.current = saveCardForNextTime;
     savedCardCvvRef.current = savedCardCvv;
     notifyCheckoutCardPaymentValidityChange();
-  }, [cardEntryMode, cardForm, saveCardForNextTime, savedCardCvv, selectedSavedCardId]);
+  }, [cardEntryMode, cardForm, savedCardCvv, selectedSavedCardId]);
 
   useLayoutEffect(() => {
     if (paymentMethod !== 'card' || paymentMethodsLoading) {

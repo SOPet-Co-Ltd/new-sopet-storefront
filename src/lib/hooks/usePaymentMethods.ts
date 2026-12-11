@@ -149,7 +149,7 @@ export function usePaymentMethods(): UsePaymentMethodsResult {
     paymentMethods: data?.paymentMethods ?? [],
     loading: isAuthenticated && loading,
     error: toHookError(error),
-    refetch: () => refetch(),
+    refetch: useCallback(() => refetch(), [refetch]),
     addPaymentMethod,
     deletePaymentMethod,
     setDefaultPaymentMethod,

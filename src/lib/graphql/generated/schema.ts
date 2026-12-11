@@ -525,6 +525,29 @@ export type CreateEmailContainerInput = {
   name: Scalars['String']['input'];
 };
 
+export type CreateMarketingEmailCampaignInput = {
+  audience: MarketingCampaignAudience;
+  bodyHtml: Scalars['String']['input'];
+  manualCustomerIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  name: Scalars['String']['input'];
+  previewText?: InputMaybe<Scalars['String']['input']>;
+  segmentId?: InputMaybe<Scalars['String']['input']>;
+  subject: Scalars['String']['input'];
+  templateId?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CreateMarketingEmailSegmentInput = {
+  filter: MarketingSegmentFilterInput;
+  name: Scalars['String']['input'];
+};
+
+export type CreateMarketingEmailTemplateInput = {
+  bodyHtml: Scalars['String']['input'];
+  name: Scalars['String']['input'];
+  previewText?: InputMaybe<Scalars['String']['input']>;
+  subjectTemplate: Scalars['String']['input'];
+};
+
 export type CreateOrderInput = {
   cartItemIds?: InputMaybe<Array<Scalars['String']['input']>>;
   guestEmail?: InputMaybe<Scalars['String']['input']>;
@@ -735,6 +758,7 @@ export type CustomerProfile = {
   email?: Maybe<Scalars['String']['output']>;
   fullName?: Maybe<Scalars['String']['output']>;
   id: Scalars['String']['output'];
+  marketingEmailOptIn: Scalars['Boolean']['output'];
   phone: Scalars['String']['output'];
   profilePhotoUrl?: Maybe<Scalars['String']['output']>;
 };
@@ -910,6 +934,147 @@ export type LoginPageImagesType = {
   mobileImageUrl?: Maybe<Scalars['String']['output']>;
 };
 
+export type MarketingAudienceMemberType = {
+  __typename?: 'MarketingAudienceMemberType';
+  email?: Maybe<Scalars['String']['output']>;
+  fullName?: Maybe<Scalars['String']['output']>;
+  id: Scalars['String']['output'];
+  phone: Scalars['String']['output'];
+};
+
+export type MarketingAudiencePreviewType = {
+  __typename?: 'MarketingAudiencePreviewType';
+  items: Array<MarketingAudienceMemberType>;
+  total: Scalars['Int']['output'];
+};
+
+export enum MarketingAutomationKey {
+  AbandonedCart = 'ABANDONED_CART',
+  Welcome = 'WELCOME',
+}
+
+export enum MarketingCampaignAudience {
+  AllSubscribers = 'ALL_SUBSCRIBERS',
+  Manual = 'MANUAL',
+  Segment = 'SEGMENT',
+}
+
+export type MarketingCampaignStatsType = {
+  __typename?: 'MarketingCampaignStatsType';
+  bounced: Scalars['Int']['output'];
+  clicked: Scalars['Int']['output'];
+  delivered: Scalars['Int']['output'];
+  failed: Scalars['Int']['output'];
+  opened: Scalars['Int']['output'];
+  sent: Scalars['Int']['output'];
+  skipped: Scalars['Int']['output'];
+  unsubscribed: Scalars['Int']['output'];
+};
+
+export enum MarketingCampaignStatus {
+  Cancelled = 'CANCELLED',
+  Draft = 'DRAFT',
+  Failed = 'FAILED',
+  Scheduled = 'SCHEDULED',
+  Sending = 'SENDING',
+  Sent = 'SENT',
+}
+
+export enum MarketingDeliveryStatus {
+  Bounced = 'BOUNCED',
+  Clicked = 'CLICKED',
+  Delivered = 'DELIVERED',
+  Failed = 'FAILED',
+  Opened = 'OPENED',
+  Queued = 'QUEUED',
+  Sent = 'SENT',
+  Skipped = 'SKIPPED',
+}
+
+export type MarketingEmailAutomationType = {
+  __typename?: 'MarketingEmailAutomationType';
+  bodyHtml: Scalars['String']['output'];
+  delayMinutes: Scalars['Int']['output'];
+  enabled: Scalars['Boolean']['output'];
+  key: MarketingAutomationKey;
+  previewText?: Maybe<Scalars['String']['output']>;
+  subject: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type MarketingEmailCampaignConnection = {
+  __typename?: 'MarketingEmailCampaignConnection';
+  items: Array<MarketingEmailCampaignType>;
+  total: Scalars['Int']['output'];
+};
+
+export type MarketingEmailCampaignType = {
+  __typename?: 'MarketingEmailCampaignType';
+  audience: MarketingCampaignAudience;
+  bodyHtml: Scalars['String']['output'];
+  completedAt?: Maybe<Scalars['DateTime']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  eligibleRecipientCount?: Maybe<Scalars['Int']['output']>;
+  id: Scalars['String']['output'];
+  manualCustomerIds: Array<Scalars['String']['output']>;
+  name: Scalars['String']['output'];
+  previewText?: Maybe<Scalars['String']['output']>;
+  scheduledAt?: Maybe<Scalars['DateTime']['output']>;
+  segmentId?: Maybe<Scalars['String']['output']>;
+  startedAt?: Maybe<Scalars['DateTime']['output']>;
+  status: MarketingCampaignStatus;
+  subject: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type MarketingEmailDeliveryConnection = {
+  __typename?: 'MarketingEmailDeliveryConnection';
+  items: Array<MarketingEmailDeliveryType>;
+  total: Scalars['Int']['output'];
+};
+
+export type MarketingEmailDeliveryType = {
+  __typename?: 'MarketingEmailDeliveryType';
+  clickedAt?: Maybe<Scalars['DateTime']['output']>;
+  customerId: Scalars['String']['output'];
+  email: Scalars['String']['output'];
+  failReason?: Maybe<Scalars['String']['output']>;
+  id: Scalars['String']['output'];
+  openedAt?: Maybe<Scalars['DateTime']['output']>;
+  sentAt?: Maybe<Scalars['DateTime']['output']>;
+  skipReason?: Maybe<Scalars['String']['output']>;
+  status: MarketingDeliveryStatus;
+};
+
+export type MarketingEmailSegmentType = {
+  __typename?: 'MarketingEmailSegmentType';
+  createdAt: Scalars['DateTime']['output'];
+  hasPaidOrder?: Maybe<Scalars['Boolean']['output']>;
+  id: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  neverOrdered?: Maybe<Scalars['Boolean']['output']>;
+  registeredWithinDays?: Maybe<Scalars['Int']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type MarketingEmailTemplateType = {
+  __typename?: 'MarketingEmailTemplateType';
+  bodyHtml: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  previewText?: Maybe<Scalars['String']['output']>;
+  subjectTemplate: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type MarketingSegmentFilterInput = {
+  customerIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  hasPaidOrder?: InputMaybe<Scalars['Boolean']['input']>;
+  neverOrdered?: InputMaybe<Scalars['Boolean']['input']>;
+  registeredWithinDays?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type MeResult = {
   __typename?: 'MeResult';
   customer?: Maybe<CustomerProfile>;
@@ -949,6 +1114,7 @@ export type Mutation = {
   approveStoreRequest: StoreRequestType;
   approveTag: TagType;
   cancelPayoutRequest: PayoutType;
+  cancelScheduledMarketingEmailCampaign: MarketingEmailCampaignType;
   cancelVendorOrder: OrderType;
   changeCustomerPhone: CustomerAuthPayload;
   changePassword: MessagePayload;
@@ -962,6 +1128,10 @@ export type Mutation = {
   createCategory: CategoryType;
   createCustomerAddressAsAdmin: SavedAddressType;
   createEmailContainer: EmailContainerType;
+  createMarketingCampaignFromTemplate: MarketingEmailCampaignType;
+  createMarketingEmailCampaign: MarketingEmailCampaignType;
+  createMarketingEmailSegment: MarketingEmailSegmentType;
+  createMarketingEmailTemplate: MarketingEmailTemplateType;
   createOrder: OrderType;
   createPayment: PaymentType;
   createPayout: PayoutType;
@@ -1041,7 +1211,9 @@ export type Mutation = {
   revokeAdminInvitation: AdminInvitationType;
   revokeStoreApiKey: Scalars['Boolean']['output'];
   revokeStoreInvitation: StoreMemberInvitationType;
+  scheduleMarketingEmailCampaign: MarketingEmailCampaignType;
   sendCustomerOtp: SendCustomerOtpPayload;
+  sendMarketingEmailCampaign: MarketingEmailCampaignType;
   sendTestEmailContentTemplate: Scalars['Boolean']['output'];
   setAdminActive: AdminTeamMemberType;
   setCategoryImage: CategoryType;
@@ -1061,6 +1233,7 @@ export type Mutation = {
   togglePromotion: PromotionType;
   toggleSaleCampaign: SaleCampaignType;
   triggerPayout: PayoutType;
+  unsubscribeMarketingEmail: Scalars['Boolean']['output'];
   updateAddress: SavedAddressType;
   updateBankTransferDetails: BankTransferSettingsType;
   updateBrand: BrandType;
@@ -1071,6 +1244,8 @@ export type Mutation = {
   updateEmailContainer: EmailContainerType;
   updateEmailContentTemplate: EmailContentTemplateType;
   updateLoginPageImages: LoginPageImagesType;
+  updateMarketingEmailAutomation: MarketingEmailAutomationType;
+  updateMarketingEmailCampaign: MarketingEmailCampaignType;
   updateOrderShippingAddressAsAdmin: OrderType;
   updateOrderStatus: OrderType;
   updatePetType: PetTypeType;
@@ -1208,6 +1383,10 @@ export type MutationApproveTagArgs = {
   id: Scalars['String']['input'];
 };
 
+export type MutationCancelScheduledMarketingEmailCampaignArgs = {
+  id: Scalars['String']['input'];
+};
+
 export type MutationCancelVendorOrderArgs = {
   orderId: Scalars['String']['input'];
   storeId?: InputMaybe<Scalars['String']['input']>;
@@ -1253,6 +1432,22 @@ export type MutationCreateCustomerAddressAsAdminArgs = {
 
 export type MutationCreateEmailContainerArgs = {
   input: CreateEmailContainerInput;
+};
+
+export type MutationCreateMarketingCampaignFromTemplateArgs = {
+  templateId: Scalars['String']['input'];
+};
+
+export type MutationCreateMarketingEmailCampaignArgs = {
+  input: CreateMarketingEmailCampaignInput;
+};
+
+export type MutationCreateMarketingEmailSegmentArgs = {
+  input: CreateMarketingEmailSegmentInput;
+};
+
+export type MutationCreateMarketingEmailTemplateArgs = {
+  input: CreateMarketingEmailTemplateInput;
 };
 
 export type MutationCreateOrderArgs = {
@@ -1560,8 +1755,17 @@ export type MutationRevokeStoreInvitationArgs = {
   storeId?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type MutationScheduleMarketingEmailCampaignArgs = {
+  id: Scalars['String']['input'];
+  scheduledAt: Scalars['DateTime']['input'];
+};
+
 export type MutationSendCustomerOtpArgs = {
   input: SendCustomerOtpInput;
+};
+
+export type MutationSendMarketingEmailCampaignArgs = {
+  id: Scalars['String']['input'];
 };
 
 export type MutationSendTestEmailContentTemplateArgs = {
@@ -1648,6 +1852,10 @@ export type MutationTriggerPayoutArgs = {
   input: TriggerPayoutInput;
 };
 
+export type MutationUnsubscribeMarketingEmailArgs = {
+  token: Scalars['String']['input'];
+};
+
 export type MutationUpdateAddressArgs = {
   id: Scalars['String']['input'];
   input: UpdateAddressInput;
@@ -1691,6 +1899,16 @@ export type MutationUpdateEmailContentTemplateArgs = {
 
 export type MutationUpdateLoginPageImagesArgs = {
   input: UpdateLoginPageImagesInput;
+};
+
+export type MutationUpdateMarketingEmailAutomationArgs = {
+  input: UpdateMarketingEmailAutomationInput;
+  key: MarketingAutomationKey;
+};
+
+export type MutationUpdateMarketingEmailCampaignArgs = {
+  id: Scalars['String']['input'];
+  input: UpdateMarketingEmailCampaignInput;
 };
 
 export type MutationUpdateOrderShippingAddressAsAdminArgs = {
@@ -1953,6 +2171,15 @@ export type OrderItemType = {
   variantOptions?: Maybe<Scalars['String']['output']>;
 };
 
+export type OrderPromotionApplicationType = {
+  __typename?: 'OrderPromotionApplicationType';
+  code: Scalars['String']['output'];
+  discountAmount: Scalars['Float']['output'];
+  name: Scalars['String']['output'];
+  scope: Scalars['String']['output'];
+  storeId?: Maybe<Scalars['String']['output']>;
+};
+
 export type OrderPromotionUsageType = {
   __typename?: 'OrderPromotionUsageType';
   code: Scalars['String']['output'];
@@ -2031,6 +2258,7 @@ export type OrderType = {
   items: Array<OrderItemType>;
   orderNumber: Scalars['String']['output'];
   paymentMethod: Scalars['String']['output'];
+  promotionApplications: Array<OrderPromotionApplicationType>;
   promotionUsages?: Maybe<Array<OrderPromotionUsageType>>;
   shippingAddress?: Maybe<OrderShippingAddressType>;
   shippingFee: Scalars['Float']['output'];
@@ -2190,6 +2418,14 @@ export type PreviewEmailContentTemplateInput = {
   subjectTemplate?: InputMaybe<Scalars['String']['input']>;
   textTemplate?: InputMaybe<Scalars['String']['input']>;
   variablesJson?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type PreviewMarketingAudienceInput = {
+  audience?: InputMaybe<MarketingCampaignAudience>;
+  campaignId?: InputMaybe<Scalars['String']['input']>;
+  filter?: InputMaybe<MarketingSegmentFilterInput>;
+  manualCustomerIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  segmentId?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type PreviewStackedPromotionItemType = {
@@ -2428,6 +2664,13 @@ export type Query = {
   latestPurchaseProduct?: Maybe<ProductType>;
   latestPurchaseProducts: Array<ProductType>;
   loginPageImages: LoginPageImagesType;
+  marketingEmailAutomations: Array<MarketingEmailAutomationType>;
+  marketingEmailCampaign: MarketingEmailCampaignType;
+  marketingEmailCampaignDeliveries: MarketingEmailDeliveryConnection;
+  marketingEmailCampaignStats: MarketingCampaignStatsType;
+  marketingEmailCampaigns: MarketingEmailCampaignConnection;
+  marketingEmailSegments: Array<MarketingEmailSegmentType>;
+  marketingEmailTemplates: Array<MarketingEmailTemplateType>;
   me: MeResult;
   myBrandProposals: Array<BrandType>;
   myCategoryProposals: Array<CategoryType>;
@@ -2471,6 +2714,7 @@ export type Query = {
   platformSponsors: Array<PlatformSponsorType>;
   platformTopProducts: Array<TopProductType>;
   platformTopStores: Array<TopStoreType>;
+  previewMarketingEmailAudience: MarketingAudiencePreviewType;
   product: ProductType;
   productByPath: ProductType;
   productBySlug: ProductType;
@@ -2681,6 +2925,25 @@ export type QueryLatestPurchaseProductsArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
 };
 
+export type QueryMarketingEmailCampaignArgs = {
+  id: Scalars['String']['input'];
+};
+
+export type QueryMarketingEmailCampaignDeliveriesArgs = {
+  campaignId: Scalars['String']['input'];
+  limit?: Scalars['Int']['input'];
+  page?: Scalars['Int']['input'];
+};
+
+export type QueryMarketingEmailCampaignStatsArgs = {
+  campaignId: Scalars['String']['input'];
+};
+
+export type QueryMarketingEmailCampaignsArgs = {
+  limit?: Scalars['Int']['input'];
+  page?: Scalars['Int']['input'];
+};
+
 export type QueryMyReviewsArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
@@ -2780,6 +3043,12 @@ export type QueryPlatformTopProductsArgs = {
 
 export type QueryPlatformTopStoresArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QueryPreviewMarketingEmailAudienceArgs = {
+  input: PreviewMarketingAudienceInput;
+  limit?: Scalars['Int']['input'];
+  page?: Scalars['Int']['input'];
 };
 
 export type QueryProductArgs = {
@@ -3682,6 +3951,24 @@ export type UpdateLoginPageImagesInput = {
   mobileImageUrl?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type UpdateMarketingEmailAutomationInput = {
+  bodyHtml?: InputMaybe<Scalars['String']['input']>;
+  delayMinutes?: InputMaybe<Scalars['Int']['input']>;
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  previewText?: InputMaybe<Scalars['String']['input']>;
+  subject?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateMarketingEmailCampaignInput = {
+  audience?: InputMaybe<MarketingCampaignAudience>;
+  bodyHtml?: InputMaybe<Scalars['String']['input']>;
+  manualCustomerIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  previewText?: InputMaybe<Scalars['String']['input']>;
+  segmentId?: InputMaybe<Scalars['String']['input']>;
+  subject?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type UpdateOrderShippingAddressAsAdminInput = {
   addressLine1: Scalars['String']['input'];
   addressLine2?: InputMaybe<Scalars['String']['input']>;
@@ -3777,6 +4064,7 @@ export type UpdateProfileInput = {
   dateOfBirth?: InputMaybe<Scalars['String']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
   fullName?: InputMaybe<Scalars['String']['input']>;
+  marketingEmailOptIn?: InputMaybe<Scalars['Boolean']['input']>;
   profilePhotoUrl?: InputMaybe<Scalars['String']['input']>;
 };
 

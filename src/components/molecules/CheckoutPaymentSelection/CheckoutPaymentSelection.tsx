@@ -190,6 +190,7 @@ export function CheckoutPaymentSelection() {
   const savedCardCvvRef = useRef(savedCardCvv);
   const cvvPromptResolverRef = useRef<((cvv: string) => void) | null>(null);
   const cvvPromptRejectRef = useRef<((error: Error) => void) | null>(null);
+  const isFirstSavedCardRef = useRef(false);
   const [prevHasSavedCards, setPrevHasSavedCards] = useState<boolean | null>(null);
 
   const hasSavedCards = canSaveCard && paymentMethods.length > 0;
@@ -217,11 +218,8 @@ export function CheckoutPaymentSelection() {
     cardFormRef.current = cardForm;
     cardEntryModeRef.current = cardEntryMode;
     selectedSavedCardIdRef.current = selectedSavedCardId;
-    // The first-card init writes the ref during render, before this state update
-    // commits. Copying state here used to set the ref back to false for that frame.
-    if (saveCardForNextTime || !isFirstSavedCard) {
-      saveCardForNextTimeRef.current = saveCardForNextTime;
-    }
+    isFirstSavedCardRef.current = isFirstSavedCard;
+    saveCardForNextTimeRef.current = isFirstSavedCard || saveCardForNextTime;
     savedCardCvvRef.current = savedCardCvv;
     notifyCheckoutCardPaymentValidityChange();
   }, [
@@ -232,6 +230,11 @@ export function CheckoutPaymentSelection() {
     savedCardCvv,
     selectedSavedCardId,
   ]);
+
+  if (isFirstSavedCard && !didInitFirstCardSave) {
+    setDidInitFirstCardSave(true);
+    setSaveCardForNextTime(true);
+  }
 
   const cardFieldErrors = useMemo(() => getCheckoutCardFieldErrors(cardForm), [cardForm]);
 
@@ -248,15 +251,6 @@ export function CheckoutPaymentSelection() {
       setPaymentMethod('promptpay');
     }
   }, [bankTransferAvailable, bankTransferLoading, paymentMethod, setPaymentMethod]);
-
-  if (isFirstSavedCard && !didInitFirstCardSave) {
-    setDidInitFirstCardSave(true);
-    setSaveCardForNextTime(true);
-    saveCardForNextTimeRef.current = true;
-  }
-
-  const isFirstSavedCardRef = useRef(isFirstSavedCard);
-  isFirstSavedCardRef.current = isFirstSavedCard;
 
   const clearCardForm = useCallback(() => {
     setCardForm(EMPTY_CHECKOUT_CARD_FORM);

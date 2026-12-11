@@ -179,7 +179,7 @@ export function CheckoutPaymentSelection() {
   const [cardEntryMode, setCardEntryMode] = useState<CardEntryMode>('new');
   const [selectedSavedCardId, setSelectedSavedCardId] = useState<string | null>(null);
   const [saveCardForNextTime, setSaveCardForNextTime] = useState(false);
-  const [didInitFirstCardSave, setDidInitFirstCardSave] = useState(false);
+  const [saveCardActionHighlight, setSaveCardActionHighlight] = useState(false);
   const [savedCardCvv, setSavedCardCvv] = useState('');
   const [cvvModalOpen, setCvvModalOpen] = useState(false);
   const [isSavingCard, setIsSavingCard] = useState(false);
@@ -190,9 +190,13 @@ export function CheckoutPaymentSelection() {
   const savedCardCvvRef = useRef(savedCardCvv);
   const cvvPromptResolverRef = useRef<((cvv: string) => void) | null>(null);
   const cvvPromptRejectRef = useRef<((error: Error) => void) | null>(null);
+  const paymentPanelRef = useRef<HTMLDivElement | null>(null);
+  const saveCardButtonRef = useRef<HTMLButtonElement | null>(null);
+  const hasSavedCardsRef = useRef(false);
   const [prevHasSavedCards, setPrevHasSavedCards] = useState<boolean | null>(null);
 
   const hasSavedCards = canSaveCard && paymentMethods.length > 0;
+  hasSavedCardsRef.current = hasSavedCards;
   const isFirstSavedCard = canSaveCard && !paymentMethodsLoading && paymentMethods.length === 0;
   const saveCardLabel = isFirstSavedCard
     ? 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น'
@@ -217,21 +221,10 @@ export function CheckoutPaymentSelection() {
     cardFormRef.current = cardForm;
     cardEntryModeRef.current = cardEntryMode;
     selectedSavedCardIdRef.current = selectedSavedCardId;
-    // The first-card init writes the ref during render, before this state update
-    // commits. Copying state here used to set the ref back to false for that frame.
-    if (saveCardForNextTime || !isFirstSavedCard) {
-      saveCardForNextTimeRef.current = saveCardForNextTime;
-    }
+    saveCardForNextTimeRef.current = saveCardForNextTime;
     savedCardCvvRef.current = savedCardCvv;
     notifyCheckoutCardPaymentValidityChange();
-  }, [
-    cardEntryMode,
-    cardForm,
-    isFirstSavedCard,
-    saveCardForNextTime,
-    savedCardCvv,
-    selectedSavedCardId,
-  ]);
+  }, [cardEntryMode, cardForm, saveCardForNextTime, savedCardCvv, selectedSavedCardId]);
 
   const cardFieldErrors = useMemo(() => getCheckoutCardFieldErrors(cardForm), [cardForm]);
 
@@ -249,23 +242,39 @@ export function CheckoutPaymentSelection() {
     }
   }, [bankTransferAvailable, bankTransferLoading, paymentMethod, setPaymentMethod]);
 
-  if (isFirstSavedCard && !didInitFirstCardSave) {
-    setDidInitFirstCardSave(true);
-    setSaveCardForNextTime(true);
-    saveCardForNextTimeRef.current = true;
-  }
-
-  const isFirstSavedCardRef = useRef(isFirstSavedCard);
-  isFirstSavedCardRef.current = isFirstSavedCard;
-
   const clearCardForm = useCallback(() => {
     setCardForm(EMPTY_CHECKOUT_CARD_FORM);
     setCardFormError(null);
-    if (!isFirstSavedCardRef.current) {
-      setSaveCardForNextTime(false);
-    }
+    setSaveCardForNextTime(false);
+    saveCardForNextTimeRef.current = false;
+    setSaveCardActionHighlight(false);
     setSavedCardCvv('');
   }, []);
+
+  const scrollSaveCardButtonIntoView = useCallback(() => {
+    const target = saveCardButtonRef.current ?? paymentPanelRef.current;
+    if (!target?.scrollIntoView) {
+      return;
+    }
+    // Wait for highlight state to paint (mobile pay bar is fixed over the scrollport).
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      });
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!saveCardActionHighlight) {
+      return;
+    }
+    scrollSaveCardButtonIntoView();
+  }, [saveCardActionHighlight, scrollSaveCardButtonIntoView]);
+
+  const onSaveNewCardRequired = useCallback(() => {
+    setSaveCardActionHighlight(true);
+    scrollSaveCardButtonIntoView();
+  }, [scrollSaveCardButtonIntoView]);
 
   const rejectCvvPrompt = useCallback(() => {
     setCvvModalOpen(false);
@@ -302,6 +311,11 @@ export function CheckoutPaymentSelection() {
         shouldUseSavedCard: () =>
           cardEntryModeRef.current === 'saved' && Boolean(selectedSavedCardIdRef.current),
         getSaveCardForNextTime: () => saveCardForNextTimeRef.current,
+        shouldRequireSaveNewCardBeforePay: () =>
+          hasSavedCardsRef.current &&
+          cardEntryModeRef.current === 'new' &&
+          validateCheckoutCardForm(cardFormRef.current) === null,
+        onSaveNewCardRequired,
       }),
     );
 
@@ -309,7 +323,7 @@ export function CheckoutPaymentSelection() {
       registerCheckoutCardPaymentBridge(null);
       rejectCvvPrompt();
     };
-  }, [clearCardForm, promptSavedCardCvv, rejectCvvPrompt]);
+  }, [clearCardForm, onSaveNewCardRequired, promptSavedCardCvv, rejectCvvPrompt]);
 
   const handlePaymentMethodChange = useCallback(
     (method: PaymentMethod) => {
@@ -377,8 +391,10 @@ export function CheckoutPaymentSelection() {
       });
       const saved = await addPaymentMethod({
         cardCipher,
+        isDefault: saveCardForNextTimeRef.current,
       });
 
+      setSaveCardActionHighlight(false);
       clearCardForm();
       setCardEntryMode('saved');
       if (saved?.id) {
@@ -393,7 +409,8 @@ export function CheckoutPaymentSelection() {
 
   return (
     <div
-      className="mb-sop-16px min-h-60 w-full rounded-sop-20 bg-sop-base-white p-sop-24px"
+      ref={paymentPanelRef}
+      className="mb-sop-16px min-h-60 w-full scroll-mt-sop-16px scroll-mb-[calc(6rem+env(safe-area-inset-bottom,0px))] rounded-sop-20 bg-sop-base-white p-sop-24px"
       data-testid="checkout-payment-selection"
     >
       <div className="flex items-center gap-sop-8px">
@@ -478,6 +495,7 @@ export function CheckoutPaymentSelection() {
                       <span className="sop-body-md-medium">เพิ่มบัตรใหม่</span>
                     </button>
                     <Button
+                      ref={saveCardButtonRef}
                       type="button"
                       variant="outline"
                       size="sm"
@@ -485,14 +503,18 @@ export function CheckoutPaymentSelection() {
                       disabled={isSubmitting || isSavingCard}
                       data-testid="checkout-save-card-button"
                       onClick={handleSaveCard}
-                      className="h-8 border-sop-secondary-500 px-sop-20px text-sop-secondary-500 hover:bg-sop-secondary-50"
+                      className={cn(
+                        'h-8 scroll-mb-[calc(6rem+env(safe-area-inset-bottom,0px))] border-sop-secondary-500 px-sop-20px text-sop-secondary-500 hover:bg-sop-secondary-50',
+                        saveCardActionHighlight &&
+                          'ring-2 ring-sop-secondary-500 ring-offset-2 animate-pulse',
+                      )}
                     >
                       {isSavingCard ? 'กำลังบันทึก...' : 'บันทึก'}
                     </Button>
                   </div>
                 ) : (
                   <p className="sop-body-md-regular text-sop-neutral-gray-300">ข้อมูลบัตรของคุณ</p>
-                )}{' '}
+                )}
                 <CardPaymentForm
                   value={cardForm}
                   disabled={isSubmitting}
@@ -503,6 +525,9 @@ export function CheckoutPaymentSelection() {
                     setCardForm(next);
                     if (cardFormError) {
                       setCardFormError(null);
+                    }
+                    if (saveCardActionHighlight) {
+                      setSaveCardActionHighlight(false);
                     }
                   }}
                   fieldErrors={cardFieldErrors}

@@ -177,7 +177,6 @@ export function PaymentRetryPanel({
   const [cardEntryMode, setCardEntryMode] = useState<CardEntryMode>('new');
   const [selectedSavedCardId, setSelectedSavedCardId] = useState<string | null>(null);
   const [saveCardForNextTime, setSaveCardForNextTime] = useState(false);
-  const [didInitFirstCardSave, setDidInitFirstCardSave] = useState(false);
   const [savedCardCvv, setSavedCardCvv] = useState('');
   const [cvvModalOpen, setCvvModalOpen] = useState(false);
   const [localSubmitting, setLocalSubmitting] = useState(false);
@@ -192,10 +191,6 @@ export function PaymentRetryPanel({
     ? 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น'
     : 'ตั้งเป็นค่าเริ่มต้น';
 
-  if (isFirstSavedCard && !didInitFirstCardSave) {
-    setDidInitFirstCardSave(true);
-    setSaveCardForNextTime(true);
-  }
   const bankTransferSelectable = bankTransferAvailable && !hideBankTransfer;
   const selectedPaymentMethod =
     paymentMethod === 'bank_transfer' && !bankTransferSelectable ? null : paymentMethod;

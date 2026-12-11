@@ -35,7 +35,9 @@ import {
 import {
   prepareCardPayment,
   SavedCardCvvCancelledError,
+  SaveNewCardBeforePayError,
 } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
+import { showSaveNewCardBeforePayToast } from '@/components/molecules/CheckoutPaymentSelection/showSaveNewCardBeforePayToast';
 import { clearPendingCheckout, setPendingCheckout } from '@/lib/checkout/pendingCheckout';
 import {
   CHECKOUT_PRICE_CHANGED_MESSAGE,
@@ -269,6 +271,11 @@ export function useCheckoutSubmit(
         return true;
       } catch (error) {
         if (error instanceof SavedCardCvvCancelledError) {
+          return false;
+        }
+
+        if (error instanceof SaveNewCardBeforePayError) {
+          showSaveNewCardBeforePayToast();
           return false;
         }
 

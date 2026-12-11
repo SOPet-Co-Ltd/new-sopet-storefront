@@ -6,12 +6,14 @@ export type StorePromotionLaneState = Record<
   StorePromotionSelection | StorePromotionSelection[] | null | undefined
 >;
 
+type AppliedStorePromotionRow = NonNullable<StorePromotionSelection>;
+
 function normalizeStoreLane(
   lane: StorePromotionSelection | StorePromotionSelection[] | null | undefined,
-): StorePromotionSelection[] {
+): AppliedStorePromotionRow[] {
   if (!lane) return [];
   const list = Array.isArray(lane) ? lane : [lane];
-  return list.filter((promotion): promotion is StorePromotionSelection => promotion != null);
+  return list.filter((promotion): promotion is AppliedStorePromotionRow => promotion != null);
 }
 
 /** Sum applied store merchandise (non-shipping) discounts — mirrors backend store item lane. */

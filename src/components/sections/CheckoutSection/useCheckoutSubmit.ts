@@ -28,6 +28,11 @@ import {
   toPromotionEstimateCartLines,
 } from '@/lib/checkout/storePromotionUtils';
 import {
+  laneHasPromotionKind,
+  promotionKindFromType,
+  promotionKindLimitMessage,
+} from '@/lib/checkout/promotionModalSelection';
+import {
   prepareCardPayment,
   SavedCardCvvCancelledError,
 } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
@@ -37,13 +42,13 @@ import {
   CHECKOUT_PRICE_REFRESH_FAILED_MESSAGE,
 } from '@/lib/checkout/refreshCheckoutPrices';
 import { useRefreshCheckoutPrices } from '@/lib/checkout/useRefreshCheckoutPrices';
-import { getErrorMessage } from '@/lib/errors/getErrorMessage';
+import { extractPromotionCode, getErrorMessage } from '@/lib/errors/getErrorMessage';
 import { useAuth } from '@/lib/hooks/useAuth';
 import type { UseAddressesResult } from '@/lib/hooks/useAddresses';
 import { useCheckout as useCheckoutMutations } from '@/lib/hooks/useCheckout';
 import { useCheckoutCartSelection } from '@/lib/hooks/useCheckoutCartSelection';
 import { useCheckoutTotals } from '@/lib/hooks/useCheckoutTotals';
-import { useCheckout } from '@/lib/providers/CheckoutProvider';
+import { getCheckoutPromotionCodes, useCheckout } from '@/lib/providers/CheckoutProvider';
 import {
   checkoutLoginRedirectUrl,
   shouldRedirectCheckoutToLogin,
@@ -92,22 +97,15 @@ export function useCheckoutSubmit(
     step,
     shippingByStoreId,
     selectedAddressId,
-    promotionCode,
+    platformPromotions,
     paymentMethod,
     storePromotionsByStoreId,
     canAdvanceToPayment,
     canAdvanceToReview,
     setStep,
     setAddress,
-    setPromotion,
-    setPromotionName,
-    setPromotionDiscount,
-    setPromotionType,
-    setPromotionDiscountValue,
-    setPromotionMaxDiscountAmount,
-    setPromotionFreeUnits,
-    setPromotionProductId,
-    setStorePromotion,
+    removePlatformPromotion,
+    removeStorePromotion,
     isSubmitting,
     setIsSubmitting,
   } = useCheckout();
@@ -139,10 +137,7 @@ export function useCheckoutSubmit(
       isAuthenticated: isAuthenticated && !isGuestCheckout,
       shippingByStoreId,
       selectedAddressId,
-      promotionCode,
-      storePromotionCodes: Object.values(storePromotionsByStoreId)
-        .map((promotion) => promotion?.code?.trim())
-        .filter((code): code is string => Boolean(code)),
+      ...getCheckoutPromotionCodes({ platformPromotions, storePromotionsByStoreId }),
       paymentMethod,
       // Guest session cookie is resolved at submit time — ensureSessionId
       // must not run during render (client components still SSR).
@@ -152,7 +147,7 @@ export function useCheckoutSubmit(
       isAuthenticated,
       isGuestCheckout,
       paymentMethod,
-      promotionCode,
+      platformPromotions,
       selectedAddressId,
       shippingByStoreId,
       storePromotionsByStoreId,
@@ -237,18 +232,14 @@ export function useCheckoutSubmit(
             payableTotalThb,
             checkoutHook: checkoutMutations,
             storePromotions: (selectedItemsByStore ?? []).flatMap((group) => {
-              const selection = storePromotionsByStoreId[group.storeId];
-              const code = selection?.code?.trim();
-              if (!code) return [];
-              return [
-                {
-                  storeId: group.storeId,
-                  code,
-                  subtotal: group.subtotal,
-                  shippingFee: shippingByStoreId[group.storeId]?.shippingFee ?? 0,
-                  lines: toPromotionEstimateCartLines(group.items),
-                },
-              ];
+              const lane = storePromotionsByStoreId[group.storeId] ?? [];
+              return lane.map((selection) => ({
+                storeId: group.storeId,
+                code: selection.code.trim(),
+                subtotal: group.subtotal,
+                shippingFee: shippingByStoreId[group.storeId]?.shippingFee ?? 0,
+                lines: toPromotionEstimateCartLines(group.items),
+              }));
             }),
             cardToken: finalCardToken,
             cardSecurityCodeCipher: finalCardSecurityCodeCipher,
@@ -303,15 +294,8 @@ export function useCheckoutSubmit(
 
         if (error instanceof SubmitCheckoutError && error.code === 'promotion_invalid') {
           const removed = clearRejectedCheckoutPromotion(error.promotion, {
-            setPromotion,
-            setPromotionName,
-            setPromotionDiscount,
-            setPromotionType,
-            setPromotionDiscountValue,
-            setPromotionMaxDiscountAmount,
-            setPromotionFreeUnits,
-            setPromotionProductId,
-            setStorePromotion,
+            removePlatformPromotion,
+            removeStorePromotion,
           });
           if (removed) {
             message = `${message} ระบบนำคูปองนี้ออกแล้ว กรุณากดชำระเงินอีกครั้ง`;
@@ -345,15 +329,8 @@ export function useCheckoutSubmit(
       subtotal,
       payableTotalThb,
       selectedItemsByStore,
-      setPromotion,
-      setPromotionDiscount,
-      setPromotionDiscountValue,
-      setPromotionFreeUnits,
-      setPromotionMaxDiscountAmount,
-      setPromotionName,
-      setPromotionProductId,
-      setPromotionType,
-      setStorePromotion,
+      removePlatformPromotion,
+      removeStorePromotion,
       shippingByStoreId,
       storePromotionsByStoreId,
     ],
@@ -563,32 +540,18 @@ export function useCheckoutSubmit(
 function clearRejectedCheckoutPromotion(
   promotion: { code: string; storeId?: string } | undefined,
   setters: {
-    setPromotion: (code: string | null) => void;
-    setPromotionName: (name: string | null) => void;
-    setPromotionDiscount: (amount: number) => void;
-    setPromotionType: (type: string | null) => void;
-    setPromotionDiscountValue: (value: number | null) => void;
-    setPromotionMaxDiscountAmount: (value: number | null) => void;
-    setPromotionFreeUnits: (freeUnits: number | null) => void;
-    setPromotionProductId: (productId: string | null) => void;
-    setStorePromotion: (storeId: string, promotion: null) => void;
+    removePlatformPromotion: (code: string) => void;
+    removeStorePromotion: (storeId: string, code: string) => void;
   },
 ): boolean {
   if (!promotion?.code) return false;
 
   if (promotion.storeId) {
-    setters.setStorePromotion(promotion.storeId, null);
+    setters.removeStorePromotion(promotion.storeId, promotion.code);
     return true;
   }
 
-  setters.setPromotion(null);
-  setters.setPromotionName(null);
-  setters.setPromotionDiscount(0);
-  setters.setPromotionType(null);
-  setters.setPromotionDiscountValue(null);
-  setters.setPromotionMaxDiscountAmount(null);
-  setters.setPromotionFreeUnits(null);
-  setters.setPromotionProductId(null);
+  setters.removePlatformPromotion(promotion.code);
   return true;
 }
 
@@ -599,15 +562,9 @@ export async function applyCheckoutPromotionCode({
   lines,
   guestPhone,
   promotions,
+  appliedPromotions = [],
   validatePromotion,
-  setPromotion,
-  setPromotionName,
-  setPromotionDiscount,
-  setPromotionType,
-  setPromotionDiscountValue,
-  setPromotionMaxDiscountAmount,
-  setPromotionFreeUnits,
-  setPromotionProductId,
+  addPlatformPromotion,
 }: {
   code: string;
   subtotal: number;
@@ -620,17 +577,27 @@ export async function applyCheckoutPromotionCode({
     discountValue?: number | null;
     maxDiscountAmount?: number | null;
   }>;
+  appliedPromotions?: ReadonlyArray<{
+    code: string;
+    type?: string | null;
+  }>;
   validatePromotion: ReturnType<typeof useCheckoutMutations>['validatePromotion'];
-  setPromotion: (code: string | null) => void;
-  setPromotionName: (name: string | null) => void;
-  setPromotionDiscount: (amount: number) => void;
-  setPromotionType?: (type: string | null) => void;
-  setPromotionDiscountValue?: (value: number | null) => void;
-  setPromotionMaxDiscountAmount?: (value: number | null) => void;
-  setPromotionFreeUnits?: (freeUnits: number | null) => void;
-  setPromotionProductId?: (productId: string | null) => void;
+  addPlatformPromotion: (
+    promotion: import('@/lib/checkout/appliedPromotionTypes').AppliedPlatformPromotion,
+  ) => void;
   guestPhone?: string | null;
 }): Promise<void> {
+  const normalizedInputCode = code.trim().toUpperCase();
+  const catalogMatch = promotions?.find(
+    (promotion) => promotion.code.toUpperCase() === normalizedInputCode,
+  );
+  if (catalogMatch) {
+    const catalogKind = promotionKindFromType(catalogMatch.type);
+    if (laneHasPromotionKind(appliedPromotions, catalogKind)) {
+      throw new PromotionValidationError(promotionKindLimitMessage(catalogMatch.type));
+    }
+  }
+
   const validation = await validateCheckoutPromotionCode({
     code,
     subtotal,
@@ -640,21 +607,28 @@ export async function applyCheckoutPromotionCode({
     validatePromotion,
   });
 
-  const matched = promotions?.find(
-    (promotion) => promotion.code.toUpperCase() === validation.code.toUpperCase(),
-  );
+  const matched =
+    catalogMatch ??
+    promotions?.find((promotion) => promotion.code.toUpperCase() === validation.code.toUpperCase());
+  const promoType = matched?.type ?? validation.type;
+  const kind = promotionKindFromType(promoType);
+  if (laneHasPromotionKind(appliedPromotions, kind)) {
+    throw new PromotionValidationError(promotionKindLimitMessage(promoType));
+  }
   const productId = matched
     ? (parseStorePromotionConditions(matched.conditions).productId ?? null)
     : null;
 
-  setPromotion(validation.code);
-  setPromotionName(validation.name);
-  setPromotionDiscount(validation.discountAmount);
-  setPromotionType?.(matched?.type ?? null);
-  setPromotionDiscountValue?.(matched?.discountValue ?? null);
-  setPromotionMaxDiscountAmount?.(matched?.maxDiscountAmount ?? null);
-  setPromotionFreeUnits?.(validation.freeUnits ?? null);
-  setPromotionProductId?.(productId);
+  addPlatformPromotion({
+    code: validation.code,
+    name: validation.name,
+    discountAmount: validation.discountAmount,
+    type: promoType ?? null,
+    discountValue: matched?.discountValue ?? null,
+    maxDiscountAmount: matched?.maxDiscountAmount ?? null,
+    freeUnits: validation.freeUnits ?? null,
+    productId,
+  });
 }
 
 export function getPromotionApplyErrorMessage(error: unknown): string {
@@ -673,4 +647,10 @@ export function getPromotionApplyErrorMessage(error: unknown): string {
   if (minPurchase) return minPurchase;
 
   return getErrorMessage(error, 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว');
+}
+
+export function getPromotionStackErrorMessage(error: unknown): string {
+  const message = getPromotionApplyErrorMessage(error);
+  const code = extractPromotionCode(error);
+  return code ? `${code}: ${message}` : message;
 }

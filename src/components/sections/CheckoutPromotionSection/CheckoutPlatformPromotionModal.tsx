@@ -13,22 +13,31 @@ import {
   useValidatePromotions,
 } from '@/lib/hooks/useValidatePromotions';
 import {
+  PromotionValidationError,
   SoftPromotionIneligibilityError,
   guestPhoneForPromotionValidation,
   typedCouponErrorMessage,
   validateCheckoutPromotionCode,
 } from '@/lib/checkout/validateCheckoutPromotion';
+import { buildAppliedPromotionsFromCodes } from '@/lib/checkout/buildAppliedPromotionsFromCodes';
 import {
-  getInitialPlatformPromotionSelection,
+  buildPromotionKindLookup,
+  initialSelectedPromotionCodes,
+  isPromotionCheckboxDisabledByKind,
+  isPromotionCodeSelected,
+  normalizePromotionCodeKey,
+  promotionKindLimitMessage,
+  togglePromotionCodeInSet,
+  trySelectPromotionCodeInSet,
+} from '@/lib/checkout/promotionModalSelection';
+import {
   type PlatformPromotion,
-  type PlatformPromotionModalSelection,
   type PlatformPromotionSelection,
 } from '@/lib/checkout/platformPromotionUtils';
 import {
   estimatePromotionDiscount,
   formatStorePromotionDiscountLabel,
   mergeListTimeEligibility,
-  parseStorePromotionConditions,
   type ListTimeBatchStatus,
   type MergedListTimeEligibility,
   type PromotionEligibilityBatchItem,
@@ -76,10 +85,10 @@ type CheckoutPlatformPromotionModalProps = {
   shippingFee?: number;
   /** Cart lines for BxGy Rule A/B preview (optional; omit → BxGy estimate ฿0). */
   cartLines?: PromotionEstimateCartLine[];
-  appliedPromotion: PlatformPromotionSelection;
+  appliedPromotions: NonNullable<PlatformPromotionSelection>[];
   guestContactPhone?: string;
   onClose: () => void;
-  onConfirm: (promotion: PlatformPromotionSelection) => void;
+  onConfirm: (promotions: NonNullable<PlatformPromotionSelection>[]) => void;
   /** Section-level list-time batch — avoids duplicate validatePromotions + keeps banner parity. */
   sharedListTime?: SharedPlatformListTimeEligibility;
 };
@@ -89,7 +98,7 @@ export function CheckoutPlatformPromotionModal({
   subtotal,
   shippingFee = 0,
   cartLines,
-  appliedPromotion,
+  appliedPromotions,
   guestContactPhone,
   onClose,
   onConfirm,
@@ -104,8 +113,8 @@ export function CheckoutPlatformPromotionModal({
   const { validatePromotions } = useValidatePromotions();
 
   const [manualCode, setManualCode] = useState('');
-  const [selection, setSelection] = useState<PlatformPromotionModalSelection>(() =>
-    getInitialPlatformPromotionSelection(appliedPromotion),
+  const [selectedCodes, setSelectedCodes] = useState<Set<string>>(() =>
+    initialSelectedPromotionCodes(appliedPromotions),
   );
   const [validatedPromotions, setValidatedPromotions] = useState<PlatformPromotion[]>([]);
   const [manualError, setManualError] = useState<string | null>(null);
@@ -128,6 +137,11 @@ export function CheckoutPlatformPromotionModal({
 
     return Array.from(byCode.values());
   }, [promotions, validatedPromotions]);
+
+  const promotionsKindLookup = useMemo(
+    () => buildPromotionKindLookup(allPromotions),
+    [allPromotions],
+  );
 
   const catalogPromotions = allPromotions as StorePromotion[];
 
@@ -155,38 +169,65 @@ export function CheckoutPlatformPromotionModal({
     subtotal,
   ]);
 
-  const selectedPromotion = useMemo(() => {
-    if (selection.type !== 'promo') return null;
-    return (
-      allPromotions.find(
-        (promotion) => promotion.code.toUpperCase() === selection.code.toUpperCase(),
-      ) ?? null
-    );
-  }, [allPromotions, selection]);
+  const orderedCodes = useMemo(() => {
+    const seen = new Set<string>();
+    const ordered: string[] = [];
+    const push = (code: string) => {
+      const key = normalizePromotionCodeKey(code);
+      if (seen.has(key)) return;
+      seen.add(key);
+      ordered.push(code);
+    };
+    for (const promotion of appliedPromotions) {
+      push(promotion.code);
+    }
+    for (const promotion of available) {
+      push(promotion.code);
+    }
+    for (const promotion of validatedPromotions) {
+      push(promotion.code);
+    }
+    for (const code of selectedCodes) {
+      if (!seen.has(code)) {
+        ordered.push(code);
+      }
+    }
+    return ordered;
+  }, [appliedPromotions, available, selectedCodes, validatedPromotions]);
 
   const footerDiscountAmount = useMemo(() => {
-    if (selection.type === 'none' || !selectedPromotion) return 0;
-    return estimatePromotionDiscount(
-      selectedPromotion as StorePromotion,
-      subtotal,
-      cartLines,
-      shippingFee,
-    );
-  }, [cartLines, selectedPromotion, selection, shippingFee, subtotal]);
+    let total = 0;
+    for (const code of orderedCodes) {
+      if (!isPromotionCodeSelected(selectedCodes, code)) continue;
+      const promotion = allPromotions.find(
+        (candidate) => candidate.code.toUpperCase() === code.toUpperCase(),
+      );
+      if (!promotion) continue;
+      total += estimatePromotionDiscount(
+        promotion as StorePromotion,
+        subtotal,
+        cartLines,
+        shippingFee,
+      );
+    }
+    return total;
+  }, [allPromotions, cartLines, orderedCodes, selectedCodes, shippingFee, subtotal]);
+
+  const selectedCount = selectedCodes.size;
 
   const listTimePending =
     promotions.length > 0 &&
     (effectiveBatchStatus === 'idle' || effectiveBatchStatus === 'loading');
   // Hold skeleton until auth + catalog + list-time batch settle — avoids available/unavailable flash.
   const showListSkeleton = authLoading || loading || listTimePending;
-  const showApplyFooter = available.length > 0 || Boolean(appliedPromotion);
+  const showApplyFooter = available.length > 0 || appliedPromotions.length > 0;
 
   // Reset modal state when it opens/closes, adjusting state during render
   // instead of syncing via an effect (avoids an extra render pass).
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
     if (isOpen) {
-      setSelection(getInitialPlatformPromotionSelection(appliedPromotion));
+      setSelectedCodes(initialSelectedPromotionCodes(appliedPromotions));
       setManualCode('');
       setValidatedPromotions([]);
       setBatchStatus('idle');
@@ -280,32 +321,54 @@ export function CheckoutPlatformPromotionModal({
         (promotion) => promotion.code.toUpperCase() === result.code.toUpperCase(),
       );
 
-      if (matchedPromotion) {
-        setSelection({ type: 'promo', code: matchedPromotion.code });
-      } else {
-        setValidatedPromotions((prev) => [
-          ...prev,
-          {
-            id: result.code,
-            code: result.code,
-            name: result.name,
-            description: null,
-            type: 'fixed_amount',
-            discountValue: result.discountAmount,
-            minPurchaseAmount: null,
-            maxDiscountAmount: null,
-            expiresAt: null,
-            scope: 'platform',
-            storeId: null,
-            conditions: null,
-            autoApply: false,
-            priority: 0,
-          },
-        ]);
-        setSelection({ type: 'promo', code: result.code });
+      const promoType = matchedPromotion?.type ?? result.type;
+      const codeToSelect = matchedPromotion?.code ?? result.code;
+      const lookup = matchedPromotion
+        ? promotionsKindLookup
+        : (() => {
+            const withHidden = new Map(promotionsKindLookup);
+            withHidden.set(normalizePromotionCodeKey(result.code), { type: promoType });
+            return withHidden;
+          })();
+
+      const nextSelected = trySelectPromotionCodeInSet(
+        selectedCodes,
+        codeToSelect,
+        promoType,
+        lookup,
+      );
+      if (!nextSelected) {
+        setManualError(promotionKindLimitMessage(promoType));
+        return;
       }
+
+      if (!matchedPromotion) {
+        const hiddenPromotion: PlatformPromotion = {
+          id: result.code,
+          code: result.code,
+          name: result.name,
+          description: null,
+          type: result.type ?? 'fixed_amount',
+          discountValue: result.discountAmount,
+          minPurchaseAmount: null,
+          maxDiscountAmount: null,
+          expiresAt: null,
+          scope: 'platform',
+          storeId: null,
+          conditions: null,
+          autoApply: false,
+          priority: 0,
+        };
+        setValidatedPromotions((prev) => [...prev, hiddenPromotion]);
+      }
+
+      setSelectedCodes(nextSelected);
     } catch (err) {
       if (err instanceof SoftPromotionIneligibilityError) {
+        setManualError(err.message);
+        return;
+      }
+      if (err instanceof PromotionValidationError) {
         setManualError(err.message);
         return;
       }
@@ -318,38 +381,25 @@ export function CheckoutPlatformPromotionModal({
     setIsConfirming(true);
 
     try {
-      if (selection.type === 'none') {
-        onConfirm(null);
+      if (selectedCodes.size === 0) {
+        onConfirm([]);
         onClose();
         return;
       }
 
-      const result = await validateCheckoutPromotionCode({
-        code: selection.code,
+      const applied = await buildAppliedPromotionsFromCodes({
+        selectedCodes,
+        orderedCodes,
+        allPromotions: catalogPromotions,
         subtotal,
         shippingFee,
         lines: cartLines,
-        guestPhone,
+        isAuthenticated,
+        guestContactPhone,
         validatePromotion,
       });
 
-      const matched = allPromotions.find(
-        (promotion) => promotion.code.toUpperCase() === result.code.toUpperCase(),
-      );
-      const productId = matched
-        ? (parseStorePromotionConditions(matched.conditions).productId ?? null)
-        : null;
-
-      onConfirm({
-        code: result.code,
-        name: result.name,
-        discountAmount: result.discountAmount,
-        type: matched?.type ?? null,
-        discountValue: matched?.discountValue ?? null,
-        maxDiscountAmount: matched?.maxDiscountAmount ?? null,
-        freeUnits: result.freeUnits ?? null,
-        productId,
-      });
+      onConfirm(applied);
       onClose();
     } catch (err) {
       if (err instanceof SoftPromotionIneligibilityError) {
@@ -372,6 +422,9 @@ export function CheckoutPlatformPromotionModal({
       header={
         <div className="flex w-full flex-col gap-sop-12px">
           <h2 className="sop-body-lg-medium text-sop-neutral-gray-200">เลือกส่วนลดแพลตฟอร์ม</h2>
+          <p className="sop-body-xs-regular text-sop-neutral-gray-400">
+            เลือกได้ส่วนลดสินค้า 1 โค้ด และส่วนลดค่าส่ง 1 โค้ด แล้วกดใช้ส่วนลดที่เลือก
+          </p>
           <div className="flex items-stretch gap-sop-16px">
             <div className="min-w-0 flex-1">
               <Input
@@ -440,7 +493,11 @@ export function CheckoutPlatformPromotionModal({
                 }}
                 data-testid="platform-promotion-confirm-button"
               >
-                ใช้ส่วนลดนี้
+                {selectedCount === 0
+                  ? 'ไม่ใช้ส่วนลด'
+                  : selectedCount === 1
+                    ? 'ใช้ส่วนลดนี้'
+                    : `ใช้ส่วนลดที่เลือก (${selectedCount})`}
               </Button>
             </>
           ) : (
@@ -472,9 +529,13 @@ export function CheckoutPlatformPromotionModal({
             <PromoSection title="ใช้ได้ตอนนี้" count={available.length}>
               <div className="grid grid-cols-1 gap-sop-8px sm:grid-cols-2">
                 {available.map((promotion) => {
-                  const isSelected =
-                    selection.type === 'promo' &&
-                    selection.code.toUpperCase() === promotion.code.toUpperCase();
+                  const isSelected = isPromotionCodeSelected(selectedCodes, promotion.code);
+                  const kindBlocked = isPromotionCheckboxDisabledByKind({
+                    selectedCodes,
+                    promotionCode: promotion.code,
+                    promotionType: promotion.type,
+                    promotionsByCode: promotionsKindLookup,
+                  });
 
                   return (
                     <SelectableStorePromotionCard
@@ -482,15 +543,18 @@ export function CheckoutPlatformPromotionModal({
                       promotion={promotion}
                       storeSubtotal={subtotal}
                       selected={isSelected}
-                      disabled={listTimePending}
-                      onSelect={() => setSelection({ type: 'promo', code: promotion.code })}
+                      disabled={listTimePending || kindBlocked}
+                      multiSelect
+                      onSelect={() =>
+                        setSelectedCodes((prev) => togglePromotionCodeInSet(prev, promotion.code))
+                      }
                     />
                   );
                 })}
                 {showApplyFooter ? (
                   <NoStoreDiscountCard
-                    selected={selection.type === 'none'}
-                    onSelect={() => setSelection({ type: 'none' })}
+                    selected={selectedCount === 0}
+                    onSelect={() => setSelectedCodes(new Set())}
                   />
                 ) : null}
               </div>

@@ -534,6 +534,7 @@ export type CreateOrderInput = {
   notes?: InputMaybe<Scalars['String']['input']>;
   paymentMethod: Scalars['String']['input'];
   platformPromotionCode?: InputMaybe<Scalars['String']['input']>;
+  platformPromotionCodes?: InputMaybe<Array<Scalars['String']['input']>>;
   promotionCode?: InputMaybe<Scalars['String']['input']>;
   savedAddressId?: InputMaybe<Scalars['String']['input']>;
   sessionId?: InputMaybe<Scalars['String']['input']>;
@@ -1007,6 +1008,7 @@ export type Mutation = {
   markVendorOrderPaid: OrderType;
   mergeCart: CartType;
   previewEmailContentTemplate: EmailPreviewResultType;
+  previewStackedPromotions: PreviewStackedPromotionsResult;
   publishProduct: ProductType;
   publishProducts: BatchPublishProductsResultType;
   reactivateAccount: CustomerAuthPayload;
@@ -1439,6 +1441,10 @@ export type MutationMergeCartArgs = {
 
 export type MutationPreviewEmailContentTemplateArgs = {
   input: PreviewEmailContentTemplateInput;
+};
+
+export type MutationPreviewStackedPromotionsArgs = {
+  input: PreviewStackedPromotionsInput;
 };
 
 export type MutationPublishProductArgs = {
@@ -1947,6 +1953,16 @@ export type OrderItemType = {
   variantOptions?: Maybe<Scalars['String']['output']>;
 };
 
+export type OrderPromotionUsageType = {
+  __typename?: 'OrderPromotionUsageType';
+  code: Scalars['String']['output'];
+  discountAmount: Scalars['Float']['output'];
+  name: Scalars['String']['output'];
+  promotionId: Scalars['String']['output'];
+  scope: Scalars['String']['output'];
+  storeId?: Maybe<Scalars['String']['output']>;
+};
+
 export type OrderShippingAddressType = {
   __typename?: 'OrderShippingAddressType';
   addressLine1: Scalars['String']['output'];
@@ -2015,6 +2031,7 @@ export type OrderType = {
   items: Array<OrderItemType>;
   orderNumber: Scalars['String']['output'];
   paymentMethod: Scalars['String']['output'];
+  promotionUsages?: Maybe<Array<OrderPromotionUsageType>>;
   shippingAddress?: Maybe<OrderShippingAddressType>;
   shippingFee: Scalars['Float']['output'];
   status: Scalars['String']['output'];
@@ -2175,6 +2192,40 @@ export type PreviewEmailContentTemplateInput = {
   variablesJson?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type PreviewStackedPromotionItemType = {
+  __typename?: 'PreviewStackedPromotionItemType';
+  code: Scalars['String']['output'];
+  discountAmount: Scalars['Float']['output'];
+  freeUnits: Scalars['Int']['output'];
+  id: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  scope: Scalars['String']['output'];
+  storeId?: Maybe<Scalars['String']['output']>;
+  type: Scalars['String']['output'];
+};
+
+export type PreviewStackedPromotionsInput = {
+  guestPhone?: InputMaybe<Scalars['String']['input']>;
+  lines?: InputMaybe<Array<ValidatePromotionLineInput>>;
+  platformPromotionCodes?: InputMaybe<Array<Scalars['String']['input']>>;
+  shippingFee?: InputMaybe<Scalars['Float']['input']>;
+  storePromotionCodes?: InputMaybe<Array<Scalars['String']['input']>>;
+  storeShippingFees?: InputMaybe<Array<PreviewStoreShippingFeeInput>>;
+  subtotal: Scalars['Float']['input'];
+};
+
+export type PreviewStackedPromotionsResult = {
+  __typename?: 'PreviewStackedPromotionsResult';
+  discountAmount: Scalars['Float']['output'];
+  freeUnits: Scalars['Int']['output'];
+  items: Array<PreviewStackedPromotionItemType>;
+};
+
+export type PreviewStoreShippingFeeInput = {
+  shippingFee: Scalars['Float']['input'];
+  storeId: Scalars['String']['input'];
+};
+
 export type ProductConnection = {
   __typename?: 'ProductConnection';
   items: Array<ProductType>;
@@ -2318,6 +2369,7 @@ export type PromotionValidationResult = {
   freeUnits?: Maybe<Scalars['Int']['output']>;
   ineligibilityReason?: Maybe<Scalars['String']['output']>;
   name: Scalars['String']['output'];
+  type: Scalars['String']['output'];
 };
 
 export type Query = {
@@ -3643,8 +3695,11 @@ export type UpdateOrderShippingAddressAsAdminInput = {
 };
 
 export type UpdateOrderStatusInput = {
+  fulfillmentProvider?: InputMaybe<Scalars['String']['input']>;
   orderId: Scalars['String']['input'];
   status: Scalars['String']['input'];
+  trackingNumber?: InputMaybe<Scalars['String']['input']>;
+  trackingUrl?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdatePetTypeInput = {

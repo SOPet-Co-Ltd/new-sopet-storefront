@@ -19,9 +19,16 @@ type ThankYouPageContentProps = {
   orderId: string;
 };
 
+const LEGACY_ORDER_NUMBER_PATTERN = /^ORD-/i;
+const DAILY_ORDER_NUMBER_PATTERN = /^\d{6}[A-Za-z]\d{2}$/;
+
 /** Human-facing order codes only (never raw UUID / payment ids from the route). */
 export function isCustomerFacingOrderNumber(value: string | null | undefined): value is string {
-  return typeof value === 'string' && /^ORD-/i.test(value.trim());
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const trimmed = value.trim();
+  return LEGACY_ORDER_NUMBER_PATTERN.test(trimmed) || DAILY_ORDER_NUMBER_PATTERN.test(trimmed);
 }
 
 function resolveCustomerFacingOrderNumber(
@@ -68,7 +75,7 @@ export function ThankYouPageContent({ orderId }: ThankYouPageContentProps) {
     skip: !authReady || !isAuthenticated,
   });
 
-  // Public payment lookup is the guest (and fallback) source of ORD-… numbers.
+  // Public payment lookup is the guest (and fallback) source of customer order numbers.
   const { data: paymentData, loading: paymentLoading } = useQuery(PaymentByOrderIdDocument, {
     variables: { orderId, guestPayToken },
     fetchPolicy: 'network-only',

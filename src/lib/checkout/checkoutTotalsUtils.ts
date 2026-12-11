@@ -13,7 +13,7 @@ export type CheckoutTotalsInput = {
   itemCount: number;
   storeIds: string[];
   shippingByStoreId: Record<string, CheckoutShippingSelection>;
-  storePromotionsByStoreId: Record<string, StorePromotionSelection>;
+  storePromotionsByStoreId: Record<string, StorePromotionSelection | StorePromotionSelection[]>;
   platformPromotionDiscount: number;
   /** Platform promo type — needed to stack shipping vs merchandise discounts. */
   platformPromotionType?: string | null;
@@ -21,6 +21,8 @@ export type CheckoutTotalsInput = {
   platformPromotionDiscountValue?: number | null;
   /** Catalog maxDiscountAmount cap for platform shipping promos. */
   platformPromotionMaxDiscountAmount?: number | null;
+  /** When set, server preview owns total promotion discount (multi-stack). */
+  stackedPromotionDiscountTotal?: number | null;
 };
 
 export type CheckoutTotals = {
@@ -89,7 +91,7 @@ export function allocateCheckoutDiscounts(params: {
   platformPromotionType?: string | null;
   platformPromotionDiscountValue?: number | null;
   platformPromotionMaxDiscountAmount?: number | null;
-  storePromotionsByStoreId: Record<string, StorePromotionSelection>;
+  storePromotionsByStoreId: Record<string, StorePromotionSelection | StorePromotionSelection[]>;
 }): {
   platformPromotionDiscount: number;
   storeDiscountTotal: number;
@@ -119,21 +121,28 @@ export function allocateCheckoutDiscounts(params: {
   let storeDiscountTotal = 0;
   const storeDiscountByStoreId: Record<string, number> = {};
 
-  for (const [storeId, promotion] of Object.entries(params.storePromotionsByStoreId)) {
-    if (!promotion) continue;
+  for (const [storeId, lane] of Object.entries(params.storePromotionsByStoreId)) {
+    const promotions = Array.isArray(lane) ? lane : lane ? [lane] : [];
+    if (promotions.length === 0) continue;
 
     const storeFee = Math.max(0, params.shippingFeeByStoreId[storeId] ?? 0);
+    let storeApplied = 0;
 
-    if (isShippingPromotionType(promotion.type)) {
-      const storeScoped = resolveStorePromoDiscount(promotion, storeFee);
-      const applied = Math.min(storeScoped, remainingShipping);
-      storeDiscountByStoreId[storeId] = applied;
-      storeDiscountTotal += applied;
-      remainingShipping -= applied;
-    } else {
-      const raw = Math.max(0, promotion.discountAmount ?? 0);
-      storeDiscountByStoreId[storeId] = raw;
-      storeDiscountTotal += raw;
+    for (const promotion of promotions) {
+      if (!promotion) continue;
+      if (isShippingPromotionType(promotion.type)) {
+        const storeScoped = resolveStorePromoDiscount(promotion, storeFee);
+        const applied = Math.min(storeScoped, remainingShipping);
+        storeApplied += applied;
+        remainingShipping -= applied;
+      } else {
+        storeApplied += Math.max(0, promotion.discountAmount ?? 0);
+      }
+    }
+
+    if (storeApplied > 0) {
+      storeDiscountByStoreId[storeId] = storeApplied;
+      storeDiscountTotal += storeApplied;
     }
   }
 
@@ -143,6 +152,25 @@ export function allocateCheckoutDiscounts(params: {
     storeDiscountByStoreId,
     totalDiscount: storeDiscountTotal + platformPromotionDiscount,
   };
+}
+
+function sumStorePromotionDiscounts(
+  storePromotionsByStoreId: Record<string, StorePromotionSelection | StorePromotionSelection[]>,
+): { storeDiscountTotal: number; storeDiscountByStoreId: Record<string, number> } {
+  const storeDiscountByStoreId: Record<string, number> = {};
+  let storeDiscountTotal = 0;
+  for (const [storeId, lane] of Object.entries(storePromotionsByStoreId)) {
+    const promotions = Array.isArray(lane) ? lane : lane ? [lane] : [];
+    const storeSum = promotions.reduce(
+      (sum, promotion) => sum + Math.max(0, promotion?.discountAmount ?? 0),
+      0,
+    );
+    if (storeSum > 0) {
+      storeDiscountByStoreId[storeId] = storeSum;
+      storeDiscountTotal += storeSum;
+    }
+  }
+  return { storeDiscountTotal, storeDiscountByStoreId };
 }
 
 export function calculateCheckoutTotals({
@@ -155,6 +183,7 @@ export function calculateCheckoutTotals({
   platformPromotionType,
   platformPromotionDiscountValue,
   platformPromotionMaxDiscountAmount,
+  stackedPromotionDiscountTotal,
 }: CheckoutTotalsInput): CheckoutTotals {
   const shippingFeeByStoreId: Record<string, number> = {};
   const shippingFeeTotal = storeIds.reduce((total, storeId) => {
@@ -166,6 +195,26 @@ export function calculateCheckoutTotals({
   const isShippingComplete = storeIds.every((storeId) =>
     Boolean(shippingByStoreId[storeId]?.shippingOptionId),
   );
+
+  if (stackedPromotionDiscountTotal != null) {
+    const totalDiscount = Math.max(0, stackedPromotionDiscountTotal);
+    const { storeDiscountTotal, storeDiscountByStoreId } =
+      sumStorePromotionDiscounts(storePromotionsByStoreId);
+    const platformOnly = Math.max(0, totalDiscount - storeDiscountTotal);
+    const finalPrice = Math.max(subtotal + shippingFeeTotal - totalDiscount, 0);
+    return {
+      subtotal,
+      itemCount,
+      storeDiscountTotal,
+      storeDiscountByStoreId,
+      platformPromotionDiscount: platformOnly,
+      totalDiscount,
+      shippingFeeTotal,
+      finalPrice,
+      savingsTotal: totalDiscount,
+      isShippingComplete,
+    };
+  }
 
   const allocated = allocateCheckoutDiscounts({
     shippingFeeTotal,

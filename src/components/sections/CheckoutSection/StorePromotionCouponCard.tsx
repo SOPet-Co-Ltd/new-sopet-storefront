@@ -41,6 +41,24 @@ type PromotionRadioProps = {
   tone?: CouponTone;
 };
 
+function PromotionCheckbox({ checked, tone = 'product' }: PromotionRadioProps) {
+  const checkedBorder = tone === 'shipping' ? 'border-sop-secondary-500' : 'border-sop-primary-500';
+  const checkedBg = tone === 'shipping' ? 'bg-sop-secondary-500' : 'bg-sop-primary-500';
+
+  return (
+    <span
+      className={cn(
+        'flex h-sop-20px w-sop-20px shrink-0 items-center justify-center rounded-sop-4px border bg-sop-base-white',
+        checked ? checkedBorder : 'border-sop-neutral-grayalpha-200',
+        checked ? checkedBg : undefined,
+      )}
+      aria-hidden
+    >
+      {checked ? <CheckIcon size={{ mobile: 12, desktop: 12 }} color="#FFFFFF" /> : null}
+    </span>
+  );
+}
+
 function PromotionRadio({ checked, tone = 'product' }: PromotionRadioProps) {
   const checkedBorder = tone === 'shipping' ? 'border-sop-secondary-500' : 'border-sop-primary-500';
   const checkedDot = tone === 'shipping' ? 'bg-sop-secondary-500' : 'bg-sop-primary-500';
@@ -212,6 +230,8 @@ type CouponCardFrameProps = {
   disabled?: boolean;
   onClick?: () => void;
   showRadio?: boolean;
+  /** When `checkbox`, multiple coupons can be selected at once. */
+  selectionIndicator?: 'radio' | 'checkbox' | 'none';
   tone?: CouponTone;
   left: React.ReactNode;
   children: React.ReactNode;
@@ -224,11 +244,13 @@ function CouponCardFrame({
   disabled = false,
   onClick,
   showRadio = true,
+  selectionIndicator,
   tone = 'product',
   left,
   children,
   footer,
 }: CouponCardFrameProps) {
+  const indicator = selectionIndicator ?? (showRadio ? 'radio' : 'none');
   // Keep a real <button> when clickable so disabled pending states stay role=button
   // (list-time batch gate) and RTL getByRole('button') keeps working.
   const Component = onClick ? 'button' : 'div';
@@ -262,7 +284,8 @@ function CouponCardFrame({
         />
         <div className="flex items-start gap-sop-8px">
           <div className="min-w-0 flex-1">{children}</div>
-          {showRadio ? <PromotionRadio checked={selected} tone={tone} /> : null}
+          {indicator === 'radio' ? <PromotionRadio checked={selected} tone={tone} /> : null}
+          {indicator === 'checkbox' ? <PromotionCheckbox checked={selected} tone={tone} /> : null}
         </div>
         {footer}
       </div>
@@ -277,6 +300,8 @@ type SelectableStorePromotionCardProps = {
   onSelect: () => void;
   /** When true, card is not clickable (e.g. list-time batch still loading). */
   disabled?: boolean;
+  /** Allow stacking multiple coupons in one modal confirm. */
+  multiSelect?: boolean;
 };
 
 export function SelectableStorePromotionCard({
@@ -285,6 +310,7 @@ export function SelectableStorePromotionCard({
   selected,
   onSelect,
   disabled = false,
+  multiSelect = false,
 }: SelectableStorePromotionCardProps) {
   const expiryLabel = formatPromotionExpiry(promotion.expiresAt);
   const conditionText = formatPromotionConditionText(promotion, storeSubtotal);
@@ -297,6 +323,7 @@ export function SelectableStorePromotionCard({
       selected={selected}
       disabled={disabled}
       onClick={onSelect}
+      selectionIndicator={multiSelect ? 'checkbox' : 'radio'}
       tone={tone}
       left={
         <CouponTicketStub

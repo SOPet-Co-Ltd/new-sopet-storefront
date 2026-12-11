@@ -38,7 +38,7 @@ function createSubmitParams(paymentMethod: 'promptpay' | 'card' | 'cod'): Submit
         [CATALOG_STORE_ID]: { shippingOptionId: SHIPPING_OPTION_ID },
       },
       selectedAddressId: null,
-      promotionCode: null,
+      platformPromotionCodes: [],
       storePromotionCodes: [],
       paymentMethod,
     },

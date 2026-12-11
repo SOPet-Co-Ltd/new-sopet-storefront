@@ -122,29 +122,38 @@ const checkoutState = {
   step: 'review' as const,
   shippingByStoreId: { 'store-1': { shippingOptionId: 'ship-1' } },
   selectedAddressId: null as string | null,
-  promotionCode: null,
+  platformPromotions: [],
   storePromotionsByStoreId: {},
+  stackedPromotionDiscountTotal: null,
   paymentMethod: 'promptpay' as PaymentMethod,
+  requiredStoreIds: [],
   isSubmitting: false,
   setIsSubmitting: vi.fn(),
   setStep: vi.fn(),
   setAddress: vi.fn(),
+  setShipping: vi.fn(),
+  setPaymentMethod: vi.fn(),
+  setRequiredStoreIds: vi.fn(),
+  reset: vi.fn(),
   canAdvanceToPayment: () => true,
   canAdvanceToReview: () => true,
-  setPromotion: vi.fn(),
-  setPromotionName: vi.fn(),
-  setPromotionDiscount: vi.fn(),
-  setPromotionType: vi.fn(),
-  setPromotionDiscountValue: vi.fn(),
-  setPromotionMaxDiscountAmount: vi.fn(),
-  setPromotionFreeUnits: vi.fn(),
-  setPromotionProductId: vi.fn(),
-  setStorePromotion: vi.fn(),
+  setPlatformPromotions: vi.fn(),
+  addPlatformPromotion: vi.fn(),
+  removePlatformPromotion: vi.fn(),
+  appendStorePromotion: vi.fn(),
+  removeStorePromotion: vi.fn(),
+  setStorePromotionsForStore: vi.fn(),
+  setStorePromotions: vi.fn(),
+  setStackedPromotionDiscountTotal: vi.fn(),
 };
 
-vi.mock('@/lib/providers/CheckoutProvider', () => ({
-  useCheckout: () => checkoutState,
-}));
+vi.mock('@/lib/providers/CheckoutProvider', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/providers/CheckoutProvider')>();
+  return {
+    ...actual,
+    useCheckout: () => checkoutState,
+  };
+});
 
 const guestForm: GuestCheckoutFormState = {
   contactPhone: '0812345678',
@@ -601,18 +610,20 @@ describe('applyCheckoutPromotionCode', () => {
     const validatePromotion = vi.fn().mockResolvedValue({
       code: 'ONCE10',
       name: 'Once',
+      type: 'fixed_amount',
       discountAmount: 10,
     });
 
+    const addPlatformPromotion = vi.fn();
     await applyCheckoutPromotionCode({
       code: 'ONCE10',
       subtotal: 500,
       guestPhone: '0812345678',
       validatePromotion,
-      setPromotion: vi.fn(),
-      setPromotionName: vi.fn(),
-      setPromotionDiscount: vi.fn(),
+      addPlatformPromotion,
     });
+
+    expect(addPlatformPromotion).toHaveBeenCalled();
 
     expect(validatePromotion).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -621,5 +632,28 @@ describe('applyCheckoutPromotionCode', () => {
         guestPhone: '0812345678',
       }),
     );
+  });
+
+  it('rejects a second product platform code when one is already applied', async () => {
+    const validatePromotion = vi.fn().mockResolvedValue({
+      code: 'FIX50',
+      name: 'ลด 50 บาท',
+      type: 'fixed_amount',
+      discountAmount: 50,
+    });
+
+    const addPlatformPromotion = vi.fn();
+    await expect(
+      applyCheckoutPromotionCode({
+        code: 'FIX50',
+        subtotal: 1000,
+        appliedPromotions: [{ code: 'SAVE10', type: 'fixed_amount' }],
+        validatePromotion,
+        addPlatformPromotion,
+      }),
+    ).rejects.toThrow('ใช้ส่วนลดสินค้าได้ 1 โค้ด');
+
+    expect(addPlatformPromotion).not.toHaveBeenCalled();
+    expect(validatePromotion).toHaveBeenCalled();
   });
 });

@@ -12,7 +12,7 @@ function CheckoutProbe({ onContext }: { onContext: (context: CheckoutContextValu
     <div
       data-step={context.step}
       data-address={context.selectedAddressId ?? ''}
-      data-promotion={context.promotionCode ?? ''}
+      data-promotion={context.platformPromotions.map((p) => p.code).join(',')}
       data-payment={context.paymentMethod ?? ''}
       data-shipping-count={Object.keys(context.shippingByStoreId).length}
       data-required-stores={context.requiredStoreIds.length}
@@ -63,7 +63,7 @@ describe('CheckoutProvider', () => {
     expect(context!.step).toBe('shipping');
     expect(context!.shippingByStoreId).toEqual({});
     expect(context!.selectedAddressId).toBeNull();
-    expect(context!.promotionCode).toBeNull();
+    expect(context!.platformPromotions).toEqual([]);
     expect(context!.paymentMethod).toBeNull();
     expect(context!.requiredStoreIds).toEqual([]);
     expect(context!.isSubmitting).toBe(false);
@@ -187,31 +187,34 @@ describe('CheckoutProvider', () => {
     roots.push(root);
 
     act(() => {
-      context!.setStorePromotion('store-1', {
+      context!.appendStorePromotion('store-1', {
         code: 'AUTO_A',
         name: 'Store A',
         discountAmount: 30,
       });
-      context!.setStorePromotion('store-2', {
+      context!.appendStorePromotion('store-2', {
         code: 'AUTO_B',
         name: 'Store B',
         discountAmount: 40,
       });
     });
 
-    expect(context!.storePromotionsByStoreId['store-1']?.code).toBe('AUTO_A');
-    expect(context!.storePromotionsByStoreId['store-2']?.code).toBe('AUTO_B');
+    expect(context!.storePromotionsByStoreId['store-1']?.[0]?.code).toBe('AUTO_A');
+    expect(context!.storePromotionsByStoreId['store-2']?.[0]?.code).toBe('AUTO_B');
 
     act(() => {
-      context!.setStorePromotion('store-2', {
+      context!.appendStorePromotion('store-2', {
         code: 'MANUAL_B',
         name: 'Manual B',
         discountAmount: 15,
       });
     });
 
-    expect(context!.storePromotionsByStoreId['store-1']?.code).toBe('AUTO_A');
-    expect(context!.storePromotionsByStoreId['store-2']?.code).toBe('MANUAL_B');
+    expect(context!.storePromotionsByStoreId['store-1']?.[0]?.code).toBe('AUTO_A');
+    expect(context!.storePromotionsByStoreId['store-2']?.map((p) => p.code)).toEqual([
+      'AUTO_B',
+      'MANUAL_B',
+    ]);
   });
 
   it('keeps all sibling store promotions when setStorePromotions writes N stores atomically', () => {
@@ -223,27 +226,30 @@ describe('CheckoutProvider', () => {
 
     act(() => {
       context!.setStorePromotions({
-        'store-1': { code: 'AUTO_A', name: 'A', discountAmount: 10 },
-        'store-2': { code: 'AUTO_B', name: 'B', discountAmount: 20 },
-        'store-3': { code: 'AUTO_C', name: 'C', discountAmount: 30 },
+        'store-1': [{ code: 'AUTO_A', name: 'A', discountAmount: 10 }],
+        'store-2': [{ code: 'AUTO_B', name: 'B', discountAmount: 20 }],
+        'store-3': [{ code: 'AUTO_C', name: 'C', discountAmount: 30 }],
       });
     });
 
-    expect(context!.storePromotionsByStoreId['store-1']?.code).toBe('AUTO_A');
-    expect(context!.storePromotionsByStoreId['store-2']?.code).toBe('AUTO_B');
-    expect(context!.storePromotionsByStoreId['store-3']?.code).toBe('AUTO_C');
+    expect(context!.storePromotionsByStoreId['store-1']?.[0]?.code).toBe('AUTO_A');
+    expect(context!.storePromotionsByStoreId['store-2']?.[0]?.code).toBe('AUTO_B');
+    expect(context!.storePromotionsByStoreId['store-3']?.[0]?.code).toBe('AUTO_C');
 
     act(() => {
-      context!.setStorePromotion('store-2', {
+      context!.appendStorePromotion('store-2', {
         code: 'MANUAL_B',
         name: 'Manual B',
         discountAmount: 15,
       });
     });
 
-    expect(context!.storePromotionsByStoreId['store-1']?.code).toBe('AUTO_A');
-    expect(context!.storePromotionsByStoreId['store-2']?.code).toBe('MANUAL_B');
-    expect(context!.storePromotionsByStoreId['store-3']?.code).toBe('AUTO_C');
+    expect(context!.storePromotionsByStoreId['store-1']?.[0]?.code).toBe('AUTO_A');
+    expect(context!.storePromotionsByStoreId['store-2']?.map((p) => p.code)).toEqual([
+      'AUTO_B',
+      'MANUAL_B',
+    ]);
+    expect(context!.storePromotionsByStoreId['store-3']?.[0]?.code).toBe('AUTO_C');
   });
 
   it('restores defaults when reset is called', () => {
@@ -258,7 +264,11 @@ describe('CheckoutProvider', () => {
       context!.setStep('review');
       context!.setShipping('store-1', { shippingOptionId: 'ship-opt-1' });
       context!.setAddress('addr-1');
-      context!.setPromotion('SAVE10');
+      context!.addPlatformPromotion({
+        code: 'SAVE10',
+        name: 'SAVE10',
+        discountAmount: 0,
+      });
       context!.setPaymentMethod('card');
     });
 
@@ -269,7 +279,7 @@ describe('CheckoutProvider', () => {
     expect(context!.step).toBe('shipping');
     expect(context!.shippingByStoreId).toEqual({});
     expect(context!.selectedAddressId).toBeNull();
-    expect(context!.promotionCode).toBeNull();
+    expect(context!.platformPromotions).toEqual([]);
     expect(context!.paymentMethod).toBeNull();
     expect(context!.requiredStoreIds).toEqual([]);
     expect(container.querySelector('[data-step]')?.getAttribute('data-step')).toBe('shipping');

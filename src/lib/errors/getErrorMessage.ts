@@ -17,6 +17,58 @@ type GraphQLErrorLike = {
   extensions?: { code?: unknown; details?: unknown };
 };
 
+function promotionCodeFromDetails(details: unknown): string | null {
+  if (!details || typeof details !== 'object') {
+    return null;
+  }
+  const value = (details as { promotionCode?: unknown }).promotionCode;
+  if (typeof value !== 'string' || !value.trim()) {
+    return null;
+  }
+  return value.trim();
+}
+
+/** Promotion stack failures may include the failing code in GraphQL extensions.details. */
+export function extractPromotionCode(error: unknown): string | null {
+  if (CombinedGraphQLErrors.is(error)) {
+    for (const graphError of error.errors) {
+      const fromDetails = promotionCodeFromDetails(graphError.extensions?.details);
+      if (fromDetails) {
+        return fromDetails;
+      }
+    }
+  }
+
+  if (error && typeof error === 'object') {
+    const record = error as {
+      graphQLErrors?: GraphQLErrorLike[];
+      errors?: GraphQLErrorLike[];
+      extensions?: { details?: unknown };
+    };
+
+    for (const graphError of record.graphQLErrors ?? []) {
+      const fromDetails = promotionCodeFromDetails(graphError.extensions?.details);
+      if (fromDetails) {
+        return fromDetails;
+      }
+    }
+
+    for (const graphError of record.errors ?? []) {
+      const fromDetails = promotionCodeFromDetails(graphError.extensions?.details);
+      if (fromDetails) {
+        return fromDetails;
+      }
+    }
+
+    const fromDetails = promotionCodeFromDetails(record.extensions?.details);
+    if (fromDetails) {
+      return fromDetails;
+    }
+  }
+
+  return null;
+}
+
 const OTP_VERIFY_RATE_LIMIT_DEFAULT_SECONDS = 60;
 const OTP_SEND_TOO_MANY_DEFAULT_SECONDS = 5 * 60;
 

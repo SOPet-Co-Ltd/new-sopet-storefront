@@ -102,6 +102,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.INVALID_PASSWORD]: 'รหัสผ่านไม่ถูกต้อง',
   [ERROR_CODES.INVALID_PAYOUT_AMOUNT]: 'จำนวนเงินจ่ายไม่ถูกต้อง',
   [ERROR_CODES.INVALID_PHONE]: 'เบอร์โทรศัพท์ไม่ถูกต้อง',
+  [ERROR_CODES.DUPLICATE_PROMOTION]: 'โค้ดส่วนลดซ้ำในรายการ',
   [ERROR_CODES.INVALID_PROMOTION]: 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว',
   [ERROR_CODES.INVALID_PROMOTION_DATE_RANGE]: 'ช่วงวันที่โปรโมชันไม่ถูกต้อง',
   [ERROR_CODES.INVALID_RATING]: 'คะแนนรีวิวไม่ถูกต้อง',
@@ -194,6 +195,8 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.PROMOTION_NOT_FOUND]: 'ไม่พบโค้ดส่วนลด',
   [ERROR_CODES.PROMOTION_NOT_STARTED]: 'โค้ดส่วนลดยังไม่เริ่มใช้งาน',
   [ERROR_CODES.PROMOTION_SCOPE]: 'โค้ดส่วนลดใช้ไม่ได้กับสินค้าในตะกร้า',
+  [ERROR_CODES.PROMOTION_STACK_LIMIT]:
+    'ใช้ส่วนลดสินค้าหรือค่าส่งได้คนละ 1 โค้ด กรุณายกเลิกโค้ดเดิมก่อน',
   [ERROR_CODES.PROMOTION_STORE]: 'ไม่สามารถใช้โค้ดส่วนลดนี้กับร้านนี้ได้',
   [ERROR_CODES.QUANTITY_TOO_LARGE]: 'จำนวนสินค้ามากเกินไป',
   [ERROR_CODES.RATE_LIMIT_EXCEEDED]: 'มีการร้องขอมากเกินไป กรุณารอสักครู่แล้วลองใหม่',
@@ -397,6 +400,7 @@ const CODE_GROUPS: Record<string, ErrorCode[]> = {
     ERROR_CODES.PROMOTION_NOT_FOUND,
     ERROR_CODES.PROMOTION_NOT_STARTED,
     ERROR_CODES.PROMOTION_SCOPE,
+    ERROR_CODES.PROMOTION_STACK_LIMIT,
     ERROR_CODES.PROMOTION_STORE,
   ],
   Catalog: [

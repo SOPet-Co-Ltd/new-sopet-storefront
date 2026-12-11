@@ -24,6 +24,7 @@ type CardPaymentFormProps = {
   saveCardChecked?: boolean;
   onSaveCardChange?: (checked: boolean) => void;
   showSaveCardCheckbox?: boolean;
+  saveCardLabel?: string;
   /** When false, hide the CVV field (save-card-only flows that never send CVV). */
   showCvv?: boolean;
   disabled?: boolean;
@@ -37,6 +38,7 @@ export function CardPaymentForm({
   saveCardChecked = false,
   onSaveCardChange,
   showSaveCardCheckbox = false,
+  saveCardLabel = 'ตั้งเป็นค่าเริ่มต้น',
   showCvv = true,
   disabled = false,
 }: CardPaymentFormProps) {
@@ -134,9 +136,9 @@ export function CardPaymentForm({
             checked={saveCardChecked}
             disabled={disabled}
             onChange={(checked) => onSaveCardChange?.(checked)}
-            aria-label="บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น"
+            aria-label={saveCardLabel}
           />
-          <span className="sop-body-sm-regular text-sop-neutral-gray-200">ตั้งเป็นค่าเริ่มต้น</span>
+          <span className="sop-body-sm-regular text-sop-neutral-gray-200">{saveCardLabel}</span>
         </label>
       ) : null}
 

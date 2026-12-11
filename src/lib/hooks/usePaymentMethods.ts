@@ -41,6 +41,9 @@ export function usePaymentMethods(): UsePaymentMethodsResult {
 
   const { data, loading, error, refetch } = useQuery(PaymentMethodsDocument, {
     skip: !isAuthenticated,
+    // Checkout saves the card on the server after pay and does not write this cache.
+    // cache-first kept an empty list, so the shopper still saw "no saved card".
+    fetchPolicy: 'cache-and-network',
   });
 
   const [addMutation] = useMutation(AddPaymentMethodDocument);

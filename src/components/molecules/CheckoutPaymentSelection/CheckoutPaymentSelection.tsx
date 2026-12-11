@@ -159,8 +159,9 @@ function formatCheckoutAmount(amount: number): string {
 export function CheckoutPaymentSelection() {
   const { paymentMethod, setPaymentMethod, isSubmitting } = useCheckout();
   const { finalPrice } = useCheckoutTotals();
-  const { isAuthenticated } = useAuth();
-  const { paymentMethods, addPaymentMethod } = usePaymentMethods();
+  const { isAuthenticated, customer } = useAuth();
+  const canSaveCard = isAuthenticated && Boolean(customer);
+  const { paymentMethods, addPaymentMethod, loading: paymentMethodsLoading } = usePaymentMethods();
   const { data: bankTransferData, loading: bankTransferLoading } = useQuery(
     BankTransferDetailsDocument,
     { fetchPolicy: 'cache-first' },
@@ -178,6 +179,7 @@ export function CheckoutPaymentSelection() {
   const [cardEntryMode, setCardEntryMode] = useState<CardEntryMode>('new');
   const [selectedSavedCardId, setSelectedSavedCardId] = useState<string | null>(null);
   const [saveCardForNextTime, setSaveCardForNextTime] = useState(false);
+  const [didInitFirstCardSave, setDidInitFirstCardSave] = useState(false);
   const [savedCardCvv, setSavedCardCvv] = useState('');
   const [cvvModalOpen, setCvvModalOpen] = useState(false);
   const [isSavingCard, setIsSavingCard] = useState(false);
@@ -190,7 +192,11 @@ export function CheckoutPaymentSelection() {
   const cvvPromptRejectRef = useRef<((error: Error) => void) | null>(null);
   const [prevHasSavedCards, setPrevHasSavedCards] = useState<boolean | null>(null);
 
-  const hasSavedCards = isAuthenticated && paymentMethods.length > 0;
+  const hasSavedCards = canSaveCard && paymentMethods.length > 0;
+  const isFirstSavedCard = canSaveCard && !paymentMethodsLoading && paymentMethods.length === 0;
+  const saveCardLabel = isFirstSavedCard
+    ? 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น'
+    : 'ตั้งเป็นค่าเริ่มต้น';
   const showSavedCards = paymentMethod === 'card' && hasSavedCards && cardEntryMode === 'saved';
   const showNewCardForm = paymentMethod === 'card' && !showSavedCards;
   const selectedSavedCard = paymentMethods.find((method) => method.id === selectedSavedCardId);
@@ -211,10 +217,21 @@ export function CheckoutPaymentSelection() {
     cardFormRef.current = cardForm;
     cardEntryModeRef.current = cardEntryMode;
     selectedSavedCardIdRef.current = selectedSavedCardId;
-    saveCardForNextTimeRef.current = saveCardForNextTime;
+    // The first-card init writes the ref during render, before this state update
+    // commits. Copying state here used to set the ref back to false for that frame.
+    if (saveCardForNextTime || !isFirstSavedCard) {
+      saveCardForNextTimeRef.current = saveCardForNextTime;
+    }
     savedCardCvvRef.current = savedCardCvv;
     notifyCheckoutCardPaymentValidityChange();
-  }, [cardEntryMode, cardForm, saveCardForNextTime, savedCardCvv, selectedSavedCardId]);
+  }, [
+    cardEntryMode,
+    cardForm,
+    isFirstSavedCard,
+    saveCardForNextTime,
+    savedCardCvv,
+    selectedSavedCardId,
+  ]);
 
   const cardFieldErrors = useMemo(() => getCheckoutCardFieldErrors(cardForm), [cardForm]);
 
@@ -231,10 +248,22 @@ export function CheckoutPaymentSelection() {
       setPaymentMethod('promptpay');
     }
   }, [bankTransferAvailable, bankTransferLoading, paymentMethod, setPaymentMethod]);
+
+  if (isFirstSavedCard && !didInitFirstCardSave) {
+    setDidInitFirstCardSave(true);
+    setSaveCardForNextTime(true);
+    saveCardForNextTimeRef.current = true;
+  }
+
+  const isFirstSavedCardRef = useRef(isFirstSavedCard);
+  isFirstSavedCardRef.current = isFirstSavedCard;
+
   const clearCardForm = useCallback(() => {
     setCardForm(EMPTY_CHECKOUT_CARD_FORM);
     setCardFormError(null);
-    setSaveCardForNextTime(false);
+    if (!isFirstSavedCardRef.current) {
+      setSaveCardForNextTime(false);
+    }
     setSavedCardCvv('');
   }, []);
 
@@ -478,10 +507,12 @@ export function CheckoutPaymentSelection() {
                   }}
                   fieldErrors={cardFieldErrors}
                   error={cardFormError}
-                  showSaveCardCheckbox={isAuthenticated}
+                  showSaveCardCheckbox={canSaveCard}
+                  saveCardLabel={saveCardLabel}
                   saveCardChecked={saveCardForNextTime}
                   onSaveCardChange={(checked) => {
                     if (!isSubmitting) {
+                      saveCardForNextTimeRef.current = checked;
                       setSaveCardForNextTime(checked);
                     }
                   }}

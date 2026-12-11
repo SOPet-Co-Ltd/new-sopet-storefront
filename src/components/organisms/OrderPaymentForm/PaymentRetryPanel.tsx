@@ -143,8 +143,9 @@ export function PaymentRetryPanel({
   hideBankTransfer = false,
   amountLabel = '฿0',
 }: PaymentRetryPanelProps) {
-  const { isAuthenticated } = useAuth();
-  const { paymentMethods } = usePaymentMethods();
+  const { isAuthenticated, customer } = useAuth();
+  const canSaveCard = isAuthenticated && Boolean(customer);
+  const { paymentMethods, loading: paymentMethodsLoading } = usePaymentMethods();
   const { data: bankTransferData } = useQuery(BankTransferDetailsDocument, {
     fetchPolicy: 'cache-first',
   });
@@ -176,6 +177,7 @@ export function PaymentRetryPanel({
   const [cardEntryMode, setCardEntryMode] = useState<CardEntryMode>('new');
   const [selectedSavedCardId, setSelectedSavedCardId] = useState<string | null>(null);
   const [saveCardForNextTime, setSaveCardForNextTime] = useState(false);
+  const [didInitFirstCardSave, setDidInitFirstCardSave] = useState(false);
   const [savedCardCvv, setSavedCardCvv] = useState('');
   const [cvvModalOpen, setCvvModalOpen] = useState(false);
   const [localSubmitting, setLocalSubmitting] = useState(false);
@@ -184,7 +186,16 @@ export function PaymentRetryPanel({
   const submittingRef = useRef(false);
 
   const isSubmitting = externalSubmitting || localSubmitting;
-  const hasSavedCards = isAuthenticated && paymentMethods.length > 0;
+  const hasSavedCards = canSaveCard && paymentMethods.length > 0;
+  const isFirstSavedCard = canSaveCard && !paymentMethodsLoading && paymentMethods.length === 0;
+  const saveCardLabel = isFirstSavedCard
+    ? 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น'
+    : 'ตั้งเป็นค่าเริ่มต้น';
+
+  if (isFirstSavedCard && !didInitFirstCardSave) {
+    setDidInitFirstCardSave(true);
+    setSaveCardForNextTime(true);
+  }
   const bankTransferSelectable = bankTransferAvailable && !hideBankTransfer;
   const selectedPaymentMethod =
     paymentMethod === 'bank_transfer' && !bankTransferSelectable ? null : paymentMethod;
@@ -496,7 +507,8 @@ export function PaymentRetryPanel({
                     }
                   }}
                   error={cardFormError}
-                  showSaveCardCheckbox={isAuthenticated}
+                  showSaveCardCheckbox={canSaveCard}
+                  saveCardLabel={saveCardLabel}
                   saveCardChecked={saveCardForNextTime}
                   onSaveCardChange={(checked) => {
                     if (!isSubmitting) {

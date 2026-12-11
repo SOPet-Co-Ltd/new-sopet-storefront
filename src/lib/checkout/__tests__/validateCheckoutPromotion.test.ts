@@ -168,7 +168,7 @@ describe('promotionStoreMismatchMessage', () => {
           },
         ],
       }),
-    ).toBe('ไม่สามารถใช้โค้ดส่วนลดนี้ได้ โค้ดนี้ใช้ได้เฉพาะร้าน QA Limit Test 24Nov');
+    ).toBe('โค้ดนี้ใช้ได้เฉพาะร้าน QA Limit Test 24Nov');
   });
 
   it('says the code does not apply to this store when the store name is missing', () => {
@@ -176,7 +176,7 @@ describe('promotionStoreMismatchMessage', () => {
       promotionStoreMismatchMessage({
         graphQLErrors: [{ extensions: { code: 'PROMOTION_STORE' }, message: 'PROMOTION_STORE' }],
       }),
-    ).toBe('ไม่สามารถใช้โค้ดส่วนลดนี้กับร้านนี้ได้');
+    ).toBe('โค้ดนี้ใช้กับร้านนี้ไม่ได้');
   });
 });
 

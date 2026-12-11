@@ -188,6 +188,7 @@ describe('checkout card payment bridge', () => {
     getSaveCardForNextTime: () => false,
     shouldRequireSaveNewCardBeforePay: () => false,
     onSaveNewCardRequired: () => undefined,
+    getRequireCvv: () => true,
   };
 
   beforeEach(() => {

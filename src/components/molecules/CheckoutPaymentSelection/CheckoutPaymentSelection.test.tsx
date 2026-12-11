@@ -180,7 +180,7 @@ describe('CheckoutPaymentSelection saved card CVV', () => {
     await user.type(screen.getByTestId('card-number-input'), '4111111111111111');
     await user.type(screen.getByTestId('card-name-input'), 'Test User');
     await user.type(screen.getByTestId('card-expiry-input'), '1230');
-    await user.type(screen.getByTestId('card-cvv-input'), '123');
+    expect(screen.queryByTestId('card-cvv-input')).not.toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'ตั้งเป็นค่าเริ่มต้น' }));
     await user.click(screen.getByTestId('checkout-save-card-button'));
 
@@ -221,7 +221,7 @@ describe('CheckoutPaymentSelection saved card CVV', () => {
     await user.type(screen.getByTestId('card-number-input'), '4111111111111111');
     await user.type(screen.getByTestId('card-name-input'), 'Test User');
     await user.type(screen.getByTestId('card-expiry-input'), '1230');
-    await user.type(screen.getByTestId('card-cvv-input'), '123');
+    expect(screen.queryByTestId('card-cvv-input')).not.toBeInTheDocument();
 
     await expect(prepareCardPayment()).rejects.toBeInstanceOf(SaveNewCardBeforePayError);
     await waitFor(() =>

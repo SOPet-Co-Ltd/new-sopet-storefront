@@ -15,6 +15,7 @@ import {
 } from '@/lib/checkout/mergeStackPreview';
 import { toPromotionEstimateCartLines } from '@/lib/checkout/storePromotionUtils';
 import { useCheckoutCartSelection } from '@/lib/hooks/useCheckoutCartSelection';
+import { typedCouponErrorMessage } from '@/lib/checkout/validateCheckoutPromotion';
 import { extractPromotionCode, getErrorMessage } from '@/lib/errors/getErrorMessage';
 
 export function useCheckoutStackPreview() {
@@ -145,7 +146,10 @@ export function useCheckoutStackPreview() {
         if (requestId !== requestSeq.current) {
           return;
         }
-        const base = getErrorMessage(error, 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว');
+        const base = typedCouponErrorMessage(
+          error,
+          getErrorMessage(error, 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว'),
+        );
         const promotionCode = extractPromotionCode(error);
         toast.error(promotionCode ? `${promotionCode}: ${base}` : base);
       }

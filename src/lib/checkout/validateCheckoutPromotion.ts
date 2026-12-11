@@ -8,6 +8,7 @@ import {
   type SoftCustomerReason,
   type PromotionEstimateCartLine,
 } from '@/lib/checkout/storePromotionUtils';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { ERROR_CODES } from '@/lib/errors/errorCodes';
 import { extractErrorCode, getErrorMessageByCode } from '@/lib/errors/getErrorMessage';
 import { isValidThaiPhoneNumber, normalizeThaiPhoneNumber } from '@/lib/helpers/phone';
@@ -118,7 +119,12 @@ function promotionErrorDetails(error: unknown): {
   const direct = record.extensions?.details;
   if (direct) return direct;
 
-  for (const graphError of record.graphQLErrors ?? record.errors ?? []) {
+  const graphErrors = [
+    ...(record.graphQLErrors ?? []),
+    ...(record.errors ?? []),
+    ...(CombinedGraphQLErrors.is(error) ? error.errors : []),
+  ];
+  for (const graphError of graphErrors) {
     if (graphError.extensions?.details) return graphError.extensions.details;
   }
 
@@ -131,10 +137,10 @@ export function promotionStoreMismatchMessage(error: unknown): string | null {
 
   const storeName = promotionErrorDetails(error)?.storeName;
   if (typeof storeName === 'string' && storeName.trim()) {
-    return `ไม่สามารถใช้โค้ดส่วนลดนี้ได้ โค้ดนี้ใช้ได้เฉพาะร้าน ${storeName.trim()}`;
+    return `โค้ดนี้ใช้ได้เฉพาะร้าน ${storeName.trim()}`;
   }
 
-  return 'ไม่สามารถใช้โค้ดส่วนลดนี้กับร้านนี้ได้';
+  return 'โค้ดนี้ใช้กับร้านนี้ไม่ได้';
 }
 
 function formatShortfallBaht(value: number): string {

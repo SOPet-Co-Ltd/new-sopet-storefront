@@ -3,6 +3,7 @@ import {
   SoftPromotionIneligibilityError,
   extractPromotionErrorCode,
   isCreateOrderHardEligibilityCode,
+  promotionMinPurchaseMessage,
   promotionStoreMismatchMessage,
   validateCheckoutPromotionCode,
 } from '@/lib/checkout/validateCheckoutPromotion';
@@ -167,7 +168,7 @@ describe('promotionStoreMismatchMessage', () => {
           },
         ],
       }),
-    ).toBe('โค้ดนี้ใช้ได้เฉพาะร้าน QA Limit Test 24Nov');
+    ).toBe('ไม่สามารถใช้โค้ดส่วนลดนี้ได้ โค้ดนี้ใช้ได้เฉพาะร้าน QA Limit Test 24Nov');
   });
 
   it('says the code does not apply to this store when the store name is missing', () => {
@@ -175,7 +176,25 @@ describe('promotionStoreMismatchMessage', () => {
       promotionStoreMismatchMessage({
         graphQLErrors: [{ extensions: { code: 'PROMOTION_STORE' }, message: 'PROMOTION_STORE' }],
       }),
-    ).toBe('โค้ดนี้ใช้กับร้านนี้ไม่ได้');
+    ).toBe('ไม่สามารถใช้โค้ดส่วนลดนี้กับร้านนี้ได้');
+  });
+});
+
+describe('promotionMinPurchaseMessage', () => {
+  it('says how much more is needed to use the code', () => {
+    expect(
+      promotionMinPurchaseMessage({
+        graphQLErrors: [
+          {
+            message: 'PROMOTION_MIN_PURCHASE',
+            extensions: {
+              code: 'PROMOTION_MIN_PURCHASE',
+              details: { minPurchaseAmount: 500, shortfall: 400 },
+            },
+          },
+        ],
+      }),
+    ).toBe('ไม่สามารถใช้โค้ดส่วนลดนี้ได้ เนื่องจากยอดสินค้ายังไม่ถึงขั้นต่ำ ขาดอีก ฿400.00');
   });
 });
 

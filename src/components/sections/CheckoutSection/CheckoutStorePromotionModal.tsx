@@ -15,7 +15,7 @@ import {
 import {
   SoftPromotionIneligibilityError,
   guestPhoneForPromotionValidation,
-  promotionStoreMismatchMessage,
+  typedCouponErrorMessage,
   validateCheckoutPromotionCode,
 } from '@/lib/checkout/validateCheckoutPromotion';
 import {
@@ -281,7 +281,7 @@ export function CheckoutStorePromotionModal({
         setManualError(err.message);
         return;
       }
-      setManualError(promotionStoreMismatchMessage(err) ?? 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว');
+      setManualError(typedCouponErrorMessage(err, 'โค้ดส่วนลดไม่ถูกต้องหรือหมดอายุแล้ว'));
     }
   };
 
@@ -329,9 +329,7 @@ export function CheckoutStorePromotionModal({
         setConfirmError(err.message);
         return;
       }
-      setConfirmError(
-        promotionStoreMismatchMessage(err) ?? 'คูปองไม่ถูกต้อง หรือเงื่อนไขไม่ครบถ้วน',
-      );
+      setConfirmError(typedCouponErrorMessage(err, 'คูปองไม่ถูกต้อง หรือเงื่อนไขไม่ครบถ้วน'));
     } finally {
       setIsConfirming(false);
     }

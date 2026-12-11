@@ -100,13 +100,18 @@ export function extractPromotionErrorCode(error: unknown): string | null {
   return code;
 }
 
-function promotionErrorDetails(error: unknown): { storeName?: unknown } | null {
+function promotionErrorDetails(error: unknown): {
+  storeName?: unknown;
+  shortfall?: unknown;
+} | null {
   if (!error || typeof error !== 'object') return null;
 
   const record = error as {
-    extensions?: { details?: { storeName?: unknown } };
-    graphQLErrors?: Array<{ extensions?: { details?: { storeName?: unknown } } }>;
-    errors?: Array<{ extensions?: { details?: { storeName?: unknown } } }>;
+    extensions?: { details?: { storeName?: unknown; shortfall?: unknown } };
+    graphQLErrors?: Array<{
+      extensions?: { details?: { storeName?: unknown; shortfall?: unknown } };
+    }>;
+    errors?: Array<{ extensions?: { details?: { storeName?: unknown; shortfall?: unknown } } }>;
   };
 
   const direct = record.extensions?.details;
@@ -125,10 +130,34 @@ export function promotionStoreMismatchMessage(error: unknown): string | null {
 
   const storeName = promotionErrorDetails(error)?.storeName;
   if (typeof storeName === 'string' && storeName.trim()) {
-    return `โค้ดนี้ใช้ได้เฉพาะร้าน ${storeName.trim()}`;
+    return `ไม่สามารถใช้โค้ดส่วนลดนี้ได้ โค้ดนี้ใช้ได้เฉพาะร้าน ${storeName.trim()}`;
   }
 
-  return 'โค้ดนี้ใช้กับร้านนี้ไม่ได้';
+  return 'ไม่สามารถใช้โค้ดส่วนลดนี้กับร้านนี้ได้';
+}
+
+function formatShortfallBaht(value: number): string {
+  return `฿${value.toLocaleString('th-TH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+/** Shopper copy when the cart is below the coupon minimum. */
+export function promotionMinPurchaseMessage(error: unknown): string | null {
+  if (extractPromotionErrorCode(error) !== 'PROMOTION_MIN_PURCHASE') return null;
+
+  const shortfall = Number(promotionErrorDetails(error)?.shortfall);
+  if (Number.isFinite(shortfall) && shortfall > 0) {
+    return `ไม่สามารถใช้โค้ดส่วนลดนี้ได้ เนื่องจากยอดสินค้ายังไม่ถึงขั้นต่ำ ขาดอีก ${formatShortfallBaht(shortfall)}`;
+  }
+
+  return 'ไม่สามารถใช้โค้ดส่วนลดนี้ได้ เนื่องจากยอดสินค้ายังไม่ถึงขั้นต่ำ';
+}
+
+/** Prefer a specific coupon reason over the generic invalid-or-expired copy. */
+export function typedCouponErrorMessage(error: unknown, fallback: string): string {
+  return promotionStoreMismatchMessage(error) ?? promotionMinPurchaseMessage(error) ?? fallback;
 }
 
 export function toValidatePromotionLines(

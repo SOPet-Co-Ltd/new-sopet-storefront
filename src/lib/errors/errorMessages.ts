@@ -197,7 +197,7 @@ export const ERROR_MESSAGES = {
   [ERROR_CODES.PROMOTION_SCOPE]: 'โค้ดส่วนลดใช้ไม่ได้กับสินค้าในตะกร้า',
   [ERROR_CODES.PROMOTION_STACK_LIMIT]:
     'ใช้ส่วนลดสินค้าหรือค่าส่งได้คนละ 1 โค้ด กรุณายกเลิกโค้ดเดิมก่อน',
-  [ERROR_CODES.PROMOTION_STORE]: 'ไม่สามารถใช้โค้ดส่วนลดนี้กับร้านนี้ได้',
+  [ERROR_CODES.PROMOTION_STORE]: 'โค้ดนี้ใช้กับร้านนี้ไม่ได้',
   [ERROR_CODES.QUANTITY_TOO_LARGE]: 'จำนวนสินค้ามากเกินไป',
   [ERROR_CODES.RATE_LIMIT_EXCEEDED]: 'มีการร้องขอมากเกินไป กรุณารอสักครู่แล้วลองใหม่',
   [ERROR_CODES.REACTIVATION_REQUEST_NOT_FOUND]: 'ไม่พบคำขอเปิดใช้งานร้าน',

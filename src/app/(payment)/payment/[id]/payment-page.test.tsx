@@ -359,60 +359,22 @@ describe('PaymentPage', () => {
     expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 
-  it('bank transfer status check refetches and stays on page while pending', async () => {
+  it('bank transfer next navigates to thank-you while payment stays pending', async () => {
     const user = userEvent.setup();
-    mockRefetchPayment.mockResolvedValue(undefined);
-    paymentState.payment = {
-      ...samplePendingPayment,
-      paymentMethod: 'bank_transfer',
-      qrCodeUrl: null,
-      authorizeUri: null,
-      expiresAt: null,
-    };
+    paymentState.payment = samplePendingBankTransferPayment;
 
     render(<PaymentPage />, { wrapper: createWrapper() });
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'โอนเงินแล้ว ดำเนินการต่อ' })).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' }));
+    await user.click(screen.getByRole('button', { name: 'โอนเงินแล้ว ดำเนินการต่อ' }));
 
-    await waitFor(() => {
-      expect(mockRefetchPayment).toHaveBeenCalledTimes(1);
-    });
+    expect(mockPush).toHaveBeenCalledWith(`/thank-you/${CHECKOUT_ORDER_ID}`);
+    expect(mockRefetchPayment).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalledWith(`/thank-you/${CHECKOUT_ORDER_ID}`);
     expect(paymentState.payment.status).toBe('pending');
-  });
-
-  it('bank transfer status check navigates to thank-you after refetch returns paid', async () => {
-    const user = userEvent.setup();
-    mockRefetchPayment.mockResolvedValue(undefined);
-    paymentState.payment = {
-      ...samplePendingPayment,
-      paymentMethod: 'bank_transfer',
-      qrCodeUrl: null,
-      authorizeUri: null,
-      expiresAt: null,
-    };
-
-    const { rerender } = render(<PaymentPage />, { wrapper: createWrapper() });
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' })).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByRole('button', { name: 'ตรวจสอบสถานะการชำระเงิน' }));
-
-    paymentState.payment = {
-      ...samplePendingBankTransferPayment,
-      status: 'paid',
-    };
-    rerender(<PaymentPage />);
-
-    await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith(`/thank-you/${CHECKOUT_ORDER_ID}`);
-    });
   });
 
   it('PromptPay QR wait has no complete CTA and does not navigate to thank-you', async () => {

@@ -12,7 +12,7 @@ import { Payment3dsRedirectingState } from './Payment3dsRedirectingState';
 import { PaymentFailedState } from './PaymentFailedState';
 import { PaymentManual3dsLink } from './PaymentManual3dsLink';
 import { PaymentOrderNotPayableState } from './PaymentOrderNotPayableState';
-import { PAYMENT_STATUS_CHECK_LABEL, PaymentStatusCheckButton } from './PaymentStatusCheckButton';
+import { PaymentStatusCheckButton } from './PaymentStatusCheckButton';
 import { PaymentWaitingAfterReturnState } from './PaymentWaitingAfterReturnState';
 import { PaymentWaitingFrictionlessState } from './PaymentWaitingFrictionlessState';
 import { resolvePromptPayQrSrc, resolvePromptPayReferenceId } from '@/lib/payment/promptPayQr';
@@ -48,6 +48,8 @@ export type OrderPaymentFormProps = {
   heldUnpaidBlocked?: boolean;
   /** Order createdAt for bank-transfer payment details (Figma). */
   orderCreatedAt?: string | null;
+  /** Bank transfer wait: leave instructions for thank-you without marking paid. */
+  onBankTransferNext?: () => void;
 };
 
 function formatAmount(amount: number, currency: string): string {
@@ -109,13 +111,15 @@ function PaymentBusyShell({
   );
 }
 
-/** Bank transfer wait: Figma primary CTA = check status; change method collapsed. */
+export const BANK_TRANSFER_NEXT_LABEL = 'โอนเงินแล้ว ดำเนินการต่อ';
+
+/** Bank transfer wait: primary CTA = next; change method collapsed. */
 function BankTransferActionsChrome({
   onRetrySubmit,
   submitError,
   isSubmitting,
   onSubmittingChange,
-  onCheckStatus,
+  onNext,
   recoveryExpanded,
   onRecoveryExpandedChange,
   amountLabel,
@@ -124,33 +128,24 @@ function BankTransferActionsChrome({
   submitError?: PaymentRetryPanelProps['submitError'];
   isSubmitting?: PaymentRetryPanelProps['isSubmitting'];
   onSubmittingChange?: PaymentRetryPanelProps['onSubmittingChange'];
-  onCheckStatus?: () => void | Promise<unknown>;
+  onNext?: () => void;
   recoveryExpanded: boolean;
   onRecoveryExpandedChange: (open: boolean) => void;
   amountLabel?: string;
 }) {
-  const [checking, setChecking] = useState(false);
-
   return (
     <div className={cn('flex flex-col items-center gap-2', recoveryExpanded ? 'mt-0' : 'mt-5')}>
-      {onCheckStatus && !recoveryExpanded ? (
+      {onNext && !recoveryExpanded ? (
         <Button
           type="button"
           variant="primary"
           size="xl"
           fill
           className="w-full"
-          loading={checking}
-          disabled={checking}
-          data-testid="payment-status-check"
-          onClick={() => {
-            setChecking(true);
-            void Promise.resolve(onCheckStatus()).finally(() => {
-              setChecking(false);
-            });
-          }}
+          data-testid="bank-transfer-next"
+          onClick={onNext}
         >
-          {PAYMENT_STATUS_CHECK_LABEL}
+          {BANK_TRANSFER_NEXT_LABEL}
         </Button>
       ) : null}
       {onRetrySubmit ? (
@@ -239,6 +234,7 @@ export function OrderPaymentForm({
   paymentRecoveryUnavailable = false,
   heldUnpaidBlocked = false,
   orderCreatedAt = null,
+  onBankTransferNext,
 }: OrderPaymentFormProps) {
   const [panelSubmitting, setPanelSubmitting] = useState(false);
   const [bankTransferMethodChangeOpen, setBankTransferMethodChangeOpen] = useState(false);
@@ -501,7 +497,7 @@ export function OrderPaymentForm({
         )}
         <BankTransferActionsChrome
           amountLabel={amountLabel}
-          onCheckStatus={onCheckStatus}
+          onNext={onBankTransferNext}
           onRetrySubmit={onRetryPayment}
           submitError={retrySubmitError}
           isSubmitting={retrySubmitting}

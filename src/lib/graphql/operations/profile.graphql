@@ -6,5 +6,6 @@ mutation UpdateProfile($input: UpdateProfileInput!) {
     fullName
     profilePhotoUrl
     dateOfBirth
+    marketingEmailOptIn
   }
 }

@@ -1,0 +1,3 @@
+mutation UnsubscribeMarketingEmail($token: String!) {
+  unsubscribeMarketingEmail(token: $token)
+}

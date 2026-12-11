@@ -433,6 +433,7 @@ export const handlers = [
           phone: '0812345678',
           email: 'user@example.com',
           fullName: 'สมชาย ใจดี',
+          marketingEmailOptIn: false,
         },
       },
     });

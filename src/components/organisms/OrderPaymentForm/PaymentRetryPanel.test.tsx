@@ -455,9 +455,12 @@ describe('PaymentRetryPanel saved card CVV', () => {
     await user.type(screen.getByTestId('card-name-input'), 'Test User');
     await user.type(screen.getByTestId('card-expiry-input'), '12/30');
     await user.type(screen.getByTestId('card-cvv-input'), '123');
-    expect(
-      screen.getByRole('checkbox', { name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น' }),
-    ).toBeChecked();
+    const saveCheckbox = screen.getByRole('checkbox', {
+      name: 'บันทึกไว้ใช้ครั้งถัดไป และตั้งเป็นค่าเริ่มต้น',
+    });
+    expect(saveCheckbox).not.toBeChecked();
+    await user.click(saveCheckbox);
+    expect(saveCheckbox).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'ยืนยันการชำระเงิน' }));
 
     await waitFor(() =>

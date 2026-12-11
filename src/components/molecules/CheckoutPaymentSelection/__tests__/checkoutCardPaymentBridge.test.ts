@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  createCheckoutCardPaymentBridge,
   getCheckoutCardFieldErrors,
+  prepareCardPayment,
+  registerCheckoutCardPaymentBridge,
+  SaveNewCardBeforePayError,
   validateCheckoutCardForm,
 } from '@/components/molecules/CheckoutPaymentSelection/checkoutCardPaymentBridge';
 
@@ -70,5 +74,35 @@ describe('checkoutCardPaymentBridge inline validation', () => {
   it('accepts valid card form', () => {
     expect(getCheckoutCardFieldErrors(validForm)).toEqual({});
     expect(validateCheckoutCardForm(validForm)).toBeNull();
+  });
+});
+
+describe('prepareCardPayment save-new-card gate', () => {
+  const validForm = {
+    cardNumber: '4242-4242-4242-4242',
+    cardName: 'Test User',
+    expiry: '12/30',
+    cvv: '123',
+  };
+
+  it('blocks tokenize when a saved-card shopper must tap บันทึก first', async () => {
+    const onSaveNewCardRequired = vi.fn();
+    registerCheckoutCardPaymentBridge(
+      createCheckoutCardPaymentBridge({
+        getCardForm: () => validForm,
+        clearCardForm: vi.fn(),
+        getSavedPaymentMethodId: () => null,
+        getSavedCardCvv: () => '',
+        promptSavedCardCvv: vi.fn(),
+        shouldUseSavedCard: () => false,
+        getSaveCardForNextTime: () => false,
+        shouldRequireSaveNewCardBeforePay: () => true,
+        onSaveNewCardRequired,
+      }),
+    );
+
+    await expect(prepareCardPayment()).rejects.toBeInstanceOf(SaveNewCardBeforePayError);
+    expect(onSaveNewCardRequired).toHaveBeenCalledTimes(1);
+    registerCheckoutCardPaymentBridge(null);
   });
 });

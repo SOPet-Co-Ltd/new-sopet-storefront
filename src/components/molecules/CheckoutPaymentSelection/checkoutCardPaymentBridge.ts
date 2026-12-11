@@ -53,6 +53,8 @@ type CheckoutCardPaymentBridge = {
   promptSavedCardCvv: () => Promise<string>;
   shouldUseSavedCard: () => boolean;
   getSaveCardForNextTime: () => boolean;
+  shouldRequireSaveNewCardBeforePay: () => boolean;
+  onSaveNewCardRequired: () => void;
 };
 
 let bridge: CheckoutCardPaymentBridge | null = null;
@@ -103,6 +105,16 @@ export class SavedCardCvvCancelledError extends Error {
   constructor() {
     super('ยกเลิกการยืนยันรหัส CVV');
     this.name = 'SavedCardCvvCancelledError';
+  }
+}
+
+/** Shoppers with saved cards must tap บันทึก before paying with a new card form. */
+export const SAVE_NEW_CARD_BEFORE_PAY_MESSAGE = 'กรุณาบันทึกบัตรใหม่ก่อนชำระเงิน';
+
+export class SaveNewCardBeforePayError extends Error {
+  constructor() {
+    super(SAVE_NEW_CARD_BEFORE_PAY_MESSAGE);
+    this.name = 'SaveNewCardBeforePayError';
   }
 }
 
@@ -245,6 +257,11 @@ export async function prepareCardPayment(): Promise<CardPaymentPayload> {
     return { type: 'saved', savedPaymentMethodId, cardSecurityCode };
   }
 
+  if (bridge.shouldRequireSaveNewCardBeforePay()) {
+    bridge.onSaveNewCardRequired();
+    throw new SaveNewCardBeforePayError();
+  }
+
   const form = bridge.getCardForm();
   const validationError = validateCheckoutCardForm(form);
   if (validationError) {
@@ -291,6 +308,8 @@ export function createCheckoutCardPaymentBridge(handlers: {
   promptSavedCardCvv: () => Promise<string>;
   shouldUseSavedCard: () => boolean;
   getSaveCardForNextTime: () => boolean;
+  shouldRequireSaveNewCardBeforePay: () => boolean;
+  onSaveNewCardRequired: () => void;
 }): CheckoutCardPaymentBridge {
   return {
     getCardForm: handlers.getCardForm,
@@ -300,6 +319,8 @@ export function createCheckoutCardPaymentBridge(handlers: {
     promptSavedCardCvv: handlers.promptSavedCardCvv,
     shouldUseSavedCard: handlers.shouldUseSavedCard,
     getSaveCardForNextTime: handlers.getSaveCardForNextTime,
+    shouldRequireSaveNewCardBeforePay: handlers.shouldRequireSaveNewCardBeforePay,
+    onSaveNewCardRequired: handlers.onSaveNewCardRequired,
     validateCardForm: () => validateCheckoutCardForm(handlers.getCardForm()) === null,
     tokenizeCardForCheckout: async () => tokenizeCard(buildTokenizeInput(handlers.getCardForm())),
   };

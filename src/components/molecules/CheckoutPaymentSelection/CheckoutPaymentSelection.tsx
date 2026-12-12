@@ -300,7 +300,11 @@ export function CheckoutPaymentSelection() {
     selectedSavedCardId,
   ]);
 
-  const cardFieldErrors = useMemo(() => getCheckoutCardFieldErrors(cardForm), [cardForm]);
+  const requireCvvInCardForm = !hasSavedCards;
+  const cardFieldErrors = useMemo(
+    () => getCheckoutCardFieldErrors(cardForm, { requireCvv: requireCvvInCardForm }),
+    [cardForm, requireCvvInCardForm],
+  );
 
   useEffect(() => {
     if (bankTransferLoading) return;
@@ -388,8 +392,9 @@ export function CheckoutPaymentSelection() {
         shouldRequireSaveNewCardBeforePay: () =>
           hasSavedCardsRef.current &&
           cardEntryModeRef.current === 'new' &&
-          validateCheckoutCardForm(cardFormRef.current) === null,
+          validateCheckoutCardForm(cardFormRef.current, { requireCvv: false }) === null,
         onSaveNewCardRequired,
+        getRequireCvv: () => !hasSavedCardsRef.current,
       }),
     );
 
@@ -605,6 +610,7 @@ export function CheckoutPaymentSelection() {
                 )}
                 <CardPaymentForm
                   value={cardForm}
+                  showCvv={requireCvvInCardForm}
                   disabled={isSubmitting}
                   onChange={(next) => {
                     if (isSubmitting) {

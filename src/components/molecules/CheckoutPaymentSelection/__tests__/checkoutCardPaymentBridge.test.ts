@@ -98,6 +98,7 @@ describe('prepareCardPayment save-new-card gate', () => {
         getSaveCardForNextTime: () => false,
         shouldRequireSaveNewCardBeforePay: () => true,
         onSaveNewCardRequired,
+        getRequireCvv: () => true,
       }),
     );
 

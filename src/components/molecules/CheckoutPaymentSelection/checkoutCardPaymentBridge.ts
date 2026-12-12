@@ -55,6 +55,8 @@ type CheckoutCardPaymentBridge = {
   getSaveCardForNextTime: () => boolean;
   shouldRequireSaveNewCardBeforePay: () => boolean;
   onSaveNewCardRequired: () => void;
+  /** When false, PAN/name/expiry suffice (CVV is collected at pay time for saved cards). */
+  getRequireCvv: () => boolean;
 };
 
 let bridge: CheckoutCardPaymentBridge | null = null;
@@ -263,7 +265,8 @@ export async function prepareCardPayment(): Promise<CardPaymentPayload> {
   }
 
   const form = bridge.getCardForm();
-  const validationError = validateCheckoutCardForm(form);
+  const requireCvv = bridge.getRequireCvv();
+  const validationError = validateCheckoutCardForm(form, { requireCvv });
   if (validationError) {
     throw new Error(validationError);
   }
@@ -310,6 +313,7 @@ export function createCheckoutCardPaymentBridge(handlers: {
   getSaveCardForNextTime: () => boolean;
   shouldRequireSaveNewCardBeforePay: () => boolean;
   onSaveNewCardRequired: () => void;
+  getRequireCvv: () => boolean;
 }): CheckoutCardPaymentBridge {
   return {
     getCardForm: handlers.getCardForm,
@@ -321,7 +325,11 @@ export function createCheckoutCardPaymentBridge(handlers: {
     getSaveCardForNextTime: handlers.getSaveCardForNextTime,
     shouldRequireSaveNewCardBeforePay: handlers.shouldRequireSaveNewCardBeforePay,
     onSaveNewCardRequired: handlers.onSaveNewCardRequired,
-    validateCardForm: () => validateCheckoutCardForm(handlers.getCardForm()) === null,
+    getRequireCvv: handlers.getRequireCvv,
+    validateCardForm: () =>
+      validateCheckoutCardForm(handlers.getCardForm(), {
+        requireCvv: handlers.getRequireCvv(),
+      }) === null,
     tokenizeCardForCheckout: async () => tokenizeCard(buildTokenizeInput(handlers.getCardForm())),
   };
 }

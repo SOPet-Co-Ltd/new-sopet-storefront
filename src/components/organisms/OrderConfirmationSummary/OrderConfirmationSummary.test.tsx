@@ -104,6 +104,32 @@ describe('OrderConfirmationSummary', () => {
     expect(screen.getByTestId('product-thumbnail-fallback')).toBeInTheDocument();
   });
 
+  it('shows recipient name, phone, and shipping address (iss-0097)', () => {
+    render(
+      <OrderConfirmationSummary
+        order={createOrder({
+          shippingAddress: {
+            fullName: 'สมชาย ใจดี',
+            phone: '0812345678',
+            addressLine1: '99/1 ซอยสุขุมวิท',
+            addressLine2: null,
+            tumbon: 'คลองตัน',
+            amphoe: 'คลองเตย',
+            province: 'กรุงเทพมหานคร',
+            postalCode: '10110',
+          },
+        })}
+      />,
+    );
+
+    const address = screen.getByTestId('order-shipping-address');
+    expect(address).toHaveTextContent('สมชาย ใจดี');
+    expect(address).toHaveTextContent('0812345678');
+    expect(address).toHaveTextContent('99/1 ซอยสุขุมวิท');
+    expect(address).toHaveTextContent('คลองตัน');
+    expect(address).toHaveTextContent('10110');
+  });
+
   it('renders authenticated order with header by default', () => {
     render(<OrderConfirmationSummary order={createOrder()} />);
 

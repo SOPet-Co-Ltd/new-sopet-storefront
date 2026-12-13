@@ -47,9 +47,6 @@ export function CartVariantModal({ item, onClose, onConfirm }: CartVariantModalP
 
   const variants = fullProduct?.variants ?? null;
 
-  const findVariantStock = (candidateOptions: VariantOptions) =>
-    findVariantByOptions(variants, candidateOptions)?.stockQuantity ?? 0;
-
   const selectedVariant = useMemo(
     () => findVariantByOptions(variants, selectedOptions),
     [variants, selectedOptions],
@@ -158,7 +155,6 @@ export function CartVariantModal({ item, onClose, onConfirm }: CartVariantModalP
               product={fullProduct}
               selectedOptions={selectedOptions}
               onOptionChange={handleOptionChange}
-              findVariantStock={findVariantStock}
             />
 
             {selectedVariant ? (

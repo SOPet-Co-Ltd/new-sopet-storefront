@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import {
   buildOptionGroups,
   formatOptionLabel,
+  optionValueHasStock,
   type VariantOptions,
 } from '@/components/organisms/ProductDetailsVariantSelection/variantUtils';
 import type { ProductDetail } from '@/lib/hooks/useProduct';
@@ -12,7 +13,6 @@ type ProductVariantsProps = {
   product: ProductDetail;
   selectedOptions: VariantOptions;
   onOptionChange: (optionKey: string, value: string) => void;
-  findVariantStock: (candidateOptions: VariantOptions) => number;
   /** Draw unselected option chips in the error color after a purchase attempt. */
   highlightMissing?: boolean;
 };
@@ -21,7 +21,6 @@ export function ProductVariants({
   product,
   selectedOptions,
   onOptionChange,
-  findVariantStock,
   highlightMissing = false,
 }: ProductVariantsProps) {
   const optionGroups = buildOptionGroups(product.variants);
@@ -43,8 +42,7 @@ export function ProductVariants({
               <legend className="sr-only">เลือก{formatOptionLabel(optionKey)}</legend>
               {values.map((value) => {
                 const isSelected = selectedOptions[optionKey] === value;
-                const candidateOptions = { ...selectedOptions, [optionKey]: value };
-                const isDisabled = findVariantStock(candidateOptions) <= 0;
+                const isDisabled = !optionValueHasStock(product.variants, optionKey, value);
                 const inputId = `${fieldsetId}-${value}`;
                 const showMissing = highlightMissing && !isSelected;
 

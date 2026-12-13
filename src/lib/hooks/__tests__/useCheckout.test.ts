@@ -3,6 +3,7 @@ import { graphql, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApolloTestWrapper } from '@/test/createApolloTestWrapper';
 import { useAddresses } from '@/lib/hooks/useAddresses';
+import { promotionStoreMismatchMessage } from '@/lib/checkout/validateCheckoutPromotion';
 import { useCheckout } from '@/lib/hooks/useCheckout';
 import { useShippingOptions } from '@/lib/hooks/useShippingOptions';
 import { server } from '@/test/mocks/server';
@@ -150,6 +151,41 @@ describe('useCheckout', () => {
     });
 
     expect(validation?.code).toBe('SAVE10');
+  });
+
+  it('throws PROMOTION_STORE so a wrong-store code is not treated as expired (iss-0092)', async () => {
+    server.use(
+      graphql.query('ValidatePromotion', () =>
+        HttpResponse.json({
+          errors: [
+            {
+              message: 'PROMOTION_STORE',
+              extensions: {
+                code: 'PROMOTION_STORE',
+                details: { storeName: 'QA Limit Test 24Nov' },
+              },
+            },
+          ],
+        }),
+      ),
+    );
+
+    const { result } = renderHook(() => useCheckout(), {
+      wrapper: createWrapper(),
+    });
+
+    await expect(
+      result.current.validatePromotion({
+        code: 'QASHAWN999',
+        subtotal: 500,
+        storeId: 'happy-paws',
+      }),
+    ).rejects.toSatisfy((error: unknown) => {
+      expect(promotionStoreMismatchMessage(error)).toBe(
+        'โค้ดนี้ใช้ได้เฉพาะร้าน QA Limit Test 24Nov',
+      );
+      return true;
+    });
   });
 
   it('calls createOrder and createPayment with typed variables', async () => {

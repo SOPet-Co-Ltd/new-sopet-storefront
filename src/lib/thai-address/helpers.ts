@@ -94,14 +94,22 @@ export function getSubdistrictsWithPostal(
   const rows = getDataset().filter(
     (row) => row.province === provinceValue && row.amphoe === districtValue,
   );
+  const seen = new Set<string>();
+  const result: SubdistrictOption[] = [];
 
-  return rows.map((item) => ({
-    value: item.district,
-    label: item.district,
-    searchText: normalizeText(item.district),
-    postalCode: String(item.zipcode),
-    districtCode: Number(item.district_code),
-  }));
+  for (const item of rows) {
+    if (seen.has(item.district)) continue;
+    seen.add(item.district);
+    result.push({
+      value: item.district,
+      label: item.district,
+      searchText: normalizeText(item.district),
+      postalCode: String(item.zipcode),
+      districtCode: Number(item.district_code),
+    });
+  }
+
+  return result;
 }
 
 export const normalizeSearch = (text: string) => text.trim().toLowerCase().replace(/\s+/g, '');

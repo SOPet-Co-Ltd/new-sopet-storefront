@@ -817,6 +817,16 @@ export type OrderConfirmationFieldsFragment = {
     variantOptions: string | null;
   }>;
   storeShippings: Array<{ storeId: string; optionName: string; shippingFee: number }>;
+  shippingAddress: {
+    fullName: string;
+    phone: string;
+    addressLine1: string;
+    addressLine2: string | null;
+    amphoe: string;
+    tumbon: string | null;
+    province: string;
+    postalCode: string;
+  } | null;
 };
 
 export type OrdersQueryVariables = Exact<{
@@ -880,6 +890,16 @@ export type OrderQuery = {
       variantOptions: string | null;
     }>;
     storeShippings: Array<{ storeId: string; optionName: string; shippingFee: number }>;
+    shippingAddress: {
+      fullName: string;
+      phone: string;
+      addressLine1: string;
+      addressLine2: string | null;
+      amphoe: string;
+      tumbon: string | null;
+      province: string;
+      postalCode: string;
+    } | null;
   };
 };
 
@@ -923,6 +943,16 @@ export type ConfirmOrderDeliveredMutation = {
       variantOptions: string | null;
     }>;
     storeShippings: Array<{ storeId: string; optionName: string; shippingFee: number }>;
+    shippingAddress: {
+      fullName: string;
+      phone: string;
+      addressLine1: string;
+      addressLine2: string | null;
+      amphoe: string;
+      tumbon: string | null;
+      province: string;
+      postalCode: string;
+    } | null;
   };
 };
 
@@ -2412,6 +2442,23 @@ export const OrderConfirmationFieldsFragmentDoc = {
                 { kind: 'Field', name: { kind: 'Name', value: 'storeId' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'optionName' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'shippingFee' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'shippingAddress' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'addressLine1' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'addressLine2' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'amphoe' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'tumbon' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'province' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'postalCode' } },
               ],
             },
           },

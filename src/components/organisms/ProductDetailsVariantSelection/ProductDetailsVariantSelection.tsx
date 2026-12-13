@@ -34,7 +34,6 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { scrollToProductDetails } from '@/lib/product/scrollToProductDetails';
 
 import {
-  findVariantByOptions,
   getLowestPayableUnitPrice,
   resolvePurchaseVariant,
   singleChoiceOptions,
@@ -150,9 +149,6 @@ export default function ProductDetailsVariantSelection({
   const safeQuantity = purchaseVariant
     ? Math.min(Math.max(productQuantity, 1), Math.max(variantStock, 1))
     : 1;
-
-  const findVariantStock = (candidateOptions: VariantOptions) =>
-    findVariantByOptions(product.variants, candidateOptions)?.stockQuantity ?? 0;
 
   useEffect(() => {
     onVariantChange?.(variantId, variantUnitPrice, variantStock, safeQuantity);
@@ -326,7 +322,6 @@ export default function ProductDetailsVariantSelection({
         product={product}
         selectedOptions={selectedOptions}
         onOptionChange={handleOptionChange}
-        findVariantStock={findVariantStock}
         highlightMissing={highlightMissingOptions}
       />
 

@@ -1,4 +1,3 @@
-import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import type { PromotionValidation } from '@/lib/hooks/useCheckout';
 import type {
   ValidatePromotionInput,

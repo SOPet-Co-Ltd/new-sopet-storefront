@@ -303,6 +303,7 @@ export function ProductListing({
                   <ProductCard
                     product={product}
                     priority={index < 4}
+                    listingSearchQuery={variant === 'search' ? search : null}
                     campaignCompareAt={pricing?.compareAt ?? null}
                     campaignSalePrice={pricing?.saleUnit ?? null}
                   />
@@ -345,6 +346,7 @@ export function ProductListing({
               <ProductCard
                 product={product}
                 priority={index < 4}
+                listingSearchQuery={variant === 'search' ? search : null}
                 campaignCompareAt={pricing?.compareAt ?? null}
                 campaignSalePrice={pricing?.saleUnit ?? null}
               />

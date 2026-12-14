@@ -136,9 +136,9 @@ describe('Smart search products integration', () => {
 
     const initialOrder = getRenderedProductOrder();
     expect(initialOrder).toEqual([
-      'search-product-three-sopet-pet-shop',
-      'search-product-one-sopet-pet-shop',
-      'search-product-two-sopet-pet-shop',
+      'search-product-three-sopet-pet-shop?q=dog%20food',
+      'search-product-one-sopet-pet-shop?q=dog%20food',
+      'search-product-two-sopet-pet-shop?q=dog%20food',
     ]);
 
     rerender(<SearchResultsPage initialProducts={ORDERED_PRODUCTS} />);

@@ -66,6 +66,7 @@ export type ProductDetailsVariantSelectionProps = {
   wishlistLoading?: boolean;
   /** Main PDP article; used on mobile to open the variant sheet when scrolled off-screen. */
   purchaseSectionRef?: RefObject<HTMLElement | null>;
+  onAddToCartFromSearch?: () => void;
 };
 
 export default function ProductDetailsVariantSelection({
@@ -79,6 +80,7 @@ export default function ProductDetailsVariantSelection({
   isWishlisted = false,
   wishlistLoading = false,
   purchaseSectionRef,
+  onAddToCartFromSearch,
 }: ProductDetailsVariantSelectionProps) {
   const router = useRouter();
 
@@ -236,6 +238,7 @@ export default function ProductDetailsVariantSelection({
       await addItem(variantId, safeQuantity);
 
       pushAddToCartEvent();
+      onAddToCartFromSearch?.();
     } finally {
       setIsAddingToCart(false);
     }

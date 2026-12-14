@@ -16,3 +16,10 @@ query SearchSuggestions($query: String!, $limit: Int, $sessionId: String) {
 query SearchRecoverySuggestions($query: String!) {
   searchRecoverySuggestions(query: $query)
 }
+
+mutation RecordSearchKeywordSignal($input: RecordSearchKeywordSignalInput!) {
+  recordSearchKeywordSignal(input: $input) {
+    recorded
+    promoted
+  }
+}

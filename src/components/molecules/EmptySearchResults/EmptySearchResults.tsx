@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
+import { rememberZeroResultSearchQuery } from '@/lib/search/pendingZeroResultQuery';
 import { useSearchRecoverySuggestions } from '@/lib/hooks/useSearchRecoverySuggestions';
 import { SuggestedQueryChips, SuggestedQueryChipsSkeleton } from './SuggestedQueryChips';
 
@@ -14,6 +16,13 @@ export function EmptySearchResults({
   searchQuery,
 }: EmptySearchResultsProps) {
   const trimmedQuery = searchQuery?.trim() ?? '';
+
+  useEffect(() => {
+    if (trimmedQuery) {
+      rememberZeroResultSearchQuery(trimmedQuery);
+    }
+  }, [trimmedQuery]);
+
   const {
     suggestions,
     loading: recoveryLoading,

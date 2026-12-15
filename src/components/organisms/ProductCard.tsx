@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { StarIcon } from '@/components/atoms/icons/filled/StarIcon';
 import { prefetchProductById } from '@/lib/catalog/prefetchProduct';
 import type { ProductListItem } from '@/lib/hooks/useProducts';
+import { appendListingSearchQueryToProductHref } from '@/lib/search/listingSearchQuery';
 import { buildProductHref } from '@/lib/routing/productRoutes';
 
 export type ProductCardProduct = Pick<
@@ -102,6 +103,8 @@ type ProductCardProps = {
   campaignCompareAt?: number | null;
   /** Pre-resolved campaign sale unit; when set, used as the highlighted payable price. */
   campaignSalePrice?: number | null;
+  /** When set (e.g. from `/search?q=...`), appended to the product link for keyword learning. */
+  listingSearchQuery?: string | null;
 };
 
 function formatPrice(amount: number): string {
@@ -242,8 +245,12 @@ export default function ProductCard({
   priority = false,
   campaignCompareAt = null,
   campaignSalePrice = null,
+  listingSearchQuery = null,
 }: ProductCardProps) {
-  const href = buildProductHref(product, { encode: true });
+  const href = appendListingSearchQueryToProductHref(
+    buildProductHref(product, { encode: true }),
+    listingSearchQuery,
+  );
   const catalogPrice = getProductCardDisplayPrice(product);
   const displayPrice =
     campaignSalePrice != null && campaignSalePrice > 0 ? campaignSalePrice : catalogPrice;

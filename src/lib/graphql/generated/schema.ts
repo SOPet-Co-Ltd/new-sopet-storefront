@@ -687,6 +687,12 @@ export type CreateSaleCampaignInput = {
   storeId?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type CreateSearchKeywordRuleInput = {
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  keyword: Scalars['String']['input'];
+  matchTerms: Array<Scalars['String']['input']>;
+};
+
 export type CreateSearchSynonymInput = {
   expansion: Scalars['String']['input'];
   isActive?: InputMaybe<Scalars['Boolean']['input']>;
@@ -1167,6 +1173,7 @@ export type Mutation = {
   createReview: ReviewType;
   createReviewReply: ReviewReplyType;
   createSaleCampaign: SaleCampaignType;
+  createSearchKeywordRule: SearchKeywordRuleType;
   createSearchSynonym: SearchSynonymType;
   createShippingOption: StoreShippingOptionType;
   createShippingProvider: ShippingProviderType;
@@ -1191,6 +1198,7 @@ export type Mutation = {
   deleteProductVariant: Scalars['Boolean']['output'];
   deletePromotion: Scalars['Boolean']['output'];
   deleteSaleCampaign: Scalars['Boolean']['output'];
+  deleteSearchKeywordRule: Scalars['Boolean']['output'];
   deleteSearchSynonym: Scalars['Boolean']['output'];
   deleteShippingOption: Scalars['Boolean']['output'];
   deleteShippingProvider: Scalars['Boolean']['output'];
@@ -1207,6 +1215,8 @@ export type Mutation = {
   publishProduct: ProductType;
   publishProducts: BatchPublishProductsResultType;
   reactivateAccount: CustomerAuthPayload;
+  reapplySearchKeywords: ReapplySearchKeywordsResultType;
+  recordSearchKeywordSignal: RecordSearchKeywordSignalResultType;
   refreshToken: AuthTokens;
   registerStore: VendorAuthPayload;
   registerVendor: VendorAuthPayload;
@@ -1280,11 +1290,13 @@ export type Mutation = {
   updatePlatformSponsor: PlatformSponsorType;
   updateProduct: ProductType;
   updateProductImage: ProductImageType;
+  updateProductSearchKeywords: ProductSearchKeywordsType;
   updateProductVariant: ProductVariantType;
   updateProfile: CustomerProfile;
   updatePromotion: PromotionType;
   updateReviewReply: ReviewReplyType;
   updateSaleCampaign: SaleCampaignType;
+  updateSearchKeywordRule: SearchKeywordRuleType;
   updateSearchRankingWeights: SearchRankingWeightsType;
   updateSearchSynonym: SearchSynonymType;
   updateShippingOption: StoreShippingOptionType;
@@ -1526,6 +1538,10 @@ export type MutationCreateSaleCampaignArgs = {
   input: CreateSaleCampaignInput;
 };
 
+export type MutationCreateSearchKeywordRuleArgs = {
+  input: CreateSearchKeywordRuleInput;
+};
+
 export type MutationCreateSearchSynonymArgs = {
   input: CreateSearchSynonymInput;
 };
@@ -1625,6 +1641,10 @@ export type MutationDeleteSaleCampaignArgs = {
   id: Scalars['String']['input'];
 };
 
+export type MutationDeleteSearchKeywordRuleArgs = {
+  id: Scalars['String']['input'];
+};
+
 export type MutationDeleteSearchSynonymArgs = {
   id: Scalars['String']['input'];
 };
@@ -1686,6 +1706,10 @@ export type MutationPublishProductsArgs = {
 
 export type MutationReactivateAccountArgs = {
   input: ReactivateAccountInput;
+};
+
+export type MutationRecordSearchKeywordSignalArgs = {
+  input: RecordSearchKeywordSignalInput;
 };
 
 export type MutationRefreshTokenArgs = {
@@ -1984,6 +2008,11 @@ export type MutationUpdateProductImageArgs = {
   input: UpdateProductImageInput;
 };
 
+export type MutationUpdateProductSearchKeywordsArgs = {
+  keywords: Array<Scalars['String']['input']>;
+  productId: Scalars['String']['input'];
+};
+
 export type MutationUpdateProductVariantArgs = {
   input: UpdateProductVariantInput;
   variantId: Scalars['String']['input'];
@@ -2005,6 +2034,11 @@ export type MutationUpdateReviewReplyArgs = {
 export type MutationUpdateSaleCampaignArgs = {
   id: Scalars['String']['input'];
   input: UpdateSaleCampaignInput;
+};
+
+export type MutationUpdateSearchKeywordRuleArgs = {
+  id: Scalars['String']['input'];
+  input: UpdateSearchKeywordRuleInput;
 };
 
 export type MutationUpdateSearchRankingWeightsArgs = {
@@ -2536,6 +2570,16 @@ export type ProductReviewBreakdownType = {
   reviewCount: Scalars['Int']['output'];
 };
 
+export type ProductSearchKeywordsType = {
+  __typename?: 'ProductSearchKeywordsType';
+  productId: Scalars['String']['output'];
+  productName: Scalars['String']['output'];
+  searchKeywords: Array<Scalars['String']['output']>;
+  searchKeywordsExcluded: Array<Scalars['String']['output']>;
+  searchKeywordsLearned: Array<Scalars['String']['output']>;
+  searchKeywordsManual: Array<Scalars['String']['output']>;
+};
+
 export type ProductType = {
   __typename?: 'ProductType';
   averageRating: Scalars['Float']['output'];
@@ -2661,6 +2705,7 @@ export type Query = {
   adminCustomers: AdminCustomerConnection;
   adminOrder: AdminOrder;
   adminOrders: AdminOrderConnection;
+  adminProductSearchKeywordLookup: Array<ProductSearchKeywordsType>;
   adminStore: AdminStoreType;
   adminStorePayoutSummary: PayoutSummaryType;
   adminStorePayouts: PayoutConnection;
@@ -2762,6 +2807,7 @@ export type Query = {
   productBySlug: ProductType;
   productPublishChecklist: ProductPublishChecklistType;
   productReviews: Array<ReviewType>;
+  productSearchKeywords: ProductSearchKeywordsType;
   productVariantSyncImpact: ProductVariantSyncImpactType;
   products: ProductConnection;
   promotion: PromotionType;
@@ -2775,6 +2821,7 @@ export type Query = {
   searchAnalyticsSummary: SearchAnalyticsSummaryType;
   searchAnalyticsTopQueries: Array<SearchAnalyticsQueryRowType>;
   searchAnalyticsZeroResultQueries: Array<SearchAnalyticsQueryRowType>;
+  searchKeywordRules: Array<SearchKeywordRuleType>;
   searchRankingWeights: SearchRankingWeightsType;
   searchRecoverySuggestions: Array<Scalars['String']['output']>;
   searchSuggestions: SearchSuggestionsPayloadType;
@@ -2809,6 +2856,7 @@ export type Query = {
   vendorOrder: OrderType;
   vendorOrders: VendorOrderConnection;
   vendorProduct: ProductType;
+  vendorProductLearnedSearchKeywords: Array<Scalars['String']['output']>;
   vendorProducts: ProductConnection;
   vendorPublishableProductIds: VendorPublishableProductIdsType;
   vendorPublishableProducts: ProductConnection;
@@ -2859,6 +2907,11 @@ export type QueryAdminOrdersArgs = {
   page?: InputMaybe<Scalars['Int']['input']>;
   search?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type QueryAdminProductSearchKeywordLookupArgs = {
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  query: Scalars['String']['input'];
 };
 
 export type QueryAdminStoreArgs = {
@@ -3124,6 +3177,10 @@ export type QueryProductReviewsArgs = {
   productId: Scalars['String']['input'];
 };
 
+export type QueryProductSearchKeywordsArgs = {
+  productId: Scalars['String']['input'];
+};
+
 export type QueryProductVariantSyncImpactArgs = {
   productId: Scalars['String']['input'];
   variants: Array<SyncProductVariantItemInput>;
@@ -3324,6 +3381,10 @@ export type QueryVendorProductArgs = {
   id: Scalars['String']['input'];
 };
 
+export type QueryVendorProductLearnedSearchKeywordsArgs = {
+  productId: Scalars['String']['input'];
+};
+
 export type QueryVendorProductsArgs = {
   brandIds?: InputMaybe<Array<Scalars['String']['input']>>;
   category?: InputMaybe<Scalars['String']['input']>;
@@ -3352,6 +3413,24 @@ export type QueryVendorPublishableProductsArgs = {
 
 export type ReactivateAccountInput = {
   reactivationToken: Scalars['String']['input'];
+};
+
+export type ReapplySearchKeywordsResultType = {
+  __typename?: 'ReapplySearchKeywordsResultType';
+  updated: Scalars['Int']['output'];
+};
+
+export type RecordSearchKeywordSignalInput = {
+  productId: Scalars['String']['input'];
+  query: Scalars['String']['input'];
+  sessionId: Scalars['String']['input'];
+  source: Scalars['String']['input'];
+};
+
+export type RecordSearchKeywordSignalResultType = {
+  __typename?: 'RecordSearchKeywordSignalResultType';
+  promoted: Scalars['Boolean']['output'];
+  recorded: Scalars['Boolean']['output'];
 };
 
 export type RefreshTokenInput = {
@@ -3542,6 +3621,15 @@ export type SearchAnalyticsSummaryType = {
 export type SearchContextInput = {
   recentProductIds?: InputMaybe<Array<Scalars['String']['input']>>;
   recentQueries?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+export type SearchKeywordRuleType = {
+  __typename?: 'SearchKeywordRuleType';
+  id: Scalars['String']['output'];
+  isActive: Scalars['Boolean']['output'];
+  keyword: Scalars['String']['output'];
+  matchTerms: Array<Scalars['String']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
 };
 
 export type SearchProductSuggestionType = {
@@ -4161,6 +4249,12 @@ export type UpdateSaleCampaignInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   priority?: InputMaybe<Scalars['Int']['input']>;
   startsAt?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateSearchKeywordRuleInput = {
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  keyword?: InputMaybe<Scalars['String']['input']>;
+  matchTerms?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 export type UpdateSearchRankingWeightsInput = {

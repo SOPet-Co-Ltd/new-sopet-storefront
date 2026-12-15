@@ -1716,6 +1716,14 @@ export type SearchRecoverySuggestionsQueryVariables = Exact<{
 
 export type SearchRecoverySuggestionsQuery = { searchRecoverySuggestions: Array<string> };
 
+export type RecordSearchKeywordSignalMutationVariables = Exact<{
+  input: Types.RecordSearchKeywordSignalInput;
+}>;
+
+export type RecordSearchKeywordSignalMutation = {
+  recordSearchKeywordSignal: { recorded: boolean; promoted: boolean };
+};
+
 export type StoreShippingOptionFieldsFragment = {
   id: string;
   storeId: string;
@@ -6036,6 +6044,55 @@ export const SearchRecoverySuggestionsDocument = {
 } as unknown as DocumentNode<
   SearchRecoverySuggestionsQuery,
   SearchRecoverySuggestionsQueryVariables
+>;
+export const RecordSearchKeywordSignalDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'RecordSearchKeywordSignal' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'RecordSearchKeywordSignalInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'recordSearchKeywordSignal' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'recorded' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'promoted' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  RecordSearchKeywordSignalMutation,
+  RecordSearchKeywordSignalMutationVariables
 >;
 export const StoreShippingOptionsDocument = {
   kind: 'Document',

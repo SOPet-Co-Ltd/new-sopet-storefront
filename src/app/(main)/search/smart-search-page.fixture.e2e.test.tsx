@@ -130,9 +130,9 @@ describe('Smart search page fixture-e2e', () => {
     expect(await screen.findByText('Smart Search Product C')).toBeInTheDocument();
     const firstPaintOrder = getRenderedProductOrder();
     expect(firstPaintOrder).toEqual([
-      'smart-search-product-c-sopet-pet-shop',
-      'smart-search-product-a-sopet-pet-shop',
-      'smart-search-product-b-sopet-pet-shop',
+      'smart-search-product-c-sopet-pet-shop?q=%E0%B8%AD%E0%B8%B2%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B9%81%E0%B8%A1%E0%B8%A7',
+      'smart-search-product-a-sopet-pet-shop?q=%E0%B8%AD%E0%B8%B2%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B9%81%E0%B8%A1%E0%B8%A7',
+      'smart-search-product-b-sopet-pet-shop?q=%E0%B8%AD%E0%B8%B2%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B9%81%E0%B8%A1%E0%B8%A7',
     ]);
     expect(screen.queryByTestId('product-listing-skeleton')).not.toBeInTheDocument();
 

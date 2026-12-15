@@ -37,6 +37,7 @@ type ProductDetailsProps = {
   shareModalOpen?: boolean;
   onShareModalOpenChange?: (open: boolean) => void;
   purchaseSectionRef?: RefObject<HTMLElement | null>;
+  onAddToCartFromSearch?: () => void;
 };
 
 export function ProductDetails({
@@ -48,6 +49,7 @@ export function ProductDetails({
   shareModalOpen,
   onShareModalOpenChange,
   purchaseSectionRef,
+  onAddToCartFromSearch,
 }: ProductDetailsProps) {
   const router = useRouter();
 
@@ -154,6 +156,7 @@ export function ProductDetails({
         onVariantChange={onVariantChange}
         expiryDate={product.expiryDate}
         purchaseSectionRef={purchaseSectionRef}
+        onAddToCartFromSearch={onAddToCartFromSearch}
       />
 
       <ProductShareModal

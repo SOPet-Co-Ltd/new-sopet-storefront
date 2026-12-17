@@ -7,7 +7,7 @@ import { usePaymentCountdown } from '@/lib/hooks/usePaymentCountdown';
 import { useCallback, useState, type ReactNode } from 'react';
 import { isAllowed3dsAuthorizeUri } from '@/lib/payment/authorizeUri';
 import { hasQrExpiredAt } from '@/lib/payment/orderNotPayable';
-import { Payment3dsAutoRedirect, threeDSAutoRedirectStorageKey } from './Payment3dsAutoRedirect';
+import { hasCompleted3dsAutoRedirect, Payment3dsAutoRedirect } from './Payment3dsAutoRedirect';
 import { Payment3dsRedirectingState } from './Payment3dsRedirectingState';
 import { PaymentFailedState } from './PaymentFailedState';
 import { PaymentManual3dsLink } from './PaymentManual3dsLink';
@@ -57,14 +57,6 @@ function formatAmount(amount: number, currency: string): string {
     return `฿${amount.toFixed(2)}`;
   }
   return `${amount.toFixed(2)} ${currency}`;
-}
-
-function hasCompleted3dsAutoRedirect(paymentId: string, authorizeUri: string): boolean {
-  try {
-    return sessionStorage.getItem(threeDSAutoRedirectStorageKey(paymentId)) === authorizeUri;
-  } catch {
-    return false;
-  }
 }
 
 /**

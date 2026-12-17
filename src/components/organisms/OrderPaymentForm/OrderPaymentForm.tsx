@@ -471,6 +471,11 @@ export function OrderPaymentForm({
             </div>
             <div className="relative flex min-h-[250px] flex-col items-center justify-center overflow-hidden rounded-lg border border-gray-300">
               <Payment3dsRedirectingState />
+              <PaymentManual3dsLink
+                authorizeUri={authorizeUri}
+                paymentId={payment.id}
+                variant="compact"
+              />
             </div>
           </>
         )}

@@ -2,24 +2,42 @@
 
 import { Button } from '@/components/atoms/Button';
 import { isAllowed3dsAuthorizeUri } from '@/lib/payment/authorizeUri';
+import { threeDSAutoRedirectStorageKey } from './Payment3dsAutoRedirect';
 
 export type PaymentManual3dsLinkProps = {
   authorizeUri: string;
-  /** After-return secondary label; defaults to primary CTA label */
-  variant?: 'primary' | 'secondary';
+  /** After-return secondary label; compact = same-tab fallback on redirecting screen */
+  variant?: 'primary' | 'secondary' | 'compact';
+  /** When set, manual navigate writes the one-shot 3DS gate before leaving the page */
+  paymentId?: string;
 };
 
 const BLOCKED_COPY =
   'ไม่สามารถเปิดลิงก์ยืนยันการชำระเงินได้อย่างปลอดภัย กรุณากดตรวจสอบสถานะหรือเปลี่ยนวิธีชำระเงิน';
 
+function navigateSameTab(authorizeUri: string, paymentId?: string): void {
+  if (!isAllowed3dsAuthorizeUri(authorizeUri)) {
+    return;
+  }
+  if (paymentId) {
+    try {
+      sessionStorage.setItem(threeDSAutoRedirectStorageKey(paymentId), authorizeUri);
+    } catch {
+      // proceed with navigation; gate may fall back to memory in Payment3dsAutoRedirect
+    }
+  }
+  window.location.href = authorizeUri;
+}
+
 export function PaymentManual3dsLink({
   authorizeUri,
   variant = 'primary',
+  paymentId,
 }: PaymentManual3dsLinkProps) {
   const allowed = isAllowed3dsAuthorizeUri(authorizeUri);
 
   if (!allowed) {
-    if (variant === 'secondary') {
+    if (variant === 'secondary' || variant === 'compact') {
       return (
         <p className="text-sm text-gray-600" role="status">
           {BLOCKED_COPY}
@@ -36,12 +54,24 @@ export function PaymentManual3dsLink({
     );
   }
 
+  if (variant === 'compact') {
+    return (
+      <Button
+        type="button"
+        variant="primary"
+        className="mt-4 w-full max-w-xs"
+        onClick={() => navigateSameTab(authorizeUri, paymentId)}
+      >
+        ไปชำระเงิน
+      </Button>
+    );
+  }
+
   if (variant === 'secondary') {
     return (
       <a
         href={authorizeUri}
         className="text-sm text-sop-secondary-500 underline underline-offset-4"
-        target="_blank"
         rel="noopener noreferrer"
       >
         เปิดหน้ายืนยันธนาคารอีกครั้ง
@@ -58,19 +88,13 @@ export function PaymentManual3dsLink({
         type="button"
         variant="primary"
         className="w-full max-w-xs"
-        onClick={() => {
-          if (!isAllowed3dsAuthorizeUri(authorizeUri)) {
-            return;
-          }
-          window.location.href = authorizeUri;
-        }}
+        onClick={() => navigateSameTab(authorizeUri, paymentId)}
       >
         ไปชำระเงิน
       </Button>
       <a
         href={authorizeUri}
         className="text-sm text-sop-secondary-500 underline underline-offset-4"
-        target="_blank"
         rel="noopener noreferrer"
       >
         เปิดลิงก์ชำระเงิน

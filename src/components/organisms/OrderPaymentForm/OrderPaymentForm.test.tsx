@@ -206,6 +206,7 @@ describe('OrderPaymentForm', () => {
 
     expect(screen.getByTestId('payment-3ds-redirecting')).toBeInTheDocument();
     expect(screen.getByText('กำลังพาไปยังหน้ายืนยันตัวตนของธนาคาร...')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ไปชำระเงิน' })).toBeInTheDocument();
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith(AUTHORIZE_URI);
     expect(sessionStorage.getItem(threeDSAutoRedirectStorageKey(cardPendingPayment.id))).toBe(
@@ -227,10 +228,9 @@ describe('OrderPaymentForm', () => {
 
     expect(screen.getByTestId('payment-waiting-after-return')).toBeInTheDocument();
     expect(screen.getByText('กำลังยืนยันการชำระเงิน...')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'เปิดหน้ายืนยันธนาคารอีกครั้ง' })).toHaveAttribute(
-      'href',
-      AUTHORIZE_URI,
-    );
+    const retryLink = screen.getByRole('link', { name: 'เปิดหน้ายืนยันธนาคารอีกครั้ง' });
+    expect(retryLink).toHaveAttribute('href', AUTHORIZE_URI);
+    expect(retryLink.getAttribute('target')).toBeNull();
     expect(screen.getByRole('button', { name: 'เปลี่ยนวิธีชำระเงิน' })).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
     expect(screen.queryByTestId('payment-paid-handoff')).not.toBeInTheDocument();

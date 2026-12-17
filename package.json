@@ -69,5 +69,8 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json,md,yml,yaml}": "prettier --write"
+  },
+  "resolutions": {
+    "mdast-util-gfm-autolink-literal": "2.0.0"
   }
 }

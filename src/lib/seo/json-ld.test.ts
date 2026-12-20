@@ -344,7 +344,7 @@ describe('buildOrganizationJsonLd', () => {
     });
     expect(jsonLd.sameAs).toEqual([
       'https://www.facebook.com/sopetofficial',
-      'https://line.me/R/ti/p/@131skdjz',
+      'https://line.me/R/ti/p/@sopet',
       'https://www.tiktok.com/@sopetofficial.th',
     ]);
   });

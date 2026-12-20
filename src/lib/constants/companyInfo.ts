@@ -26,7 +26,7 @@ export const COMPANY_PHONE_E164 = '+66968765031';
 /** Official social profiles (footer icons + Organization `sameAs`). */
 export const COMPANY_SOCIAL_URLS = {
   facebook: 'https://www.facebook.com/sopetofficial',
-  line: 'https://line.me/R/ti/p/@131skdjz',
+  line: 'https://line.me/R/ti/p/@sopet',
   tiktok: 'https://www.tiktok.com/@sopetofficial.th',
 } as const;
 

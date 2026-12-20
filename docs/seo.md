@@ -66,6 +66,18 @@ Disallows account, auth, cart, checkout, payment, order-tracking, order-confirma
 
 Plain-text route handler describing the site to LLM crawlers: home URL, live approved categories from GraphQL (`fetchApprovedCategories`), policy links, trust/security links (`REGULATORY_PATHS`), URL patterns, and notes that search/checkout/account/order-tracking are not intended for indexing and that each product page carries that product’s rating and reviews. If the category fetch fails, category lines are omitted. Revalidates daily (`revalidate = 86400`).
 
+## Non-production noindex (UAT)
+
+**File:** `src/lib/seo/site-indexing.ts`
+
+Set `SITE_NOINDEX=true` on the UAT Vercel project only (never on production). When on:
+
+- every response gets `X-Robots-Tag: noindex, nofollow` (`next.config.ts` headers)
+- `buildPageMetadata()` emits `robots: { index: false, follow: false }`
+- `robots.txt` keeps the crawl rules but no longer lists the sitemap
+
+Crawling is not blocked on purpose: crawlers must fetch a page to see `noindex`, so a robots.txt `Disallow: /` would keep already-indexed UAT URLs in search results. The flag is read at build time for headers — redeploy after changing it.
+
 ## Related docs
 
 - [Routing](routing.md)

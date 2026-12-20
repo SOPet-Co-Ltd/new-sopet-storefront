@@ -38,8 +38,13 @@ vi.mock('@/components/sections/ProductDetailsPage', () => ({
   ),
 }));
 
+const jsonLdCalls = vi.hoisted(() => [] as Array<Array<Record<string, unknown>>>);
+
 vi.mock('@/components/seo/JsonLdScript', () => ({
-  JsonLdScript: () => null,
+  JsonLdScript: ({ data }: { data: Array<Record<string, unknown>> }) => {
+    jsonLdCalls.push(data);
+    return null;
+  },
 }));
 
 vi.mock('@/lib/seo/fetch', () => ({
@@ -52,6 +57,8 @@ afterEach(() => {
   permanentRedirectMock.mockClear();
   vi.restoreAllMocks();
   vi.resetModules();
+  vi.doUnmock('@/lib/seo/product-faq');
+  jsonLdCalls.length = 0;
 });
 
 const publishedProduct = {
@@ -116,6 +123,44 @@ describe('ProductPage SSR soft-degrade', () => {
       'product-reviews',
       expect.any(Error),
     );
+  });
+
+  it('emits FAQPage JSON-LD only for products that have their own Q&A', async () => {
+    vi.doMock('@/lib/seo/product-faq', () => ({
+      getProductFaqItems: (id: string) =>
+        id === 'prod-1'
+          ? [{ id: 'dose', question: 'ให้ยาวันละกี่ครั้ง', answer: 'ตามฉลาก วันละ 1 ครั้ง' }]
+          : [],
+    }));
+    queryMock.mockResolvedValue({ data: { productByPath: publishedProduct, productReviews: [] } });
+
+    const { default: ProductPage } = await import('./page');
+    const element = await ProductPage({
+      params: Promise.resolve({ slug: 'dog-food-sopet-pet-shop' }),
+      searchParams: Promise.resolve({}),
+    });
+    renderToStaticMarkup(element as ReactNode);
+
+    const types = jsonLdCalls.at(-1)?.map((entry) => entry['@type']);
+    expect(types).toEqual(['Product', 'BreadcrumbList', 'FAQPage']);
+    const faq = jsonLdCalls.at(-1)?.[2] as { mainEntity: Array<{ name: string }> };
+    expect(faq.mainEntity.map((q) => q.name)).toEqual(['ให้ยาวันละกี่ครั้ง']);
+  });
+
+  it('does not emit FAQPage JSON-LD when the product has no Q&A', async () => {
+    queryMock.mockResolvedValue({ data: { productByPath: publishedProduct, productReviews: [] } });
+
+    const { default: ProductPage } = await import('./page');
+    const element = await ProductPage({
+      params: Promise.resolve({ slug: 'dog-food-sopet-pet-shop' }),
+      searchParams: Promise.resolve({}),
+    });
+    renderToStaticMarkup(element as ReactNode);
+
+    expect(jsonLdCalls.at(-1)?.map((entry) => entry['@type'])).toEqual([
+      'Product',
+      'BreadcrumbList',
+    ]);
   });
 
   it('permanently redirects legacy UUID URLs to the SEO path', async () => {

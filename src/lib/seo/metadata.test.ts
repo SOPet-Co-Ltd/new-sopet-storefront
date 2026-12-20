@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildAbsoluteUrl,
+  buildCategoryMetadata,
   buildHomeMetadata,
   buildPageMetadata,
   buildProductMetadata,
@@ -185,5 +186,23 @@ describe('sanitizeMetaDescription', () => {
   it('returns empty string for nullish input', () => {
     expect(sanitizeMetaDescription(null)).toBe('');
     expect(sanitizeMetaDescription(undefined)).toBe('');
+  });
+});
+
+describe('buildCategoryMetadata', () => {
+  it('uses the generic category description when no approved copy exists', () => {
+    const metadata = buildCategoryMetadata('อาหาร', 'อาหาร', true);
+    expect(metadata.description).toBe('เลือกซื้ออาหารจากร้านค้าที่ได้รับการอนุมัติบน Sopet');
+  });
+
+  it('uses the approved category meta description when provided', () => {
+    const metadata = buildCategoryMetadata(
+      'กำจัดเห็บหมัด',
+      'กำจัดเห็บหมัด',
+      true,
+      null,
+      'ยากำจัดเห็บหมัดของแท้สำหรับสุนัขและแมว',
+    );
+    expect(metadata.description).toBe('ยากำจัดเห็บหมัดของแท้สำหรับสุนัขและแมว');
   });
 });

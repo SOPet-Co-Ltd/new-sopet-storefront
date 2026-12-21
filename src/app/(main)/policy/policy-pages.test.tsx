@@ -45,5 +45,10 @@ describe('policy pages', () => {
         name: '2. กรณีที่แพลตฟอร์มรับผิดชอบเต็มจำนวน (คืนเงิน 100%)',
       }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: '4. ขั้นตอนและค่าส่งในการคืนสินค้า' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '5. หมายเหตุ' })).toBeInTheDocument();
+    expect(screen.getByText(/ลูกค้าต้องแจ้งคืนสินค้าภายใน 2 วัน/)).toBeInTheDocument();
   });
 });

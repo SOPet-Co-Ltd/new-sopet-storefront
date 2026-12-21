@@ -13,13 +13,15 @@ import { getSiteConfig } from '@/lib/seo/metadata';
 export const revalidate = 86400;
 
 /**
- * Plain restatement of sections 2–4 of /policy/refund-policy (keep in sync with that page;
- * route.test.ts checks the page still states the 5% fee and the unopened-parcel rule).
+ * Plain restatement of sections 2–5 of /policy/refund-policy (the shop's 21 Dec 2026 version;
+ * keep in sync with that page — route.test.ts checks the page still states each term used here).
  */
 export const REFUND_POLICY_SUMMARY = [
-  'คืนเงินเต็มจำนวน เมื่อสินค้าชำรุด มีตำหนิ ใช้งานไม่ได้ ไม่ตรงตามสเปค หรือหมดอายุ ณ วันที่จัดส่ง',
+  'คืนเงินเต็มจำนวน เมื่อสินค้าชำรุดมาตั้งแต่ก่อนลูกค้าได้รับ มีตำหนิ ใช้งานไม่ได้ ไม่ตรงตามสเปค หรือหมดอายุ ณ วันที่จัดส่ง',
   'คืนสินค้าโดยไม่มีเหตุผล (เช่น เปลี่ยนใจ) คืนเงินโดยหักค่าการโอน 5% ของยอดชำระ และพัสดุต้องยังไม่แกะ',
-  'แจ้งคืนผ่านระบบของแพลตฟอร์ม Sopet เท่านั้น กรณีสินค้าชำรุดหรือหมดอายุต้องส่งรูปถ่ายเป็นหลักฐาน',
+  'แจ้งคืนภายใน 2 วันนับจากวันที่ได้รับสินค้า ผ่านระบบของแพลตฟอร์ม Sopet เท่านั้น กรณีสินค้าชำรุดหรือหมดอายุต้องส่งรูปถ่ายเป็นหลักฐาน',
+  'ลูกค้าส่งสินค้าคืนไปที่อยู่ที่แอดมินระบุ และจ่ายค่าส่งคืนเองทั้งกรณีสินค้าชำรุดและเปลี่ยนใจ ส่วนค่าส่วนต่างแพลตฟอร์มเป็นผู้จ่าย',
+  'สินค้าที่ลูกค้าแกะแล้วทำชำรุดเอง คืนไม่ได้',
 ] as const;
 
 function toPlainLine(text: string): string {

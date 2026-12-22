@@ -59,3 +59,19 @@ export function isSellerIndexable(store: { status: string } | null | undefined):
 export function isProductIndexable(product: { status: string } | null | undefined): boolean {
   return product?.status === PRODUCT_STATUS_PUBLISHED;
 }
+
+export function getBlogIndexIndexation(page: string | undefined): {
+  indexable: boolean;
+  robots: Metadata['robots'];
+  canonicalPath: string;
+} {
+  const canonicalPath = '/blog';
+  const pageNumber = parseListingPageParam(page);
+  const indexable = pageNumber === 1;
+
+  return {
+    indexable,
+    robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
+    canonicalPath,
+  };
+}

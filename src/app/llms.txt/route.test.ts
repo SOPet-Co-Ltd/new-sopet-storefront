@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const fetchApprovedCategoriesMock = vi.fn();
+const fetchBlogPostsMock = vi.fn();
 
 vi.mock('@/lib/seo/fetch', () => ({
   fetchApprovedCategories: (...args: unknown[]) => fetchApprovedCategoriesMock(...args),
+  fetchBlogPosts: (...args: unknown[]) => fetchBlogPostsMock(...args),
 }));
 
 import { readFileSync } from 'node:fs';
@@ -19,7 +21,15 @@ afterEach(() => {
   process.env = { ...ORIGINAL_ENV };
   vi.unstubAllEnvs();
   fetchApprovedCategoriesMock.mockReset();
+  fetchBlogPostsMock.mockReset();
 });
+
+function mockEmptyBlogPosts(): void {
+  fetchBlogPostsMock.mockResolvedValue({
+    items: [],
+    pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+  });
+}
 
 describe('llms.txt route', () => {
   it('exports revalidate 86400', () => {
@@ -33,6 +43,7 @@ describe('llms.txt route', () => {
       { name: 'Dog Food', slug: 'dog-food' },
       { name: 'Cat Food', slug: 'cat-food' },
     ]);
+    mockEmptyBlogPosts();
 
     const response = await GET();
     const body = await response.text();
@@ -56,6 +67,7 @@ describe('llms.txt route', () => {
   it('omits category lines when the category fetch fails', async () => {
     vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://www.sopet.org');
     fetchApprovedCategoriesMock.mockResolvedValue(null);
+    mockEmptyBlogPosts();
 
     const response = await GET();
     const body = await response.text();
@@ -69,6 +81,7 @@ describe('llms.txt route', () => {
   it('does not expose internal API hosts or localhost backend URLs', async () => {
     vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://www.sopet.org');
     fetchApprovedCategoriesMock.mockResolvedValue([{ name: 'Dog Food', slug: 'dog-food' }]);
+    mockEmptyBlogPosts();
 
     const response = await GET();
     const body = await response.text();
@@ -80,6 +93,7 @@ describe('llms.txt route', () => {
     vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://www.sopet.org');
     vi.stubEnv('NEXT_PUBLIC_SITE_NAME', 'Sopet');
     fetchApprovedCategoriesMock.mockResolvedValue([]);
+    mockEmptyBlogPosts();
 
     const body = await (await GET()).text();
 

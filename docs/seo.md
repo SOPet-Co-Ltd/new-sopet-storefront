@@ -34,8 +34,10 @@ Non-indexable pages still render `follow: true` (except search) so link equity f
 
 **File:** `src/lib/seo/json-ld.ts` · **Component:** `src/components/seo/JsonLdScript.tsx`
 
-- `buildProductJsonLd(product, pageUrl, reviews?)` — `Product` schema with:
+- `buildProductJsonLd(product, pageUrl, reviews?, shippingOptions?)` — `Product` schema with:
   - `Offer` (price from server-fetched data only, never client variant-selection state; includes `seller` when the store is present)
+  - `shippingDetails` per active store delivery option: the fee, plus transit days when the option name or description states one clear range such as `ถึงภายใน 1-2 วัน`. Google may not show shipping details without the days. Working days (`วันทำการ`), several different ranges or preparation time are not published as transit days, and pickup or limited-area options (`รับที่ร้าน`, `เฉพาะ...`) are skipped
+  - `hasMerchantReturnPolicy` from `/policy/refund-policy`; update `buildReturnPolicyJsonLd` when that page changes (`json-ld.test.ts` checks both)
   - `brand` when `brandName` is present (approved catalog brand)
   - `AggregateRating` when `reviewCount > 0` (`bestRating: 5`, `worstRating: 1`)
   - up to 4 `Review` entries from the server-fetched review list (matches the PDP’s initial visible count)
@@ -44,7 +46,7 @@ Non-indexable pages still render `follow: true` (except search) so link equity f
 - `buildCollectionPageJsonLd()` — indexable category listings, with breadcrumbs
 - `buildOrganizationJsonLd()`, `buildWebSiteJsonLd()` (includes `SearchAction` for sitelinks search box), `buildBreadcrumbJsonLd()`
 
-Product pages SSR-fetch `productReviews` alongside the product so review text is in the first HTML and in JSON-LD. A review-query failure still renders the product page and omits the `review` array.
+Product pages SSR-fetch `productReviews` alongside the product so review text is in the first HTML and in JSON-LD. A review-query failure still renders the product page and omits the `review` array. Delivery options (`fetchStoreShippingOptions`) follow the same rule and only omit `shippingDetails`.
 
 `JsonLdScript` renders `<script type="application/ld+json">`, escaping `<` and returning `null` for empty payloads.
 

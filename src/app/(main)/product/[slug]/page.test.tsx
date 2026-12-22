@@ -47,12 +47,16 @@ vi.mock('@/components/seo/JsonLdScript', () => ({
   },
 }));
 
+const fetchStoreShippingOptionsMock = vi.hoisted(() => vi.fn());
+
 vi.mock('@/lib/seo/fetch', () => ({
   fetchApprovedCategories: async () => [],
+  fetchStoreShippingOptions: fetchStoreShippingOptionsMock,
 }));
 
 afterEach(() => {
   queryMock.mockReset();
+  fetchStoreShippingOptionsMock.mockReset();
   notFoundMock.mockClear();
   permanentRedirectMock.mockClear();
   vi.restoreAllMocks();
@@ -161,6 +165,59 @@ describe('ProductPage SSR soft-degrade', () => {
       'Product',
       'BreadcrumbList',
     ]);
+  });
+
+  it.each([
+    [
+      'publishes the delivery fee of the product store',
+      [{ name: 'EMS (ถึงภายใน 1-2 วัน)', price: 35, isActive: true }],
+      [35],
+    ],
+    ['still renders the product when delivery options are unavailable', null, undefined],
+  ])('%s', async (_name, options, expectedFees) => {
+    fetchStoreShippingOptionsMock.mockResolvedValue(options);
+    queryMock.mockResolvedValue({
+      data: {
+        productByPath: {
+          ...publishedProduct,
+          basePrice: 250,
+          store: { ...publishedProduct.store, id: 'store-1' },
+        },
+        productReviews: [],
+      },
+    });
+
+    const { default: ProductPage } = await import('./page');
+    const element = await ProductPage({
+      params: Promise.resolve({ slug: 'dog-food-sopet-pet-shop' }),
+      searchParams: Promise.resolve({}),
+    });
+    const html = renderToStaticMarkup(element as ReactNode);
+
+    expect(html).toContain('prod-1');
+    expect(fetchStoreShippingOptionsMock).toHaveBeenCalledWith('store-1');
+    const { offers } = jsonLdCalls.at(-1)?.[0] as {
+      offers: {
+        shippingDetails?: Array<{ shippingRate: { value: number } }>;
+        hasMerchantReturnPolicy: { merchantReturnDays: number };
+      };
+    };
+    expect(offers.shippingDetails?.map((entry) => entry.shippingRate.value)).toEqual(expectedFees);
+    expect(offers.hasMerchantReturnPolicy.merchantReturnDays).toBe(2);
+  });
+
+  it('does not ask for delivery options when the product has no store id', async () => {
+    queryMock.mockResolvedValue({
+      data: { productByPath: { ...publishedProduct, basePrice: 250 }, productReviews: [] },
+    });
+
+    const { default: ProductPage } = await import('./page');
+    await ProductPage({
+      params: Promise.resolve({ slug: 'dog-food-sopet-pet-shop' }),
+      searchParams: Promise.resolve({}),
+    });
+
+    expect(fetchStoreShippingOptionsMock).not.toHaveBeenCalled();
   });
 
   it('permanently redirects legacy UUID URLs to the SEO path', async () => {

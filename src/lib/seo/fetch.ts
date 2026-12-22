@@ -8,11 +8,13 @@ import {
   ProductByIdDocument,
   ProductsDocument,
   StoreBySlugDocument,
+  StoreShippingOptionsDocument,
   StoresDocument,
   type BlogPostBySlugQuery,
   type BlogPostsQuery,
   type ProductByIdQuery,
   type ProductsQuery,
+  type StoreShippingOptionsQuery,
 } from '@/lib/graphql/generated/graphql';
 import {
   buildApprovedCategoriesVariables,
@@ -26,6 +28,7 @@ const SITEMAP_PRODUCTS_PAGE_LIMIT = 250;
 
 type ProductDetail = NonNullable<ProductByIdQuery['product']>;
 type SitemapProduct = ProductsQuery['products']['items'][number];
+type StoreShippingOption = StoreShippingOptionsQuery['storeShippingOptions'][number];
 
 async function queryProductById(id: string): Promise<ProductDetail | null> {
   try {
@@ -71,6 +74,23 @@ async function queryStoreBySlug(slug: string) {
 }
 
 export const fetchStoreBySlug = cache(queryStoreBySlug);
+
+/** The shop's active delivery options, the same list checkout charges from. `null` = unavailable. */
+async function queryStoreShippingOptions(storeId: string): Promise<StoreShippingOption[] | null> {
+  try {
+    const result = await getClient().query({
+      query: StoreShippingOptionsDocument,
+      variables: { storeId },
+    });
+
+    return result.data?.storeShippingOptions ?? [];
+  } catch (error) {
+    console.error('[seo] store-shipping-options', error);
+    return null;
+  }
+}
+
+export const fetchStoreShippingOptions = cache(queryStoreShippingOptions);
 
 async function queryAllSitemapProducts(): Promise<SitemapProduct[] | null> {
   const allItems: SitemapProduct[] = [];

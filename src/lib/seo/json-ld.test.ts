@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { JsonLdScript } from '@/components/seo/JsonLdScript';
+import { COMPANY_INFO, COMPANY_PHONE_E164 } from '@/lib/constants/companyInfo';
 import {
   sampleProductDetail,
   sampleProductReview,
@@ -317,6 +318,40 @@ describe('buildOrganizationJsonLd', () => {
     expect(jsonLd['@type']).toBe('Organization');
     expect(jsonLd.name).toBe('SOPET');
     expect(jsonLd.url).toBe('https://www.sopet.org');
+  });
+
+  it('publishes the same company details as the footer, plus the old vetso name', () => {
+    const config = { baseUrl: 'https://www.sopet.org', siteName: 'Sopet' };
+    const jsonLd = buildOrganizationJsonLd(config);
+
+    expect(jsonLd['@id']).toBe('https://www.sopet.org/#organization');
+    expect(jsonLd.legalName).toBe(COMPANY_INFO.name);
+    expect(jsonLd.alternateName).toEqual(['SOPet', 'Vetso']);
+    expect(jsonLd.email).toBe(COMPANY_INFO.email);
+    expect(jsonLd.telephone).toBe('+66968765031');
+    expect(jsonLd.address).toEqual({
+      '@type': 'PostalAddress',
+      streetAddress: 'เลขที่ 17 ซอยสุขุมวิท 35 แขวงคลองตันเหนือ',
+      addressLocality: 'เขตวัฒนา',
+      addressRegion: 'กรุงเทพมหานคร',
+      postalCode: '10110',
+      addressCountry: 'TH',
+    });
+    expect(jsonLd.contactPoint).toMatchObject({
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      telephone: '+66968765031',
+    });
+    expect(jsonLd.sameAs).toEqual([
+      'https://www.facebook.com/sopetofficial',
+      'https://line.me/R/ti/p/@sopet',
+      'https://www.tiktok.com/@sopetofficial.th',
+    ]);
+  });
+
+  it('keeps the JSON-LD phone in step with the footer phone', () => {
+    // Footer shows 096-876-5031; E.164 drops the leading 0 and adds +66.
+    expect(COMPANY_PHONE_E164).toBe(`+66${COMPANY_INFO.phone.replace(/-/g, '').slice(1)}`);
   });
 });
 

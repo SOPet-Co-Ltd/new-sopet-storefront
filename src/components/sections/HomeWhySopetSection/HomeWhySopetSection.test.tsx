@@ -15,11 +15,11 @@ describe('HomeWhySopetSection', () => {
     ).toEqual([
       'มั่นใจ ของแท้ 100%',
       'ราคาคุ้มค่า พร้อมส่งฟรี',
-      'ปรึกษาสัตวแพทย์ส่วนตัว 24/7',
-      'ชำระเงินสะดวก ครบทุกช่องทาง',
+      'ปรึกษาสัตวแพทย์ส่วนตัว',
+      'สะดวกทุกการชำระเงิน',
     ]);
     expect(
-      screen.getByText(/ปรึกษาสัตวแพทย์ตลอด 24 ชั่วโมง สำหรับลูกค้า Sopet/),
+      screen.getByText(/ปรึกษาสัตวแพทย์ได้ตลอด 24 ชั่วโมง สำหรับลูกค้า Sopet/),
     ).toBeInTheDocument();
     expect(screen.getByText(/รองรับ QR Code, บัตรเครดิต/)).toBeInTheDocument();
     expect(

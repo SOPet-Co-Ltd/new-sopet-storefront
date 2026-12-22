@@ -53,7 +53,7 @@ export function ThankYouAction({ isGuest, orderNumber }: ThankYouActionsProps) {
             onClick={() => setSignupModalOpen(true)}
             aria-label="เปิดหน้าต่างสมัครสมาชิก"
           >
-            สมัครสมาชิกกับ Sopet ?
+            สมัครสมาชิกกับ Sopet
           </Button>
 
           {signupModalOpen && (
@@ -75,7 +75,7 @@ export function ThankYouAction({ isGuest, orderNumber }: ThankYouActionsProps) {
                     id="signup-modal-title"
                     className="sop-body-md-medium md:sop-body-lg-medium text-sop-neutral-gray-200"
                   >
-                    สมัครสมาชิก Sopet ?
+                    สมัครสมาชิก Sopet
                   </h3>
                   <div>
                     {/* TODO : Add discount text if have discount/promotion */}
@@ -97,7 +97,7 @@ export function ThankYouAction({ isGuest, orderNumber }: ThankYouActionsProps) {
                     className="max-w-[230px]"
                     aria-label="ไปหน้าสมัครสมาชิก"
                   >
-                    สมัครเลย
+                    กดเพื่อสมัครสมาชิกกับ Sopet
                   </Button>
                   <Button
                     size={isMobile ? 'md' : 'lg'}

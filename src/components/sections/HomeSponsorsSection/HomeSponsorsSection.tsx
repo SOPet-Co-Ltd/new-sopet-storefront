@@ -23,7 +23,7 @@ type HomeSponsorsSectionProps = {
   heading?: string;
 };
 
-export function HomeSponsorsSection({ heading = 'แบรนด์ที่เข้าร่วม' }: HomeSponsorsSectionProps) {
+export function HomeSponsorsSection({ heading = 'สนับสนุนโดย' }: HomeSponsorsSectionProps) {
   const { data, loading, error } = useQuery(PlatformSponsorsDocument);
 
   const sponsors = (data?.platformSponsors ?? [])

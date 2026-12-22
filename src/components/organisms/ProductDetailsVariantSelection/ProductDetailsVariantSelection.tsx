@@ -34,7 +34,6 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { scrollToProductDetails } from '@/lib/product/scrollToProductDetails';
 
 import {
-  findVariantByOptions,
   getLowestPayableUnitPrice,
   resolvePurchaseVariant,
   singleChoiceOptions,
@@ -67,6 +66,7 @@ export type ProductDetailsVariantSelectionProps = {
   wishlistLoading?: boolean;
   /** Main PDP article; used on mobile to open the variant sheet when scrolled off-screen. */
   purchaseSectionRef?: RefObject<HTMLElement | null>;
+  onAddToCartFromSearch?: () => void;
 };
 
 export default function ProductDetailsVariantSelection({
@@ -80,6 +80,7 @@ export default function ProductDetailsVariantSelection({
   isWishlisted = false,
   wishlistLoading = false,
   purchaseSectionRef,
+  onAddToCartFromSearch,
 }: ProductDetailsVariantSelectionProps) {
   const router = useRouter();
 
@@ -150,9 +151,6 @@ export default function ProductDetailsVariantSelection({
   const safeQuantity = purchaseVariant
     ? Math.min(Math.max(productQuantity, 1), Math.max(variantStock, 1))
     : 1;
-
-  const findVariantStock = (candidateOptions: VariantOptions) =>
-    findVariantByOptions(product.variants, candidateOptions)?.stockQuantity ?? 0;
 
   useEffect(() => {
     onVariantChange?.(variantId, variantUnitPrice, variantStock, safeQuantity);
@@ -240,6 +238,7 @@ export default function ProductDetailsVariantSelection({
       await addItem(variantId, safeQuantity);
 
       pushAddToCartEvent();
+      onAddToCartFromSearch?.();
     } finally {
       setIsAddingToCart(false);
     }
@@ -326,7 +325,6 @@ export default function ProductDetailsVariantSelection({
         product={product}
         selectedOptions={selectedOptions}
         onOptionChange={handleOptionChange}
-        findVariantStock={findVariantStock}
         highlightMissing={highlightMissingOptions}
       />
 

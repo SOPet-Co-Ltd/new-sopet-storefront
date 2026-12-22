@@ -42,12 +42,37 @@ export type OrderSummaryDisplayOrder = {
     optionName: string;
     shippingFee: number;
   }>;
+  shippingAddress?: {
+    fullName: string;
+    phone: string;
+    addressLine1: string;
+    addressLine2?: string | null;
+    tumbon?: string | null;
+    amphoe: string;
+    province: string;
+    postalCode: string;
+  } | null;
 };
 
 type OrderSummaryDisplayItem = OrderSummaryDisplayOrder['items'][number];
 
 function formatPrice(amount: number): string {
   return `฿${amount.toLocaleString('th-TH')}`;
+}
+
+function formatShippingAddress(
+  address: NonNullable<OrderSummaryDisplayOrder['shippingAddress']>,
+): string {
+  return [
+    address.addressLine1,
+    address.addressLine2,
+    address.tumbon,
+    address.amphoe,
+    address.province,
+    address.postalCode,
+  ]
+    .filter((part) => Boolean(part && part.trim()))
+    .join(' ');
 }
 
 type OrderConfirmationSummaryProps = {
@@ -155,6 +180,24 @@ export function OrderConfirmationSummary({
           />
         ))}
       </div>
+
+      {order.shippingAddress ? (
+        <div
+          className="mt-6 space-y-1 border-t border-sop-neutral-grayalpha-200 pt-4"
+          data-testid="order-shipping-address"
+        >
+          <p className="sop-body-sm-medium text-sop-neutral-gray-200">ที่อยู่จัดส่ง</p>
+          <p className="sop-body-sm-medium text-sop-neutral-gray-200">
+            {order.shippingAddress.fullName}
+          </p>
+          <p className="sop-body-sm-regular text-sop-neutral-gray-300">
+            {order.shippingAddress.phone}
+          </p>
+          <p className="sop-body-sm-regular text-sop-neutral-gray-300">
+            {formatShippingAddress(order.shippingAddress)}
+          </p>
+        </div>
+      ) : null}
 
       {order.storeShippings.length > 0 ? (
         <div className="mt-6 space-y-2 border-t border-sop-neutral-grayalpha-200 pt-4">

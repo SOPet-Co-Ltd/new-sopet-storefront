@@ -34,6 +34,8 @@ import { buildProductHref } from '@/lib/routing/productRoutes';
 import { buildSellerHref } from '@/lib/routing/sellerRoutes';
 import { cn } from '@/lib/utils';
 import { HomeFaqSection, HOME_FAQ_ITEMS } from '@/components/sections/HomeFaqSection';
+import { getProductFaqItems } from '@/lib/seo/product-faq';
+import { useProductSearchKeywordSignals } from '@/lib/search/useProductSearchKeywordSignals';
 
 type ProductDetailsPageProps = {
   /** SEO path segment `{productSlug}-{storeSlug}`, or legacy UUID before redirect. */
@@ -77,6 +79,10 @@ export default function ProductDetailsPage({
     resolvedProductId ? { mode: 'id', id: resolvedProductId } : { mode: 'path', path: productPath },
   );
   const product = fetchedProduct ?? initialProduct ?? null;
+  const { recordAddToCartFromSearch } = useProductSearchKeywordSignals(
+    product?.id,
+    variantSearchParams,
+  );
   const showLoading = !initialProduct && loading;
   const productId = product?.id ?? resolvedProductId ?? productPath;
 
@@ -239,6 +245,7 @@ export default function ProductDetailsPage({
             shareModalOpen={shareModalOpen}
             onShareModalOpenChange={setShareModalOpen}
             purchaseSectionRef={mainArticleRef}
+            onAddToCartFromSearch={recordAddToCartFromSearch}
           />
         </div>
       </article>
@@ -290,6 +297,7 @@ export default function ProductDetailsPage({
             productQuantity={selectedQuantity}
             triggerRef={mainArticleRef}
             onVisibilityChange={handleFloatingBuyVisibilityChange}
+            onAddToCartFromSearch={recordAddToCartFromSearch}
           />
         </aside>
       </div>
@@ -317,7 +325,7 @@ export default function ProductDetailsPage({
         />
 
         <div className="max-md:-mx-4">
-          <HomeFaqSection items={HOME_FAQ_ITEMS} />
+          <HomeFaqSection items={[...getProductFaqItems(product?.id), ...HOME_FAQ_ITEMS]} />
         </div>
       </div>
     </div>

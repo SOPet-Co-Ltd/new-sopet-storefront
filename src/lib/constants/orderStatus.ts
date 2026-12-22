@@ -2,7 +2,7 @@ export const ORDER_STATUS_LABELS: Record<string, string> = {
   pending_payment: 'รอชำระเงิน',
   pending: 'รอชำระเงิน',
   paid: 'ชำระเงินแล้ว',
-  processing: 'กำลังเตรียมสินค้า',
+  processing: 'ระหว่างดำเนินการ',
   on_hold: 'พักการดำเนินการ',
   shipped: 'จัดส่งแล้ว',
   delivered: 'ส่งสำเร็จ',

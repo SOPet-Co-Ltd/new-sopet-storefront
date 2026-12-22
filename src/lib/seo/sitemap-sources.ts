@@ -3,7 +3,13 @@ import type { MetadataRoute } from 'next';
 import { buildProductHref } from '@/lib/routing/productRoutes';
 import { buildSellerHref } from '@/lib/routing/sellerRoutes';
 import { POLICY_PATHS, REGULATORY_PATHS } from './constants';
-import { fetchAllSitemapProducts, fetchApprovedCategories, fetchApprovedStores } from './fetch';
+import {
+  fetchAllSitemapBlogPosts,
+  fetchAllSitemapProducts,
+  fetchApprovedCategories,
+  fetchApprovedStores,
+} from './fetch';
+import { buildBlogPostHref } from '@/lib/routing/blogRoutes';
 import { buildAbsoluteUrl } from './metadata';
 
 /**
@@ -13,7 +19,10 @@ import { buildAbsoluteUrl } from './metadata';
  * Scale note: when URL count approaches ~45k, migrate to Next.js `generateSitemaps` index pattern.
  */
 export async function collectSitemapUrls(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = [{ url: buildAbsoluteUrl('/') }];
+  const entries: MetadataRoute.Sitemap = [
+    { url: buildAbsoluteUrl('/') },
+    { url: buildAbsoluteUrl('/blog') },
+  ];
 
   for (const policy of POLICY_PATHS) {
     entries.push({ url: buildAbsoluteUrl(`/policy/${policy.pathSegment}`) });
@@ -23,10 +32,11 @@ export async function collectSitemapUrls(): Promise<MetadataRoute.Sitemap> {
     entries.push({ url: buildAbsoluteUrl(page.path) });
   }
 
-  const [categories, products, stores] = await Promise.all([
+  const [categories, products, stores, blogPosts] = await Promise.all([
     fetchApprovedCategories(),
     fetchAllSitemapProducts(),
     fetchApprovedStores(),
+    fetchAllSitemapBlogPosts(),
   ]);
 
   if (categories) {
@@ -44,6 +54,15 @@ export async function collectSitemapUrls(): Promise<MetadataRoute.Sitemap> {
   if (stores) {
     for (const store of stores) {
       entries.push({ url: buildAbsoluteUrl(buildSellerHref(store.slug)) });
+    }
+  }
+
+  if (blogPosts) {
+    for (const post of blogPosts) {
+      entries.push({
+        url: buildAbsoluteUrl(buildBlogPostHref(post.slug)),
+        lastModified: new Date(post.updatedAt),
+      });
     }
   }
 

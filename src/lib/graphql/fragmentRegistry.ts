@@ -1,6 +1,8 @@
 import { createFragmentRegistry } from '@apollo/client/cache';
 import {
   SavedAddressFieldsFragmentDoc,
+  BlogPostCardFieldsFragmentDoc,
+  BlogPostDetailFieldsFragmentDoc,
   CartItemFieldsFragmentDoc,
   CartFieldsFragmentDoc,
   OrderItemFieldsFragmentDoc,
@@ -28,6 +30,8 @@ import {
  */
 export const fragmentRegistry = createFragmentRegistry(
   SavedAddressFieldsFragmentDoc,
+  BlogPostCardFieldsFragmentDoc,
+  BlogPostDetailFieldsFragmentDoc,
   CartItemFieldsFragmentDoc,
   CartFieldsFragmentDoc,
   OrderItemFieldsFragmentDoc,

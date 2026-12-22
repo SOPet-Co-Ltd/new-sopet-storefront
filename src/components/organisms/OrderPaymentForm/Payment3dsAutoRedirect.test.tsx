@@ -17,6 +17,7 @@ describe('Payment3dsAutoRedirect', () => {
     vi.restoreAllMocks();
     sessionStorage.clear();
     resetPayment3dsAutoRedirectMemory();
+    document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
     navigate.mockReset();
   });
 
@@ -24,6 +25,7 @@ describe('Payment3dsAutoRedirect', () => {
     vi.restoreAllMocks();
     sessionStorage.clear();
     resetPayment3dsAutoRedirectMemory();
+    document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
   });
 
   it('first effect with authorizeUri redirects once and writes key before navigate', () => {
@@ -44,6 +46,54 @@ describe('Payment3dsAutoRedirect', () => {
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith(AUTHORIZE_URI);
     expect(sessionStorage.getItem(threeDSAutoRedirectStorageKey(PAYMENT_ID))).toBe(AUTHORIZE_URI);
+  });
+
+  it('cookie mark without sessionStorage does not redirect again (iss-0101)', () => {
+    sessionStorage.clear();
+    document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
+    render(
+      <Payment3dsAutoRedirect
+        paymentId={PAYMENT_ID}
+        status="pending"
+        authorizeUri={AUTHORIZE_URI}
+        navigate={navigate}
+      />,
+    );
+    expect(navigate).toHaveBeenCalledTimes(1);
+    const mark = document.cookie
+      .split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith('sopet_3ds='));
+    expect(mark).toBeTruthy();
+
+    navigate.mockReset();
+    sessionStorage.clear();
+    resetPayment3dsAutoRedirectMemory();
+
+    render(
+      <Payment3dsAutoRedirect
+        paymentId={PAYMENT_ID}
+        status="pending"
+        authorizeUri={AUTHORIZE_URI}
+        navigate={navigate}
+      />,
+    );
+    expect(navigate).not.toHaveBeenCalled();
+    document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
+  });
+
+  it('does not auto-redirect from inside an iframe (iss-0101)', () => {
+    const frameWindow = window;
+    vi.spyOn(frameWindow, 'top', 'get').mockReturnValue({} as Window);
+    render(
+      <Payment3dsAutoRedirect
+        paymentId={PAYMENT_ID}
+        status="pending"
+        authorizeUri={AUTHORIZE_URI}
+        navigate={navigate}
+      />,
+    );
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('pre-seeded same URI does not redirect (same-value / AC-012)', () => {

@@ -3,10 +3,14 @@ import { cache } from 'react';
 import { getClient } from '@/lib/graphql/apollo-rsc';
 import {
   ApprovedCategoriesDocument,
+  BlogPostBySlugDocument,
+  BlogPostsDocument,
   ProductByIdDocument,
   ProductsDocument,
   StoreBySlugDocument,
   StoresDocument,
+  type BlogPostBySlugQuery,
+  type BlogPostsQuery,
   type ProductByIdQuery,
   type ProductsQuery,
 } from '@/lib/graphql/generated/graphql';
@@ -116,3 +120,78 @@ async function queryApprovedStores() {
 }
 
 export const fetchApprovedStores = cache(queryApprovedStores);
+
+const SITEMAP_BLOG_PAGE_LIMIT = 50;
+const DEFAULT_BLOG_PAGE_LIMIT = 12;
+
+export type BlogPostCard = BlogPostsQuery['blogPosts']['items'][number];
+export type BlogPostDetail = NonNullable<BlogPostBySlugQuery['blogPostBySlug']>;
+
+async function queryBlogPosts(page: number, limit: number) {
+  try {
+    const result = await getClient().query({
+      query: BlogPostsDocument,
+      variables: { page, limit },
+    });
+
+    return result.data?.blogPosts ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const fetchBlogPosts = cache((page = 1, limit = DEFAULT_BLOG_PAGE_LIMIT) =>
+  queryBlogPosts(page, limit),
+);
+
+async function queryBlogPostBySlug(slug: string) {
+  try {
+    const result = await getClient().query({
+      query: BlogPostBySlugDocument,
+      variables: { slug },
+    });
+
+    return result.data?.blogPostBySlug ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const fetchBlogPostBySlug = cache(queryBlogPostBySlug);
+
+async function queryAllSitemapBlogPosts(): Promise<Array<{
+  slug: string;
+  updatedAt: string;
+}> | null> {
+  const allItems: Array<{ slug: string; updatedAt: string }> = [];
+
+  try {
+    let page = 1;
+    let totalPages = 1;
+
+    while (page <= totalPages) {
+      const result = await getClient().query({
+        query: BlogPostsDocument,
+        variables: { page, limit: SITEMAP_BLOG_PAGE_LIMIT },
+      });
+
+      const blogPosts = result.data?.blogPosts;
+      if (!blogPosts) {
+        break;
+      }
+
+      for (const item of blogPosts.items) {
+        allItems.push({ slug: item.slug, updatedAt: item.updatedAt });
+      }
+
+      totalPages = blogPosts.pagination.totalPages;
+      page += 1;
+    }
+
+    return allItems;
+  } catch {
+    return null;
+  }
+}
+
+export const fetchAllSitemapBlogPosts = cache(queryAllSitemapBlogPosts);

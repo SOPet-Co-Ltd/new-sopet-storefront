@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildOptionGroups,
   findVariantByOptions,
+  optionValueHasStock,
   getDefaultSelectedOptions,
   singleChoiceOptions,
   getDefaultVariant,
@@ -22,6 +23,36 @@ function variant(
     ...overrides,
   };
 }
+
+describe('optionValueHasStock', () => {
+  it('keeps a size selectable when another quantity of that size still has stock (iss-0099)', () => {
+    const variants = [
+      variant({
+        id: '5mg-5',
+        price: 100,
+        optionsJson: '{"ขนาด":"5.4 mg","จำนวน":"5 เม็ด"}',
+        stockQuantity: 0,
+      }),
+      variant({
+        id: '5mg-10',
+        price: 180,
+        optionsJson: '{"ขนาด":"5.4 mg","จำนวน":"10 เม็ด"}',
+        stockQuantity: 1000,
+      }),
+      variant({
+        id: '16mg-5',
+        price: 200,
+        optionsJson: '{"ขนาด":"16 mg","จำนวน":"5 เม็ด"}',
+        stockQuantity: 0,
+      }),
+    ];
+
+    expect(optionValueHasStock(variants, 'ขนาด', '5.4 mg')).toBe(true);
+    expect(optionValueHasStock(variants, 'ขนาด', '16 mg')).toBe(false);
+    expect(optionValueHasStock(variants, 'จำนวน', '5 เม็ด')).toBe(false);
+    expect(optionValueHasStock(variants, 'จำนวน', '10 เม็ด')).toBe(true);
+  });
+});
 
 describe('buildOptionGroups', () => {
   it('keeps option values in the order they were added, not alphabetical', () => {

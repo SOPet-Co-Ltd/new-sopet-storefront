@@ -10,8 +10,10 @@ import {
   DEFAULT_SITE_TITLE_SEGMENT,
   META_DESCRIPTION_MAX_LENGTH,
 } from './constants';
+import { buildBlogPostHref } from '@/lib/routing/blogRoutes';
 import { buildSellerHref } from '@/lib/routing/sellerRoutes';
-import { getSearchIndexation, isProductIndexable } from './indexability';
+import { getBlogIndexIndexation, getSearchIndexation, isProductIndexable } from './indexability';
+import { isSiteNoindex, SITE_NOINDEX_ROBOTS } from './site-indexing';
 
 export type PageMetadataInput = {
   title: string;
@@ -121,7 +123,9 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
   const { baseUrl, siteName } = getSiteConfig();
   const canonical = `${baseUrl}${input.path}`;
   const description = sanitizeMetaDescription(input.description);
-  const robots = input.robots ?? { index: true, follow: true };
+  const robots = isSiteNoindex()
+    ? SITE_NOINDEX_ROBOTS
+    : (input.robots ?? { index: true, follow: true });
   const ogType = input.ogType ?? 'website';
   const ogImageUrl = resolveOgImageUrl(input.ogImage);
   const openGraphTitle = `${input.title} | ${siteName}`;
@@ -204,10 +208,12 @@ export function buildCategoryMetadata(
   slug: string,
   indexable: boolean,
   imageUrl?: string | null,
+  /** Approved category copy (see `CATEGORY_COPY_BY_SLUG`); generic template when omitted. */
+  description?: string,
 ): Metadata {
   return buildPageMetadata({
     title: categoryName,
-    description: `เลือกซื้อ${categoryName}จากร้านค้าที่ได้รับการอนุมัติบน Sopet`,
+    description: description ?? `เลือกซื้อ${categoryName}จากร้านค้าที่ได้รับการอนุมัติบน Sopet`,
     path: `/categories/${slug}`,
     robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
     ogImage: resolveAbsoluteImageUrl(imageUrl),
@@ -245,6 +251,40 @@ export function buildSearchMetadata(): Metadata {
     description: 'ค้นหายาและสินค้าสำหรับสัตว์เลี้ยงบน Sopet',
     path: '/search',
     robots,
+  });
+}
+
+export function buildBlogIndexMetadata(page: string | undefined): Metadata {
+  const { indexable, robots, canonicalPath } = getBlogIndexIndexation(page);
+
+  return buildPageMetadata({
+    title: 'บทความ',
+    description:
+      'บทความและคำแนะนำเกี่ยวกับยาสัตว์ การดูแลสัตว์เลี้ยง และสินค้าสำหรับสัตว์เลี้ยงจาก Sopet',
+    path: canonicalPath,
+    robots,
+    ogType: 'website',
+  });
+}
+
+export function buildBlogPostMetadata(post: {
+  title: string;
+  excerpt: string;
+  slug: string;
+  coverImageUrl?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+}): Metadata {
+  const metaTitle = post.seoTitle?.trim() || post.title;
+  const metaDescription = post.seoDescription?.trim() || post.excerpt;
+
+  return buildPageMetadata({
+    title: metaTitle,
+    description: metaDescription,
+    path: buildBlogPostHref(post.slug),
+    robots: { index: true, follow: true },
+    ogImage: resolveAbsoluteImageUrl(post.coverImageUrl),
+    ogType: 'article',
   });
 }
 

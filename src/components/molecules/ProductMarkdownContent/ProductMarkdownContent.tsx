@@ -1,4 +1,5 @@
 import { Children, isValidElement, type ReactNode } from 'react';
+import { ProductMarkdownErrorBoundary } from '@/components/molecules/ProductMarkdownContent/ProductMarkdownErrorBoundary';
 import type { Components } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -138,7 +139,7 @@ type ProductDescriptionContentProps = {
   description: string;
 };
 
-export function ProductDescriptionContent({ description }: ProductDescriptionContentProps) {
+function ProductMarkdown({ description }: ProductDescriptionContentProps) {
   return (
     <div
       data-testid="product-markdown-content"
@@ -156,5 +157,13 @@ export function ProductDescriptionContent({ description }: ProductDescriptionCon
         {description}
       </ReactMarkdown>
     </div>
+  );
+}
+
+export function ProductDescriptionContent({ description }: ProductDescriptionContentProps) {
+  return (
+    <ProductMarkdownErrorBoundary description={description}>
+      <ProductMarkdown description={description} />
+    </ProductMarkdownErrorBoundary>
   );
 }

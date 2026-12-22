@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PRODUCT_STATUS_PUBLISHED,
   STORE_STATUS_APPROVED,
+  getBlogIndexIndexation,
   getCategoryIndexation,
   getSearchIndexation,
   isProductIndexable,
@@ -60,6 +61,24 @@ describe('getCategoryIndexation', () => {
     expect(result.indexable).toBe(false);
     expect(result.robots).toEqual({ index: false, follow: true });
     expect(result.canonicalPath).toBe('/categories/dog-food');
+  });
+});
+
+describe('getBlogIndexIndexation', () => {
+  it('allows indexing for blog page 1', () => {
+    expect(getBlogIndexIndexation(undefined)).toEqual({
+      indexable: true,
+      robots: { index: true, follow: true },
+      canonicalPath: '/blog',
+    });
+  });
+
+  it('sets noindex,follow for blog page > 1', () => {
+    expect(getBlogIndexIndexation('2')).toEqual({
+      indexable: false,
+      robots: { index: false, follow: true },
+      canonicalPath: '/blog',
+    });
   });
 });
 

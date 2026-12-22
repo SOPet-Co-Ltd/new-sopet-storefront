@@ -62,6 +62,19 @@ export function buildOptionGroups(
   return Object.fromEntries(groups);
 }
 
+/** An option value stays selectable while any SKU that uses it still has stock. */
+export function optionValueHasStock(
+  variants: ProductVariant[] | null | undefined,
+  optionKey: string,
+  optionValue: string,
+): boolean {
+  return (variants ?? []).some((variant) => {
+    if (variant.stockQuantity <= 0) return false;
+    const options = parseVariantOptions(variant.optionsJson);
+    return options[optionKey] === optionValue;
+  });
+}
+
 export function findVariantByOptions(
   variants: ProductVariant[] | null | undefined,
   selectedOptions: VariantOptions,

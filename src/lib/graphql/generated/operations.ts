@@ -184,6 +184,87 @@ export type ReactivateAccountMutation = {
   };
 };
 
+export type BlogPostCardFieldsFragment = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  coverImageUrl: string | null;
+  publishedAt: string | null;
+  updatedAt: string;
+};
+
+export type BlogPostDetailFieldsFragment = {
+  bodyMarkdown: string;
+  tags: Array<string>;
+  autoTags: Array<string>;
+  authorName: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  coverImageUrl: string | null;
+  publishedAt: string | null;
+  updatedAt: string;
+  faqs: Array<{ question: string; answer: string }>;
+  relatedLinks: Array<{ type: Types.BlogRelatedLinkKind; title: string; href: string }>;
+};
+
+export type BlogPostsQueryVariables = Exact<{
+  page?: number | null | undefined;
+  limit?: number | null | undefined;
+}>;
+
+export type BlogPostsQuery = {
+  blogPosts: {
+    items: Array<{
+      id: string;
+      title: string;
+      slug: string;
+      excerpt: string;
+      coverImageUrl: string | null;
+      publishedAt: string | null;
+      updatedAt: string;
+    }>;
+    pagination: { page: number; limit: number; total: number; totalPages: number };
+  };
+};
+
+export type BlogPostBySlugQueryVariables = Exact<{
+  slug: string;
+}>;
+
+export type BlogPostBySlugQuery = {
+  blogPostBySlug: {
+    bodyMarkdown: string;
+    tags: Array<string>;
+    autoTags: Array<string>;
+    authorName: string;
+    seoTitle: string | null;
+    seoDescription: string | null;
+    id: string;
+    title: string;
+    slug: string;
+    excerpt: string;
+    coverImageUrl: string | null;
+    publishedAt: string | null;
+    updatedAt: string;
+    faqs: Array<{ question: string; answer: string }>;
+    relatedLinks: Array<{ type: Types.BlogRelatedLinkKind; title: string; href: string }>;
+  } | null;
+};
+
+export type BlogPostsSitemapQueryVariables = Exact<{ [key: string]: never }>;
+
+export type BlogPostsSitemapQuery = {
+  blogPosts: {
+    items: Array<{ slug: string; updatedAt: string }>;
+    pagination: { totalPages: number };
+  };
+};
+
 export type CartItemFieldsFragment = {
   id: string;
   quantity: number;
@@ -817,6 +898,16 @@ export type OrderConfirmationFieldsFragment = {
     variantOptions: string | null;
   }>;
   storeShippings: Array<{ storeId: string; optionName: string; shippingFee: number }>;
+  shippingAddress: {
+    fullName: string;
+    phone: string;
+    addressLine1: string;
+    addressLine2: string | null;
+    amphoe: string;
+    tumbon: string | null;
+    province: string;
+    postalCode: string;
+  } | null;
 };
 
 export type OrdersQueryVariables = Exact<{
@@ -880,6 +971,16 @@ export type OrderQuery = {
       variantOptions: string | null;
     }>;
     storeShippings: Array<{ storeId: string; optionName: string; shippingFee: number }>;
+    shippingAddress: {
+      fullName: string;
+      phone: string;
+      addressLine1: string;
+      addressLine2: string | null;
+      amphoe: string;
+      tumbon: string | null;
+      province: string;
+      postalCode: string;
+    } | null;
   };
 };
 
@@ -923,6 +1024,16 @@ export type ConfirmOrderDeliveredMutation = {
       variantOptions: string | null;
     }>;
     storeShippings: Array<{ storeId: string; optionName: string; shippingFee: number }>;
+    shippingAddress: {
+      fullName: string;
+      phone: string;
+      addressLine1: string;
+      addressLine2: string | null;
+      amphoe: string;
+      tumbon: string | null;
+      province: string;
+      postalCode: string;
+    } | null;
   };
 };
 
@@ -1686,6 +1797,14 @@ export type SearchRecoverySuggestionsQueryVariables = Exact<{
 
 export type SearchRecoverySuggestionsQuery = { searchRecoverySuggestions: Array<string> };
 
+export type RecordSearchKeywordSignalMutationVariables = Exact<{
+  input: Types.RecordSearchKeywordSignalInput;
+}>;
+
+export type RecordSearchKeywordSignalMutation = {
+  recordSearchKeywordSignal: { recorded: boolean; promoted: boolean };
+};
+
 export type StoreShippingOptionFieldsFragment = {
   id: string;
   storeId: string;
@@ -1821,6 +1940,90 @@ export const SavedAddressFieldsFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<SavedAddressFieldsFragment, unknown>;
+export const BlogPostCardFieldsFragmentDoc = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'BlogPostCardFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'BlogPostType' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'excerpt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'coverImageUrl' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'publishedAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<BlogPostCardFieldsFragment, unknown>;
+export const BlogPostDetailFieldsFragmentDoc = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'BlogPostDetailFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'BlogPostType' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'FragmentSpread', name: { kind: 'Name', value: 'BlogPostCardFields' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'bodyMarkdown' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'tags' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'autoTags' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'authorName' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'seoTitle' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'seoDescription' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'faqs' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'question' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'answer' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'relatedLinks' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'type' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'href' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'BlogPostCardFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'BlogPostType' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'excerpt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'coverImageUrl' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'publishedAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<BlogPostDetailFieldsFragment, unknown>;
 export const CartItemFieldsFragmentDoc = {
   kind: 'Document',
   definitions: [
@@ -2412,6 +2615,23 @@ export const OrderConfirmationFieldsFragmentDoc = {
                 { kind: 'Field', name: { kind: 'Name', value: 'storeId' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'optionName' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'shippingFee' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'shippingAddress' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'phone' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'addressLine1' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'addressLine2' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'amphoe' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'tumbon' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'province' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'postalCode' } },
               ],
             },
           },
@@ -3197,6 +3417,177 @@ export const ReactivateAccountDocument = {
     },
   ],
 } as unknown as DocumentNode<ReactivateAccountMutation, ReactivateAccountMutationVariables>;
+export const BlogPostsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'BlogPosts' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'page' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'limit' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'blogPosts' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'page' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'page' } },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'limit' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'limit' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'items' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'FragmentSpread',
+                        name: { kind: 'Name', value: 'BlogPostCardFields' },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'pagination' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'page' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'limit' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'total' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'totalPages' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<BlogPostsQuery, BlogPostsQueryVariables>;
+export const BlogPostBySlugDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'BlogPostBySlug' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'blogPostBySlug' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'slug' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'FragmentSpread', name: { kind: 'Name', value: 'BlogPostDetailFields' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<BlogPostBySlugQuery, BlogPostBySlugQueryVariables>;
+export const BlogPostsSitemapDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'BlogPostsSitemap' },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'blogPosts' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'page' },
+                value: { kind: 'IntValue', value: '1' },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'limit' },
+                value: { kind: 'IntValue', value: '50' },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'items' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'pagination' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [{ kind: 'Field', name: { kind: 'Name', value: 'totalPages' } }],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<BlogPostsSitemapQuery, BlogPostsSitemapQueryVariables>;
 export const CartDocument = {
   kind: 'Document',
   definitions: [
@@ -5989,6 +6380,55 @@ export const SearchRecoverySuggestionsDocument = {
 } as unknown as DocumentNode<
   SearchRecoverySuggestionsQuery,
   SearchRecoverySuggestionsQueryVariables
+>;
+export const RecordSearchKeywordSignalDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'RecordSearchKeywordSignal' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'RecordSearchKeywordSignalInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'recordSearchKeywordSignal' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'recorded' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'promoted' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  RecordSearchKeywordSignalMutation,
+  RecordSearchKeywordSignalMutationVariables
 >;
 export const StoreShippingOptionsDocument = {
   kind: 'Document',

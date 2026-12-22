@@ -10,7 +10,6 @@ import { Bag5Icon } from '@/components/atoms/icons/inline/Bag5Icon';
 import { ProductDetailQuantitySelection } from '@/components/molecules/ProductDetailQuantitySelection/ProductDetailQuantitySelection';
 import { ProductVariants } from '@/components/molecules/ProductVariants/ProductVariants';
 import {
-  findVariantByOptions,
   getLowestPayableUnitPrice,
   resolvePurchaseVariant,
   type VariantOptions,
@@ -95,9 +94,6 @@ export function ProductVariantPickerSheet({
   const safeQuantity = purchaseVariant
     ? Math.min(Math.max(productQuantity, 1), Math.max(variantStock, 1))
     : 1;
-
-  const findVariantStock = (candidateOptions: VariantOptions) =>
-    findVariantByOptions(product.variants, candidateOptions)?.stockQuantity ?? 0;
 
   const isOutOfStock = purchaseVariant != null && variantStock <= 0;
   const canConfirm = Boolean(purchaseVariant) && !isOutOfStock;
@@ -204,7 +200,6 @@ export function ProductVariantPickerSheet({
             product={product}
             selectedOptions={selectedOptions}
             onOptionChange={onOptionChange}
-            findVariantStock={findVariantStock}
             highlightMissing={highlightMissingOptions && purchaseVariant == null}
           />
 

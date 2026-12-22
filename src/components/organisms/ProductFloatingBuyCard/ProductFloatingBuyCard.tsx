@@ -39,6 +39,7 @@ export type ProductFloatingBuyCardProps = {
   forceVisible?: boolean;
   /** Notifies parent when scroll-driven visibility changes (e.g. to squeeze the details column) */
   onVisibilityChange?: (visible: boolean) => void;
+  onAddToCartFromSearch?: () => void;
   className?: string;
 };
 
@@ -56,6 +57,7 @@ export function ProductFloatingBuyCard({
   triggerRef,
   forceVisible,
   onVisibilityChange,
+  onAddToCartFromSearch,
   className,
 }: ProductFloatingBuyCardProps) {
   const router = useRouter();
@@ -234,6 +236,7 @@ export function ProductFloatingBuyCard({
       setIsAddingToCart(true);
       await addItem(variantId, safeQuantity);
       pushAddToCartEvent();
+      onAddToCartFromSearch?.();
     } finally {
       setIsAddingToCart(false);
     }

@@ -4,7 +4,9 @@ import { getBeamFailureMessage, readPaymentFailureCode } from '../beamFailureCod
 describe('beamFailureCodes', () => {
   it('maps known Beam charge codes to Thai shopper messages', () => {
     expect(getBeamFailureMessage('CH_CARD_DECLINED')).toContain('บัตรถูกปฏิเสธ');
-    expect(getBeamFailureMessage('CH_AUTHENTICATION_FAILED')).toContain('ยืนยันตัวตน');
+    expect(getBeamFailureMessage('CH_AUTHENTICATION_FAILED')).toBe(
+      'ยืนยันตัวตนกับธนาคารไม่สำเร็จ กรุณาทำ OTP ให้ครบ แล้วลองใหม่อีกครั้ง',
+    );
     expect(getBeamFailureMessage('CH_INSUFFICIENT_FUNDS')).toContain('ไม่เพียงพอ');
     expect(getBeamFailureMessage('CH_CARD_EXPIRED')).toContain('หมดอายุ');
     expect(getBeamFailureMessage('CH_CARD_INCORRECT_DETAILS')).toContain('ไม่ถูกต้อง');

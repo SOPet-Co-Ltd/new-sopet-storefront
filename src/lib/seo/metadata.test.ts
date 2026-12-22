@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildAbsoluteUrl,
+  buildBlogPostMetadata,
+  buildCategoryMetadata,
   buildHomeMetadata,
   buildPageMetadata,
   buildProductMetadata,
@@ -77,6 +79,31 @@ describe('buildPageMetadata', () => {
       card: 'summary_large_image',
       images: ['https://www.sopet.org/og/default-og.jpg'],
     });
+  });
+
+  it('keeps page robots when SITE_NOINDEX is unset (production)', () => {
+    vi.stubEnv('SITE_NOINDEX', '');
+
+    const metadata = buildPageMetadata({
+      title: 'Dog Food',
+      description: 'Shop dog food',
+      path: '/categories/dog-food',
+    });
+
+    expect(metadata.robots).toEqual({ index: true, follow: true });
+  });
+
+  it('forces noindex, nofollow on every page when SITE_NOINDEX=true (UAT)', () => {
+    vi.stubEnv('SITE_NOINDEX', 'true');
+
+    const metadata = buildPageMetadata({
+      title: 'Dog Food',
+      description: 'Shop dog food',
+      path: '/categories/dog-food',
+      robots: { index: true, follow: true },
+    });
+
+    expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 
   it('strips HTML tags from description before emitting meta tags', () => {
@@ -185,5 +212,49 @@ describe('sanitizeMetaDescription', () => {
   it('returns empty string for nullish input', () => {
     expect(sanitizeMetaDescription(null)).toBe('');
     expect(sanitizeMetaDescription(undefined)).toBe('');
+  });
+});
+
+describe('buildBlogPostMetadata', () => {
+  it('falls back to title and excerpt when SEO overrides are empty', () => {
+    const metadata = buildBlogPostMetadata({
+      title: 'หัวข้อบทความ',
+      excerpt: 'คำอธิบายสั้น',
+      slug: 'my-post',
+    });
+
+    expect(metadata.title).toContain('หัวข้อบทความ');
+    expect(metadata.description).toContain('คำอธิบายสั้น');
+  });
+
+  it('prefers seoTitle and seoDescription when set', () => {
+    const metadata = buildBlogPostMetadata({
+      title: 'หัวข้อบทความ',
+      excerpt: 'คำอธิบายสั้น',
+      slug: 'my-post',
+      seoTitle: 'ชื่อ SEO',
+      seoDescription: 'เมตาคำอธิบาย',
+    });
+
+    expect(metadata.title).toContain('ชื่อ SEO');
+    expect(metadata.description).toContain('เมตาคำอธิบาย');
+  });
+});
+
+describe('buildCategoryMetadata', () => {
+  it('uses the generic category description when no approved copy exists', () => {
+    const metadata = buildCategoryMetadata('อาหาร', 'อาหาร', true);
+    expect(metadata.description).toBe('เลือกซื้ออาหารจากร้านค้าที่ได้รับการอนุมัติบน Sopet');
+  });
+
+  it('uses the approved category meta description when provided', () => {
+    const metadata = buildCategoryMetadata(
+      'กำจัดเห็บหมัด',
+      'กำจัดเห็บหมัด',
+      true,
+      null,
+      'ยากำจัดเห็บหมัดของแท้สำหรับสุนัขและแมว',
+    );
+    expect(metadata.description).toBe('ยากำจัดเห็บหมัดของแท้สำหรับสุนัขและแมว');
   });
 });

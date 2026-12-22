@@ -19,6 +19,11 @@ describe('ORDER_STATUS_LABELS', () => {
     expect(ORDER_STATUS_LABELS.on_hold).toBe('พักการดำเนินการ');
   });
 
+  it('maps processing to ระหว่างดำเนินการ', () => {
+    expect(ORDER_STATUS_LABELS.processing).toBe('ระหว่างดำเนินการ');
+    expect(getOrderStatusLabel('processing')).toBe('ระหว่างดำเนินการ');
+  });
+
   it('defines labels for all canonical status keys', () => {
     for (const key of CANONICAL_ORDER_STATUS_KEYS) {
       expect(ORDER_STATUS_LABELS[key]).toBeTruthy();

@@ -51,6 +51,16 @@ fragment OrderConfirmationFields on OrderType {
     optionName
     shippingFee
   }
+  shippingAddress {
+    fullName
+    phone
+    addressLine1
+    addressLine2
+    amphoe
+    tumbon
+    province
+    postalCode
+  }
 }
 
 query Orders($page: Int, $limit: Int, $filter: CustomerOrderListFilter) {

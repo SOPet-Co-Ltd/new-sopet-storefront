@@ -158,7 +158,7 @@ export function HomeWhySopetSection() {
 
         <WhySopetCard
           title="ราคาคุ้มค่า พร้อมส่งฟรี"
-          description="รับโปรโมชันส่วนลดและบริการจัดส่งด่วนฟรี ถึงมือภายใน 1–2 วัน* ตามเงื่อนไขที่กำหนด"
+          description="รับส่วนลดและบริการจัดส่งฟรีภายใน 1–2 วัน ตามเงื่อนไข"
           cardClassName="bg-sop-additionalblue-200"
           wellClassName="bg-sop-additionalblue-300"
           mobileMedia={
@@ -239,7 +239,7 @@ export function HomeWhySopetSection() {
         />
         <WhySopetCard
           title="ปรึกษาสัตวแพทย์ส่วนตัว 24/7"
-          description="อุ่นใจทุกเวลา กับบริการปรึกษาสัตวแพทย์ตลอด 24 ชั่วโมง สำหรับลูกค้า Sopet"
+          description="ปรึกษาสัตวแพทย์ตลอด 24 ชั่วโมง สำหรับลูกค้า Sopet"
           cardClassName="bg-sop-secondary-300"
           wellClassName="bg-sop-secondary-400 md:w-[247px]"
           mobileMedia={
@@ -281,7 +281,7 @@ export function HomeWhySopetSection() {
 
         <WhySopetCard
           title="ชำระเงินสะดวก ครบทุกช่องทาง"
-          description="เลือกชำระได้ตามสะดวก ทั้ง QR Code, บัตรเครดิต, โอนผ่านธนาคาร, ShopeePay และ TrueMoney Wallet"
+          description="รองรับ QR Code, บัตรเครดิต, โอนธนาคาร, ShopeePay และ TrueMoney Wallet"
           cardClassName="bg-sop-primary-300"
           wellClassName="bg-sop-neutral-orangealpha-400"
           mobileMedia={

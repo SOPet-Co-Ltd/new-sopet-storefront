@@ -13,7 +13,9 @@ import { parseListingPageParam } from '@/lib/search/parseListingPageParam';
 import { parseSearchFilters, toProductsFilterVariables } from '@/lib/search/searchFilters';
 import { parseSearchSort } from '@/lib/search/searchSort';
 import { CategoryPLP } from '@/components/sections/ProductListing';
+import { CategoryIntroCopy } from '@/components/sections/CategoryIntroCopy';
 import { JsonLdScript } from '@/components/seo/JsonLdScript';
+import { getCategoryCopy } from '@/lib/seo/category-copy';
 import { DEFAULT_SITE_DESCRIPTION } from '@/lib/seo/constants';
 import { fetchApprovedCategories } from '@/lib/seo/fetch';
 import { getCategoryIndexation } from '@/lib/seo/indexability';
@@ -58,6 +60,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     categorySlug,
     indexation.indexable,
     category?.imageUrl,
+    getCategoryCopy(categorySlug)?.metaDescription,
   );
 }
 
@@ -115,12 +118,16 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const indexation = getCategoryIndexation(categorySlug, resolvedSearchParams);
   const categoryName = resolveCategoryFilterName(categories ?? [], categorySlug);
   const pageUrl = buildAbsoluteUrl(indexation.canonicalPath);
+  // Category copy belongs to the canonical page only (page 1, no filters).
+  const categoryCopy = indexation.indexable ? getCategoryCopy(categorySlug) : undefined;
   const structuredData =
     indexation.indexable && categories
       ? [
           buildCollectionPageJsonLd({
             name: categoryName,
-            description: `เลือกซื้อ${categoryName}จากร้านค้าที่ได้รับการอนุมัติบน Sopet`,
+            description:
+              categoryCopy?.metaDescription ??
+              `เลือกซื้อ${categoryName}จากร้านค้าที่ได้รับการอนุมัติบน Sopet`,
             url: pageUrl,
           }),
           buildBreadcrumbJsonLd([
@@ -143,6 +150,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           initialTotalPages={initialTotalPages}
           initialPage={currentPage}
         />
+        {categoryCopy ? <CategoryIntroCopy copy={categoryCopy} /> : null}
       </main>
     </>
   );

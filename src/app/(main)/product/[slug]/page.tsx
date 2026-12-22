@@ -27,7 +27,8 @@ import { DEFAULT_SITE_DESCRIPTION } from '@/lib/seo/constants';
 import { fetchApprovedCategories } from '@/lib/seo/fetch';
 import { isProductIndexable } from '@/lib/seo/indexability';
 import { PRODUCT_REVIEWS_INITIAL_LIMIT } from '@/lib/constants/listPageSize';
-import { buildBreadcrumbJsonLd, buildProductJsonLd } from '@/lib/seo/json-ld';
+import { buildBreadcrumbJsonLd, buildFaqJsonLd, buildProductJsonLd } from '@/lib/seo/json-ld';
+import { getProductFaqItems } from '@/lib/seo/product-faq';
 import { buildAbsoluteUrl, buildPageMetadata, buildProductMetadata } from '@/lib/seo/metadata';
 
 export const revalidate = 60;
@@ -201,10 +202,16 @@ export default async function ProductPage({ params, searchParams }: Props) {
     { name: product.name, url: pageUrl },
   ];
   const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems);
+  // Product-specific Q&A only; the general shop FAQ shown below it stays home-page schema.
+  const productFaqItems = getProductFaqItems(product.id);
+  const jsonLd =
+    productFaqItems.length > 0
+      ? [productJsonLd, breadcrumbJsonLd, buildFaqJsonLd(productFaqItems)]
+      : [productJsonLd, breadcrumbJsonLd];
 
   return (
     <>
-      <JsonLdScript data={[productJsonLd, breadcrumbJsonLd]} />
+      <JsonLdScript data={jsonLd} />
       <main className="container mx-auto lg:px-20 px-4 py-4 pb-24 md:pb-24 max-w-full">
         <ProductDetailsPage
           productPath={segment}

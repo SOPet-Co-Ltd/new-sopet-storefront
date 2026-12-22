@@ -10,7 +10,12 @@ import {
   COMPANY_SOCIAL_URLS,
 } from '@/lib/constants/companyInfo';
 import { buildSellerHref } from '@/lib/routing/sellerRoutes';
-import { buildAbsoluteUrl, resolveAbsoluteImageUrl, sanitizeMetaDescription } from './metadata';
+import {
+  buildAbsoluteUrl,
+  getSiteConfig,
+  resolveAbsoluteImageUrl,
+  sanitizeMetaDescription,
+} from './metadata';
 
 export type SiteConfig = {
   baseUrl: string;
@@ -258,6 +263,59 @@ export function buildWebPageJsonLd(options: {
     description: sanitizeMetaDescription(options.description),
     url: options.url,
   };
+}
+
+export function buildBlogPostingJsonLd(options: {
+  title: string;
+  description: string;
+  url: string;
+  coverImageUrl?: string | null;
+  publishedAt?: string | Date | null;
+  updatedAt?: string | Date | null;
+  authorName?: string;
+  keywords?: string[];
+}): Record<string, unknown> {
+  const imageUrl = options.coverImageUrl ? resolveAbsoluteImageUrl(options.coverImageUrl) : null;
+  const published =
+    options.publishedAt != null ? new Date(options.publishedAt).toISOString() : undefined;
+  const modified =
+    options.updatedAt != null ? new Date(options.updatedAt).toISOString() : published;
+
+  const { baseUrl, siteName } = getSiteConfig();
+
+  const jsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: options.title,
+    description: sanitizeMetaDescription(options.description),
+    url: options.url,
+    inLanguage: 'th',
+    publisher: {
+      '@type': 'Organization',
+      name: siteName || COMPANY_INFO.name,
+      url: baseUrl,
+    },
+    author: {
+      '@type': 'Organization',
+      name: options.authorName?.trim() || 'Sopet',
+    },
+  };
+
+  if (options.keywords?.length) {
+    jsonLd.keywords = options.keywords.join(', ');
+  }
+
+  if (imageUrl) {
+    jsonLd.image = [imageUrl];
+  }
+  if (published) {
+    jsonLd.datePublished = published;
+  }
+  if (modified) {
+    jsonLd.dateModified = modified;
+  }
+
+  return jsonLd;
 }
 
 export function buildCollectionPageJsonLd(options: {

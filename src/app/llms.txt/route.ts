@@ -7,7 +7,8 @@ import {
   COMPANY_SOCIAL_URLS,
 } from '@/lib/constants/companyInfo';
 import { POLICY_PATHS, REGULATORY_PATHS } from '@/lib/seo/constants';
-import { fetchApprovedCategories } from '@/lib/seo/fetch';
+import { buildBlogPostHref } from '@/lib/routing/blogRoutes';
+import { fetchApprovedCategories, fetchBlogPosts } from '@/lib/seo/fetch';
 import { getSiteConfig } from '@/lib/seo/metadata';
 
 export const revalidate = 86400;
@@ -32,7 +33,10 @@ function toPlainLine(text: string): string {
 async function buildLlmsTxtContent(): Promise<string> {
   const { baseUrl, siteName } = getSiteConfig();
 
-  const categories = await fetchApprovedCategories();
+  const [categories, blogConnection] = await Promise.all([
+    fetchApprovedCategories(),
+    fetchBlogPosts(1, 10),
+  ]);
   const categoryLines =
     categories && categories.length > 0
       ? categories
@@ -53,6 +57,13 @@ async function buildLlmsTxtContent(): Promise<string> {
   ).join('\n');
 
   const refundLines = REFUND_POLICY_SUMMARY.map((line) => `- ${line}`).join('\n');
+
+  const blogLines =
+    blogConnection && blogConnection.items.length > 0
+      ? blogConnection.items
+          .map((post) => `- ${post.title}: ${baseUrl}${buildBlogPostHref(post.slug)}`)
+          .join('\n')
+      : '';
 
   return `# ${siteName}
 
@@ -86,7 +97,12 @@ ${refundLines}
 ## Key URLs
 
 - Home: ${baseUrl}/
+- Blog index: ${baseUrl}/blog
 ${categoryLines}
+
+## Blog (published)
+
+${blogLines || '- (no published posts yet)'}
 
 ## Policies
 
@@ -101,6 +117,7 @@ ${regulatoryLines}
 - Product detail: ${baseUrl}/product/{productSlug}-{storeSlug}
 - Category listing: ${baseUrl}/categories/{slug}
 - Seller storefront: ${baseUrl}/sellers/{slug}
+- Blog post: ${baseUrl}/blog/{slug}
 - Policy pages: ${baseUrl}/policy/{slug}
 
 ## Notes

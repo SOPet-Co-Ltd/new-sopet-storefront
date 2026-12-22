@@ -78,6 +78,7 @@ describe('collectSitemapUrls', () => {
     const urls = entries.map((entry) => entry.url);
 
     expect(urls).toContain('https://www.sopet.org/');
+    expect(urls).toContain('https://www.sopet.org/blog');
     expect(urls).toContain(
       `https://www.sopet.org/product/${sampleProductCard.slug}-${sampleProductCard.store.slug}`,
     );

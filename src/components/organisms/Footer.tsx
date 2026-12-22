@@ -32,6 +32,7 @@ const SOCIAL_LINKS = [
 ];
 
 const FOOTER_LINKS = [
+  { label: 'บทความ', href: '/blog' },
   { label: 'นโยบายการใช้งาน', href: '/policy/terms-of-service' },
   { label: 'นโยบายการคืนเงิน', href: '/policy/refund-policy' },
   { label: 'นโยบายความเป็นส่วนตัว', href: '/policy/privacy-policy' },

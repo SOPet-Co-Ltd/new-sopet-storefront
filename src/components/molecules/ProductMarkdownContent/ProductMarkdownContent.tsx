@@ -1,4 +1,5 @@
-import { Children, Component, isValidElement, type ErrorInfo, type ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
+import { ProductMarkdownErrorBoundary } from '@/components/molecules/ProductMarkdownContent/ProductMarkdownErrorBoundary';
 import type { Components } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -157,32 +158,6 @@ function ProductMarkdown({ description }: ProductDescriptionContentProps) {
       </ReactMarkdown>
     </div>
   );
-}
-
-class ProductMarkdownErrorBoundary extends Component<
-  ProductDescriptionContentProps & { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
-  }
-
-  componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error(error, info.componentStack);
-  }
-
-  render() {
-    if (this.state.failed) {
-      return (
-        <p data-testid="product-markdown-fallback" className="whitespace-pre-wrap">
-          {this.props.description}
-        </p>
-      );
-    }
-    return this.props.children;
-  }
 }
 
 export function ProductDescriptionContent({ description }: ProductDescriptionContentProps) {

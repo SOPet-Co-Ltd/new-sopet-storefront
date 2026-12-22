@@ -34,6 +34,7 @@ import { buildProductHref } from '@/lib/routing/productRoutes';
 import { buildSellerHref } from '@/lib/routing/sellerRoutes';
 import { cn } from '@/lib/utils';
 import { HomeFaqSection, HOME_FAQ_ITEMS } from '@/components/sections/HomeFaqSection';
+import { getProductFaqItems } from '@/lib/seo/product-faq';
 import { useProductSearchKeywordSignals } from '@/lib/search/useProductSearchKeywordSignals';
 
 type ProductDetailsPageProps = {
@@ -324,7 +325,7 @@ export default function ProductDetailsPage({
         />
 
         <div className="max-md:-mx-4">
-          <HomeFaqSection items={HOME_FAQ_ITEMS} />
+          <HomeFaqSection items={[...getProductFaqItems(product?.id), ...HOME_FAQ_ITEMS]} />
         </div>
       </div>
     </div>

@@ -12,6 +12,7 @@ import {
 } from './constants';
 import { buildSellerHref } from '@/lib/routing/sellerRoutes';
 import { getSearchIndexation, isProductIndexable } from './indexability';
+import { isSiteNoindex, SITE_NOINDEX_ROBOTS } from './site-indexing';
 
 export type PageMetadataInput = {
   title: string;
@@ -121,7 +122,9 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
   const { baseUrl, siteName } = getSiteConfig();
   const canonical = `${baseUrl}${input.path}`;
   const description = sanitizeMetaDescription(input.description);
-  const robots = input.robots ?? { index: true, follow: true };
+  const robots = isSiteNoindex()
+    ? SITE_NOINDEX_ROBOTS
+    : (input.robots ?? { index: true, follow: true });
   const ogType = input.ogType ?? 'website';
   const ogImageUrl = resolveOgImageUrl(input.ogImage);
   const openGraphTitle = `${input.title} | ${siteName}`;
@@ -204,10 +207,12 @@ export function buildCategoryMetadata(
   slug: string,
   indexable: boolean,
   imageUrl?: string | null,
+  /** Approved category copy (see `CATEGORY_COPY_BY_SLUG`); generic template when omitted. */
+  description?: string,
 ): Metadata {
   return buildPageMetadata({
     title: categoryName,
-    description: `เลือกซื้อ${categoryName}จากร้านค้าที่ได้รับการอนุมัติบน Sopet`,
+    description: description ?? `เลือกซื้อ${categoryName}จากร้านค้าที่ได้รับการอนุมัติบน Sopet`,
     path: `/categories/${slug}`,
     robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
     ogImage: resolveAbsoluteImageUrl(imageUrl),

@@ -2,6 +2,13 @@ import { getDefaultVariant } from '@/components/organisms/ProductDetailsVariantS
 import type { ProductDetail } from '@/lib/hooks/useProduct';
 import type { ProductReview } from '@/lib/hooks/useReviews';
 
+import {
+  COMPANY_ALTERNATE_NAMES,
+  COMPANY_INFO,
+  COMPANY_PHONE_E164,
+  COMPANY_POSTAL_ADDRESS,
+  COMPANY_SOCIAL_URLS,
+} from '@/lib/constants/companyInfo';
 import { buildSellerHref } from '@/lib/routing/sellerRoutes';
 import { buildAbsoluteUrl, resolveAbsoluteImageUrl, sanitizeMetaDescription } from './metadata';
 
@@ -162,12 +169,35 @@ export function buildProductJsonLd(
   return jsonLd;
 }
 
+/**
+ * Who runs the site: legal name, old/alternate names, address, contact and official profiles.
+ * Values come from `COMPANY_INFO` (the same source as the footer) so the schema always matches
+ * what visitors see. AI assistants use this to tie "Sopet" and the old vetso name to sopet.org.
+ */
 export function buildOrganizationJsonLd(config: SiteConfig): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': `${config.baseUrl}/#organization`,
     name: config.siteName,
+    legalName: COMPANY_INFO.name,
+    alternateName: [...COMPANY_ALTERNATE_NAMES],
     url: config.baseUrl,
+    email: COMPANY_INFO.email,
+    telephone: COMPANY_PHONE_E164,
+    address: {
+      '@type': 'PostalAddress',
+      ...COMPANY_POSTAL_ADDRESS,
+    },
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      telephone: COMPANY_PHONE_E164,
+      email: COMPANY_INFO.email,
+      areaServed: 'TH',
+      availableLanguage: ['th'],
+    },
+    sameAs: Object.values(COMPANY_SOCIAL_URLS),
   };
 }
 

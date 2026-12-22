@@ -5,7 +5,7 @@
 
 const BEAM_FAILURE_MESSAGES: Record<string, string> = {
   CH_CARD_DECLINED: 'บัตรถูกปฏิเสธ กรุณาใช้บัตรอื่นหรือติดต่อธนาคารผู้ออกบัตร',
-  CH_AUTHENTICATION_FAILED: 'การยืนยันตัวตนไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',
+  CH_AUTHENTICATION_FAILED: 'ยืนยันตัวตนกับธนาคารไม่สำเร็จ กรุณาทำ OTP ให้ครบ แล้วลองใหม่อีกครั้ง',
   CH_INSUFFICIENT_FUNDS: 'ยอดเงินในบัตรไม่เพียงพอ กรุณาใช้บัตรอื่น',
   CH_CARD_EXPIRED: 'บัตรหมดอายุแล้ว กรุณาใช้บัตรอื่น',
   CH_CARD_INCORRECT_DETAILS: 'ข้อมูลบัตรไม่ถูกต้อง กรุณาตรวจสอบและลองใหม่อีกครั้ง',

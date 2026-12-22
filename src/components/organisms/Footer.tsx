@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { CookieSettingsFooterLink } from '@/components/organisms/CookieSettingsFooterLink';
+import { COMPANY_INFO, COMPANY_SOCIAL_URLS } from '@/lib/constants/companyInfo';
 import { cn } from '@/lib/utils';
 
 import {
@@ -12,29 +13,20 @@ import {
   QrAddLineOAIcon,
 } from '../atoms/icons';
 
-const COMPANY_INFO = {
-  name: 'บริษัท เอสโอเพ็ท จำกัด',
-  address: 'เลขที่ 17 ซอยสุขุมวิท 35 แขวงคลองตันเหนือ',
-  district: 'เขตวัฒนา กรุงเทพมหานคร 10110',
-  email: 'sopetofficial@gmail.com',
-  phone: '096-876-5031',
-  copyright: 'Copyright © 2025 SOpet All right reserved',
-};
-
 const SOCIAL_LINKS = [
   {
     name: 'Facebook',
-    href: 'https://www.facebook.com/sopetofficial',
+    href: COMPANY_SOCIAL_URLS.facebook,
     Icon: FacebookIcon,
   },
   {
     name: 'Line',
-    href: 'https://line.me/R/ti/p/@131skdjz',
+    href: COMPANY_SOCIAL_URLS.line,
     Icon: LineIcon,
   },
   {
     name: 'Tiktok',
-    href: 'https://www.tiktok.com/@sopetofficial.th',
+    href: COMPANY_SOCIAL_URLS.tiktok,
     Icon: FooterTikTokIcon,
   },
 ];

@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ReactNode } from 'react';
+import { Children, Component, isValidElement, type ErrorInfo, type ReactNode } from 'react';
 import type { Components } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -138,7 +138,7 @@ type ProductDescriptionContentProps = {
   description: string;
 };
 
-export function ProductDescriptionContent({ description }: ProductDescriptionContentProps) {
+function ProductMarkdown({ description }: ProductDescriptionContentProps) {
   return (
     <div
       data-testid="product-markdown-content"
@@ -156,5 +156,39 @@ export function ProductDescriptionContent({ description }: ProductDescriptionCon
         {description}
       </ReactMarkdown>
     </div>
+  );
+}
+
+class ProductMarkdownErrorBoundary extends Component<
+  ProductDescriptionContentProps & { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    console.error(error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <p data-testid="product-markdown-fallback" className="whitespace-pre-wrap">
+          {this.props.description}
+        </p>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function ProductDescriptionContent({ description }: ProductDescriptionContentProps) {
+  return (
+    <ProductMarkdownErrorBoundary description={description}>
+      <ProductMarkdown description={description} />
+    </ProductMarkdownErrorBoundary>
   );
 }

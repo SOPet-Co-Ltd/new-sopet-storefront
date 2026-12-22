@@ -1,0 +1,46 @@
+fragment BlogPostCardFields on BlogPostType {
+  id
+  title
+  slug
+  excerpt
+  coverImageUrl
+  publishedAt
+  updatedAt
+}
+
+fragment BlogPostDetailFields on BlogPostType {
+  ...BlogPostCardFields
+  bodyMarkdown
+}
+
+query BlogPosts($page: Int, $limit: Int) {
+  blogPosts(page: $page, limit: $limit) {
+    items {
+      ...BlogPostCardFields
+    }
+    pagination {
+      page
+      limit
+      total
+      totalPages
+    }
+  }
+}
+
+query BlogPostBySlug($slug: String!) {
+  blogPostBySlug(slug: $slug) {
+    ...BlogPostDetailFields
+  }
+}
+
+query BlogPostsSitemap {
+  blogPosts(page: 1, limit: 50) {
+    items {
+      slug
+      updatedAt
+    }
+    pagination {
+      totalPages
+    }
+  }
+}

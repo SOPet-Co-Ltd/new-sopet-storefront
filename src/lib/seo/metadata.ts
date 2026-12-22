@@ -10,8 +10,9 @@ import {
   DEFAULT_SITE_TITLE_SEGMENT,
   META_DESCRIPTION_MAX_LENGTH,
 } from './constants';
+import { buildBlogPostHref } from '@/lib/routing/blogRoutes';
 import { buildSellerHref } from '@/lib/routing/sellerRoutes';
-import { getSearchIndexation, isProductIndexable } from './indexability';
+import { getBlogIndexIndexation, getSearchIndexation, isProductIndexable } from './indexability';
 import { isSiteNoindex, SITE_NOINDEX_ROBOTS } from './site-indexing';
 
 export type PageMetadataInput = {
@@ -250,6 +251,35 @@ export function buildSearchMetadata(): Metadata {
     description: 'ค้นหายาและสินค้าสำหรับสัตว์เลี้ยงบน Sopet',
     path: '/search',
     robots,
+  });
+}
+
+export function buildBlogIndexMetadata(page: string | undefined): Metadata {
+  const { indexable, robots, canonicalPath } = getBlogIndexIndexation(page);
+
+  return buildPageMetadata({
+    title: 'บทความ',
+    description:
+      'บทความและคำแนะนำเกี่ยวกับยาสัตว์ การดูแลสัตว์เลี้ยง และสินค้าสำหรับสัตว์เลี้ยงจาก Sopet',
+    path: canonicalPath,
+    robots,
+    ogType: 'website',
+  });
+}
+
+export function buildBlogPostMetadata(post: {
+  title: string;
+  excerpt: string;
+  slug: string;
+  coverImageUrl?: string | null;
+}): Metadata {
+  return buildPageMetadata({
+    title: post.title,
+    description: post.excerpt,
+    path: buildBlogPostHref(post.slug),
+    robots: { index: true, follow: true },
+    ogImage: resolveAbsoluteImageUrl(post.coverImageUrl),
+    ogType: 'article',
   });
 }
 

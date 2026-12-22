@@ -9,6 +9,7 @@ import {
   sampleProductReviewWithReply,
 } from '@/test/mocks/fixtures/catalog';
 import {
+  buildBlogPostingJsonLd,
   buildBreadcrumbJsonLd,
   buildCollectionPageJsonLd,
   buildFaqJsonLd,
@@ -269,6 +270,25 @@ describe('buildFaqJsonLd', () => {
         },
       },
     ]);
+  });
+});
+
+describe('buildBlogPostingJsonLd', () => {
+  it('builds BlogPosting schema with headline and publisher', () => {
+    const jsonLd = buildBlogPostingJsonLd({
+      title: 'ยาหมัดสำหรับสุนัข',
+      description: 'สรุปสั้นเกี่ยวกับยาหมัด',
+      url: 'https://www.sopet.org/blog/flea-dog',
+      coverImageUrl: 'https://cdn.example/blog/cover.webp',
+      publishedAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-02T00:00:00.000Z',
+    });
+
+    expect(jsonLd['@type']).toBe('BlogPosting');
+    expect(jsonLd.headline).toBe('ยาหมัดสำหรับสุนัข');
+    expect(jsonLd.image).toEqual(['https://cdn.example/blog/cover.webp']);
+    expect(jsonLd.datePublished).toBe('2026-01-01T00:00:00.000Z');
+    expect(jsonLd.dateModified).toBe('2026-01-02T00:00:00.000Z');
   });
 });
 

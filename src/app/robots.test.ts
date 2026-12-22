@@ -38,4 +38,18 @@ describe('robots', () => {
       disallow: EXPECTED_DISALLOW,
     });
   });
+
+  it('keeps crawl rules but drops the sitemap when SITE_NOINDEX=true (UAT)', () => {
+    vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://new.store.sopet.org');
+    vi.stubEnv('SITE_NOINDEX', 'true');
+
+    const result = robots();
+
+    expect(result.sitemap).toBeUndefined();
+    expect(result.rules).toEqual({
+      userAgent: '*',
+      allow: '/',
+      disallow: EXPECTED_DISALLOW,
+    });
+  });
 });

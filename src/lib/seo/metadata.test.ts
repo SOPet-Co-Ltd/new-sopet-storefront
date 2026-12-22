@@ -79,6 +79,31 @@ describe('buildPageMetadata', () => {
     });
   });
 
+  it('keeps page robots when SITE_NOINDEX is unset (production)', () => {
+    vi.stubEnv('SITE_NOINDEX', '');
+
+    const metadata = buildPageMetadata({
+      title: 'Dog Food',
+      description: 'Shop dog food',
+      path: '/categories/dog-food',
+    });
+
+    expect(metadata.robots).toEqual({ index: true, follow: true });
+  });
+
+  it('forces noindex, nofollow on every page when SITE_NOINDEX=true (UAT)', () => {
+    vi.stubEnv('SITE_NOINDEX', 'true');
+
+    const metadata = buildPageMetadata({
+      title: 'Dog Food',
+      description: 'Shop dog food',
+      path: '/categories/dog-food',
+      robots: { index: true, follow: true },
+    });
+
+    expect(metadata.robots).toEqual({ index: false, follow: false });
+  });
+
   it('strips HTML tags from description before emitting meta tags', () => {
     const metadata = buildPageMetadata({
       title: 'Product',

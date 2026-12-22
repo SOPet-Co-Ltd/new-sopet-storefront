@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getBeamConnectSrcOrigins } from './src/lib/config';
 import nextConfig, { buildProductionCsp } from './next.config';
 
@@ -42,6 +42,25 @@ describe('next.config security headers', () => {
     expect(byKey['X-Frame-Options']).toBe('DENY');
     expect(byKey['X-Content-Type-Options']).toBe('nosniff');
     expect(byKey['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
+  });
+
+  it('omits X-Robots-Tag when SITE_NOINDEX is unset (production)', async () => {
+    vi.stubEnv('SITE_NOINDEX', '');
+    const headers = await nextConfig.headers?.();
+    const globalHeaders = headers?.find((entry) => entry.source === '/:path*')?.headers ?? [];
+
+    expect(globalHeaders.some((h) => h.key === 'X-Robots-Tag')).toBe(false);
+    vi.unstubAllEnvs();
+  });
+
+  it('sends X-Robots-Tag noindex on all routes when SITE_NOINDEX=true (UAT)', async () => {
+    vi.stubEnv('SITE_NOINDEX', 'true');
+    const headers = await nextConfig.headers?.();
+    const globalHeaders = headers?.find((entry) => entry.source === '/:path*')?.headers ?? [];
+    const byKey = Object.fromEntries(globalHeaders.map((h) => [h.key, h.value]));
+
+    expect(byKey['X-Robots-Tag']).toBe('noindex, nofollow');
+    vi.unstubAllEnvs();
   });
 
   it('allows GraphQL API WebSocket origin in connect-src when backend origin is set', () => {

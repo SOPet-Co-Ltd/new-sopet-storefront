@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import type { RemotePattern } from 'next/dist/shared/lib/image-config';
 import { getBeamConnectSrcOrigins, getGraphqlWsConnectSrcOrigins } from './src/lib/config';
+import { isSiteNoindex, SITE_NOINDEX_HEADER_VALUE } from './src/lib/seo/site-indexing';
 
 function cdnRemotePattern(cdnUrl: string): RemotePattern | null {
   try {
@@ -113,6 +114,8 @@ const nextConfig: NextConfig = {
             key: 'Strict-Transport-Security',
             value: 'max-age=63072000; includeSubDomains; preload',
           },
+          // UAT only (SITE_NOINDEX=true): covers every route, including robots/sitemap/llms.txt.
+          ...(isSiteNoindex() ? [{ key: 'X-Robots-Tag', value: SITE_NOINDEX_HEADER_VALUE }] : []),
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

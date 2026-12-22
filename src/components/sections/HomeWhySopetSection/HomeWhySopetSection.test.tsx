@@ -12,11 +12,20 @@ describe('HomeWhySopetSection', () => {
 
     expect(
       screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
-    ).toEqual(['การันตีของแท้', 'ลด + ส่งฟรี', 'ปรึกษาสัตวแพทย์ส่วนตัว', 'ชำระเงินหลากหลาย']);
-    expect(screen.getByText(/ตลอด 24 ชั่วโมงทุกวัน/)).toBeInTheDocument();
-    expect(screen.getByText(/QR Code, บัตรเครดิต/)).toBeInTheDocument();
-    expect(screen.getByText(/สถาบันนวัตกรรมบูรณาการแห่งจุฬาลงกรณ์มหาวิทยาลัย/)).toBeInTheDocument();
-    expect(screen.getByText(/โปรลดราคาและส่งฟรีด่วน/)).toBeInTheDocument();
+    ).toEqual([
+      'มั่นใจ ของแท้ 100%',
+      'ราคาคุ้มค่า พร้อมส่งฟรี',
+      'ปรึกษาสัตวแพทย์ส่วนตัว',
+      'สะดวกทุกการชำระเงิน',
+    ]);
+    expect(
+      screen.getByText(/ปรึกษาสัตวแพทย์ได้ตลอด 24 ชั่วโมง สำหรับลูกค้า Sopet/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/รองรับ QR Code, บัตรเครดิต/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/สถาบันนวัตกรรมบูรณาการแห่งจุฬาลงกรณ์มหาวิทยาลัย \(CSII\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/รับส่วนลดและบริการจัดส่งฟรีภายใน 1–2 วัน/)).toBeInTheDocument();
     expect(
       document.querySelectorAll('img[src*="/images/home/why-sopet/payment.webp"]').length,
     ).toBeGreaterThan(0);

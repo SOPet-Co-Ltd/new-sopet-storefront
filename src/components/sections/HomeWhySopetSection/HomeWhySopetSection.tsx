@@ -80,14 +80,8 @@ export function HomeWhySopetSection() {
 
       <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-2">
         <WhySopetCard
-          title="การันตีของแท้"
-          description={
-            <>
-              สนับสนุนโดยสถาบันนวัตกรรมบูรณาการ
-              <br aria-hidden />
-              แห่งจุฬาลงกรณ์มหาวิทยาลัย (CSII)
-            </>
-          }
+          title="มั่นใจ ของแท้ 100%"
+          description="สนับสนุนโดยสถาบันนวัตกรรมบูรณาการแห่งจุฬาลงกรณ์มหาวิทยาลัย (CSII)"
           cardClassName="bg-sop-primary-300"
           wellClassName="bg-sop-neutral-orangealpha-600"
           mobileMedia={
@@ -163,14 +157,8 @@ export function HomeWhySopetSection() {
         />
 
         <WhySopetCard
-          title="ลด + ส่งฟรี"
-          description={
-            <>
-              โปรลดราคาและส่งฟรีด่วน ถึงใน 1-2 วัน*
-              <br aria-hidden />
-              ขึ้นอยู่กับเงื่อนไข
-            </>
-          }
+          title="ราคาคุ้มค่า พร้อมส่งฟรี"
+          description="รับส่วนลดและบริการจัดส่งฟรีภายใน 1–2 วัน ตามเงื่อนไข"
           cardClassName="bg-sop-additionalblue-200"
           wellClassName="bg-sop-additionalblue-300"
           mobileMedia={
@@ -251,13 +239,7 @@ export function HomeWhySopetSection() {
         />
         <WhySopetCard
           title="ปรึกษาสัตวแพทย์ส่วนตัว"
-          description={
-            <>
-              ตลอด 24 ชั่วโมงทุกวัน
-              <br aria-hidden />
-              สำหรับลูกค้า Sopet
-            </>
-          }
+          description="ปรึกษาสัตวแพทย์ได้ตลอด 24 ชั่วโมง สำหรับลูกค้า Sopet"
           cardClassName="bg-sop-secondary-300"
           wellClassName="bg-sop-secondary-400 md:w-[247px]"
           mobileMedia={
@@ -298,14 +280,8 @@ export function HomeWhySopetSection() {
         />
 
         <WhySopetCard
-          title="ชำระเงินหลากหลาย"
-          description={
-            <>
-              ผ่านทุกช่องทาง QR Code, บัตรเครดิต,
-              <br aria-hidden />
-              โอนธนาคาร, Shopee Pay, True Money Wallet
-            </>
-          }
+          title="สะดวกทุกการชำระเงิน"
+          description="รองรับ QR Code, บัตรเครดิต, โอนธนาคาร, ShopeePay และ TrueMoney Wallet"
           cardClassName="bg-sop-primary-300"
           wellClassName="bg-sop-neutral-orangealpha-400"
           mobileMedia={

@@ -45,5 +45,17 @@ describe('policy pages', () => {
         name: '2. กรณีที่แพลตฟอร์มรับผิดชอบเต็มจำนวน (คืนเงิน 100%)',
       }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: '4. ขั้นตอนและค่าส่งในการคืนสินค้า' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '5. หมายเหตุ' })).toBeInTheDocument();
+    expect(screen.getByText(/ลูกค้าต้องแจ้งคืนสินค้าภายใน 2 วัน/)).toBeInTheDocument();
+    expect(screen.getByText('อัปเดตครั้งล่าสุดเมื่อ: 21 ธันวาคม 2026')).toBeInTheDocument();
+    expect(
+      screen.getByText('สินค้าที่ลูกค้าแกะแล้วทำชำรุดเอง จะไม่สามารถคืนได้ทุกกรณี'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/โทร\. 096-876-5031/)).toBeInTheDocument();
+    // The old line said any opened OR damaged item could not be returned; the shop dropped it.
+    expect(screen.queryByText(/หากสินค้ามีการแกะหรือชำรุด/)).not.toBeInTheDocument();
   });
 });

@@ -1,65 +1,48 @@
-import Image from 'next/image';
 import Link from 'next/link';
 
+import { BlogCoverMedia } from '@/components/organisms/BlogPostCard/BlogCoverMedia';
+import { BlogPostCardContent } from '@/components/organisms/BlogPostCard/BlogPostCardContent';
+import { buildBlogPostListItemView } from '@/lib/blog/blogPostView';
 import type { BlogPostCard as BlogPostCardData } from '@/lib/seo/fetch';
-import { buildBlogPostHref } from '@/lib/routing/blogRoutes';
-import { resolveAbsoluteImageUrl } from '@/lib/seo/metadata';
+import { cn } from '@/lib/utils';
 
 type BlogPostCardProps = {
   post: BlogPostCardData;
+  className?: string;
+  /** Disable Next.js link prefetch for below-the-fold grid items. */
+  prefetch?: boolean;
 };
 
-function formatPublishedDate(value: string | null | undefined): string | null {
-  if (!value) return null;
-  return new Date(value).toLocaleDateString('th-TH', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-}
-
-export function BlogPostCard({ post }: BlogPostCardProps) {
-  const href = buildBlogPostHref(post.slug);
-  const coverUrl = resolveAbsoluteImageUrl(post.coverImageUrl);
-  const publishedLabel = formatPublishedDate(post.publishedAt);
+export function BlogPostCard({ post, className, prefetch = false }: BlogPostCardProps) {
+  const item = buildBlogPostListItemView(post);
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-sop-primary-300 bg-white shadow-sm">
-      <Link href={href} className="relative block aspect-[16/9] w-full bg-sop-primary-100">
-        {coverUrl ? (
-          <Image
-            src={coverUrl}
-            alt=""
-            fill
-            className="object-cover"
+    <article
+      className={cn(
+        'overflow-hidden rounded-sop-24 border border-sop-neutral-grayalpha-100 bg-sop-base-white shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none',
+        className,
+      )}
+    >
+      <Link
+        href={item.href}
+        prefetch={prefetch}
+        className="group flex h-full flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sop-primary-500 focus-visible:ring-offset-2"
+      >
+        <div className="relative block aspect-[4/3] w-full overflow-hidden">
+          <BlogCoverMedia
+            coverUrl={item.coverUrl}
+            title={post.title}
             sizes="(max-width: 768px) 100vw, 33vw"
-            unoptimized
+            className="absolute inset-0"
+            imageClassName="transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
           />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-sop-neutral-500">
-            Sopet
-          </div>
-        )}
+        </div>
+        <BlogPostCardContent
+          item={item}
+          titleClassName="sop-headline-sm-medium text-sop-neutral-gray-200"
+          className="flex-1 p-5"
+        />
       </Link>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        {publishedLabel ? (
-          <time className="text-xs text-sop-neutral-500" dateTime={post.publishedAt ?? undefined}>
-            {publishedLabel}
-          </time>
-        ) : null}
-        <h2 className="text-lg font-semibold text-sop-neutral-900">
-          <Link href={href} className="hover:text-sop-primary-700">
-            {post.title}
-          </Link>
-        </h2>
-        <p className="line-clamp-3 text-sm text-sop-neutral-700">{post.excerpt}</p>
-        <Link
-          href={href}
-          className="mt-auto text-sm font-medium text-sop-primary-700 hover:underline"
-        >
-          อ่านต่อ
-        </Link>
-      </div>
     </article>
   );
 }

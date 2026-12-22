@@ -272,6 +272,8 @@ export function buildBlogPostingJsonLd(options: {
   coverImageUrl?: string | null;
   publishedAt?: string | Date | null;
   updatedAt?: string | Date | null;
+  authorName?: string;
+  keywords?: string[];
 }): Record<string, unknown> {
   const imageUrl = options.coverImageUrl ? resolveAbsoluteImageUrl(options.coverImageUrl) : null;
   const published =
@@ -293,7 +295,15 @@ export function buildBlogPostingJsonLd(options: {
       name: siteName || COMPANY_INFO.name,
       url: baseUrl,
     },
+    author: {
+      '@type': 'Organization',
+      name: options.authorName?.trim() || 'Sopet',
+    },
   };
+
+  if (options.keywords?.length) {
+    jsonLd.keywords = options.keywords.join(', ');
+  }
 
   if (imageUrl) {
     jsonLd.image = [imageUrl];

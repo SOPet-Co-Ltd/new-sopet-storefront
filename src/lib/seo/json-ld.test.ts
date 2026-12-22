@@ -290,6 +290,22 @@ describe('buildBlogPostingJsonLd', () => {
     expect(jsonLd.datePublished).toBe('2026-01-01T00:00:00.000Z');
     expect(jsonLd.dateModified).toBe('2026-01-02T00:00:00.000Z');
   });
+
+  it('includes Sopet author and merged keywords', () => {
+    const jsonLd = buildBlogPostingJsonLd({
+      title: 'หัวข้อบทความ',
+      description: 'คำอธิบาย',
+      url: 'https://www.sopet.org/blog/post',
+      authorName: 'Sopet',
+      keywords: ['สุนัข', 'ยาหมัด'],
+    });
+
+    expect(jsonLd.author).toEqual({
+      '@type': 'Organization',
+      name: 'Sopet',
+    });
+    expect(jsonLd.keywords).toBe('สุนัข, ยาหมัด');
+  });
 });
 
 describe('buildWebPageJsonLd', () => {

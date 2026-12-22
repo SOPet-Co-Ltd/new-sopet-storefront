@@ -272,10 +272,15 @@ export function buildBlogPostMetadata(post: {
   excerpt: string;
   slug: string;
   coverImageUrl?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
 }): Metadata {
+  const metaTitle = post.seoTitle?.trim() || post.title;
+  const metaDescription = post.seoDescription?.trim() || post.excerpt;
+
   return buildPageMetadata({
-    title: post.title,
-    description: post.excerpt,
+    title: metaTitle,
+    description: metaDescription,
     path: buildBlogPostHref(post.slug),
     robots: { index: true, follow: true },
     ogImage: resolveAbsoluteImageUrl(post.coverImageUrl),

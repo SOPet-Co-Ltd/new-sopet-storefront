@@ -433,6 +433,17 @@ export type BatchPublishProductsResultType = {
   publishedIds: Array<Scalars['String']['output']>;
 };
 
+export type BlogFaqInput = {
+  answer: Scalars['String']['input'];
+  question: Scalars['String']['input'];
+};
+
+export type BlogFaqType = {
+  __typename?: 'BlogFaqType';
+  answer: Scalars['String']['output'];
+  question: Scalars['String']['output'];
+};
+
 export type BlogPostConnection = {
   __typename?: 'BlogPostConnection';
   items: Array<BlogPostType>;
@@ -446,16 +457,47 @@ export enum BlogPostStatus {
 
 export type BlogPostType = {
   __typename?: 'BlogPostType';
+  authorName: Scalars['String']['output'];
+  autoTags: Array<Scalars['String']['output']>;
   bodyMarkdown: Scalars['String']['output'];
   coverImageUrl?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['DateTime']['output'];
   excerpt: Scalars['String']['output'];
+  faqs: Array<BlogFaqType>;
   id: Scalars['String']['output'];
   publishedAt?: Maybe<Scalars['DateTime']['output']>;
+  relatedLinkRefs: Array<BlogRelatedLinkRefType>;
+  relatedLinks: Array<BlogResolvedRelatedLinkType>;
+  seoDescription?: Maybe<Scalars['String']['output']>;
+  seoTitle?: Maybe<Scalars['String']['output']>;
   slug: Scalars['String']['output'];
   status: BlogPostStatus;
+  tags: Array<Scalars['String']['output']>;
   title: Scalars['String']['output'];
   updatedAt: Scalars['DateTime']['output'];
+};
+
+export type BlogRelatedLinkInput = {
+  targetId: Scalars['String']['input'];
+  type: Scalars['String']['input'];
+};
+
+export enum BlogRelatedLinkKind {
+  Blog = 'BLOG',
+  Product = 'PRODUCT',
+}
+
+export type BlogRelatedLinkRefType = {
+  __typename?: 'BlogRelatedLinkRefType';
+  targetId: Scalars['String']['output'];
+  type: BlogRelatedLinkKind;
+};
+
+export type BlogResolvedRelatedLinkType = {
+  __typename?: 'BlogResolvedRelatedLinkType';
+  href: Scalars['String']['output'];
+  title: Scalars['String']['output'];
+  type: BlogRelatedLinkKind;
 };
 
 export type BrandType = {
@@ -539,8 +581,13 @@ export type CreateBlogPostInput = {
   bodyMarkdown: Scalars['String']['input'];
   coverImageUrl?: InputMaybe<Scalars['String']['input']>;
   excerpt: Scalars['String']['input'];
+  faqs?: InputMaybe<Array<BlogFaqInput>>;
+  relatedLinkRefs?: InputMaybe<Array<BlogRelatedLinkInput>>;
+  seoDescription?: InputMaybe<Scalars['String']['input']>;
+  seoTitle?: InputMaybe<Scalars['String']['input']>;
   slug?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<BlogPostStatus>;
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
   title: Scalars['String']['input'];
 };
 
@@ -4114,8 +4161,13 @@ export type UpdateBlogPostInput = {
   bodyMarkdown?: InputMaybe<Scalars['String']['input']>;
   coverImageUrl?: InputMaybe<Scalars['String']['input']>;
   excerpt?: InputMaybe<Scalars['String']['input']>;
+  faqs?: InputMaybe<Array<BlogFaqInput>>;
+  relatedLinkRefs?: InputMaybe<Array<BlogRelatedLinkInput>>;
+  seoDescription?: InputMaybe<Scalars['String']['input']>;
+  seoTitle?: InputMaybe<Scalars['String']['input']>;
   slug?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<BlogPostStatus>;
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
   title?: InputMaybe<Scalars['String']['input']>;
 };
 

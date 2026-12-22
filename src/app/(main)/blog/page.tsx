@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 
-import { BlogPostCard } from '@/components/organisms/BlogPostCard/BlogPostCard';
-import { BlogListingPagination } from '@/components/sections/BlogListing/BlogListingPagination';
+import { BlogListing } from '@/components/sections/BlogListing/BlogListing';
 import { JsonLdScript } from '@/components/seo/JsonLdScript';
 import { parseListingPageParam } from '@/lib/search/parseListingPageParam';
 import { fetchBlogPosts } from '@/lib/seo/fetch';
@@ -27,14 +26,7 @@ export default async function BlogIndexPage({ searchParams }: Props) {
   const connection = await fetchBlogPosts(currentPage, 12);
 
   if (!connection) {
-    return (
-      <main className="mx-auto w-full max-w-6xl px-4 py-10">
-        <h1 className="text-2xl font-semibold text-sop-neutral-900">บทความ</h1>
-        <p className="mt-4 text-sop-neutral-700" role="status">
-          ไม่สามารถโหลดบทความได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง
-        </p>
-      </main>
-    );
+    return <BlogListing items={[]} currentPage={currentPage} totalPages={1} error />;
   }
 
   const { items, pagination } = connection;
@@ -53,24 +45,9 @@ export default async function BlogIndexPage({ searchParams }: Props) {
     : [];
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-10">
+    <>
       {jsonLd.length > 0 ? <JsonLdScript data={jsonLd} /> : null}
-      <h1 className="text-2xl font-semibold text-sop-neutral-900">บทความ</h1>
-      <p className="mt-2 max-w-2xl text-sop-neutral-700">
-        คำแนะนำและข้อมูลเกี่ยวกับยาสัตว์ การดูแลสุขภาพสัตว์เลี้ยง และการเลือกซื้อสินค้าบน Sopet
-      </p>
-
-      {items.length === 0 ? (
-        <p className="mt-8 text-sop-neutral-600">ยังไม่มีบทความที่เผยแพร่</p>
-      ) : (
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((post) => (
-            <BlogPostCard key={post.id} post={post} />
-          ))}
-        </div>
-      )}
-
-      <BlogListingPagination currentPage={pagination.page} totalPages={pagination.totalPages} />
-    </main>
+      <BlogListing items={items} currentPage={pagination.page} totalPages={pagination.totalPages} />
+    </>
   );
 }

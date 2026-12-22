@@ -196,6 +196,11 @@ export type BlogPostCardFieldsFragment = {
 
 export type BlogPostDetailFieldsFragment = {
   bodyMarkdown: string;
+  tags: Array<string>;
+  autoTags: Array<string>;
+  authorName: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
   id: string;
   title: string;
   slug: string;
@@ -203,6 +208,8 @@ export type BlogPostDetailFieldsFragment = {
   coverImageUrl: string | null;
   publishedAt: string | null;
   updatedAt: string;
+  faqs: Array<{ question: string; answer: string }>;
+  relatedLinks: Array<{ type: Types.BlogRelatedLinkKind; title: string; href: string }>;
 };
 
 export type BlogPostsQueryVariables = Exact<{
@@ -232,6 +239,11 @@ export type BlogPostBySlugQueryVariables = Exact<{
 export type BlogPostBySlugQuery = {
   blogPostBySlug: {
     bodyMarkdown: string;
+    tags: Array<string>;
+    autoTags: Array<string>;
+    authorName: string;
+    seoTitle: string | null;
+    seoDescription: string | null;
     id: string;
     title: string;
     slug: string;
@@ -239,6 +251,8 @@ export type BlogPostBySlugQuery = {
     coverImageUrl: string | null;
     publishedAt: string | null;
     updatedAt: string;
+    faqs: Array<{ question: string; answer: string }>;
+    relatedLinks: Array<{ type: Types.BlogRelatedLinkKind; title: string; href: string }>;
   } | null;
 };
 
@@ -1960,6 +1974,34 @@ export const BlogPostDetailFieldsFragmentDoc = {
         selections: [
           { kind: 'FragmentSpread', name: { kind: 'Name', value: 'BlogPostCardFields' } },
           { kind: 'Field', name: { kind: 'Name', value: 'bodyMarkdown' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'tags' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'autoTags' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'authorName' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'seoTitle' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'seoDescription' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'faqs' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'question' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'answer' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'relatedLinks' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'type' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'href' } },
+              ],
+            },
+          },
         ],
       },
     },

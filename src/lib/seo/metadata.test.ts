@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildAbsoluteUrl,
+  buildBlogPostMetadata,
   buildCategoryMetadata,
   buildHomeMetadata,
   buildPageMetadata,
@@ -211,6 +212,32 @@ describe('sanitizeMetaDescription', () => {
   it('returns empty string for nullish input', () => {
     expect(sanitizeMetaDescription(null)).toBe('');
     expect(sanitizeMetaDescription(undefined)).toBe('');
+  });
+});
+
+describe('buildBlogPostMetadata', () => {
+  it('falls back to title and excerpt when SEO overrides are empty', () => {
+    const metadata = buildBlogPostMetadata({
+      title: 'หัวข้อบทความ',
+      excerpt: 'คำอธิบายสั้น',
+      slug: 'my-post',
+    });
+
+    expect(metadata.title).toContain('หัวข้อบทความ');
+    expect(metadata.description).toContain('คำอธิบายสั้น');
+  });
+
+  it('prefers seoTitle and seoDescription when set', () => {
+    const metadata = buildBlogPostMetadata({
+      title: 'หัวข้อบทความ',
+      excerpt: 'คำอธิบายสั้น',
+      slug: 'my-post',
+      seoTitle: 'ชื่อ SEO',
+      seoDescription: 'เมตาคำอธิบาย',
+    });
+
+    expect(metadata.title).toContain('ชื่อ SEO');
+    expect(metadata.description).toContain('เมตาคำอธิบาย');
   });
 });
 

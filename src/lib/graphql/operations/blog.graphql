@@ -11,6 +11,20 @@ fragment BlogPostCardFields on BlogPostType {
 fragment BlogPostDetailFields on BlogPostType {
   ...BlogPostCardFields
   bodyMarkdown
+  tags
+  autoTags
+  authorName
+  seoTitle
+  seoDescription
+  faqs {
+    question
+    answer
+  }
+  relatedLinks {
+    type
+    title
+    href
+  }
 }
 
 query BlogPosts($page: Int, $limit: Int) {

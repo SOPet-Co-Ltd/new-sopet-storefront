@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 
-import { BlogMarkdownContent } from '@/components/molecules/BlogMarkdownContent/BlogMarkdownContent';
+import { BlogArticle } from '@/components/sections/BlogArticle/BlogArticle';
 import { JsonLdScript } from '@/components/seo/JsonLdScript';
+import { mergeBlogKeywords } from '@/lib/blog/mergeKeywords';
 import { decodeBlogSlugParam, buildBlogPostHref } from '@/lib/routing/blogRoutes';
-import { fetchBlogPostBySlug } from '@/lib/seo/fetch';
-import { buildBreadcrumbJsonLd, buildBlogPostingJsonLd } from '@/lib/seo/json-ld';
+import { fetchBlogPostBySlug, fetchBlogPosts } from '@/lib/seo/fetch';
+import { buildBreadcrumbJsonLd, buildBlogPostingJsonLd, buildFaqJsonLd } from '@/lib/seo/json-ld';
 import {
   buildAbsoluteUrl,
   buildBlogPostMetadata,
@@ -41,15 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     excerpt: post.excerpt,
     slug: post.slug,
     coverImageUrl: post.coverImageUrl,
-  });
-}
-
-function formatPublishedDate(value: string | null | undefined): string | null {
-  if (!value) return null;
-  return new Date(value).toLocaleDateString('th-TH', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+    seoTitle: post.seoTitle,
+    seoDescription: post.seoDescription,
   });
 }
 
@@ -61,57 +54,43 @@ export default async function BlogPostPage({ params }: Props) {
     notFound();
   }
 
+  const relatedConnection = await fetchBlogPosts(1, 8);
+  const relatedPosts =
+    relatedConnection?.items.filter((item) => item.slug !== post.slug).slice(0, 3) ?? [];
+
   const canonicalPath = buildBlogPostHref(post.slug);
   const canonicalUrl = buildAbsoluteUrl(canonicalPath);
   const coverUrl = resolveAbsoluteImageUrl(post.coverImageUrl);
-  const publishedLabel = formatPublishedDate(post.publishedAt);
+  const metaDescription = post.seoDescription?.trim() || post.excerpt;
+  const keywords = mergeBlogKeywords(post.tags ?? [], post.autoTags ?? []);
+  const faqItems = (post.faqs ?? []).map((row) => ({
+    question: row.question,
+    answer: row.answer,
+  }));
 
   const jsonLd = [
     buildBlogPostingJsonLd({
       title: post.title,
-      description: post.excerpt,
+      description: metaDescription,
       url: canonicalUrl,
       coverImageUrl: post.coverImageUrl,
       publishedAt: post.publishedAt,
       updatedAt: post.updatedAt,
+      authorName: post.authorName,
+      keywords,
     }),
     buildBreadcrumbJsonLd([
       { name: 'หน้าแรก', url: buildAbsoluteUrl('/') },
       { name: 'บทความ', url: buildAbsoluteUrl('/blog') },
       { name: post.title, url: canonicalUrl },
     ]),
+    ...(faqItems.length > 0 ? [buildFaqJsonLd(faqItems)] : []),
   ];
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10">
+    <>
       <JsonLdScript data={jsonLd} />
-      <article>
-        {publishedLabel ? (
-          <time className="text-sm text-sop-neutral-500" dateTime={post.publishedAt ?? undefined}>
-            {publishedLabel}
-          </time>
-        ) : null}
-        <h1 className="mt-2 text-3xl font-semibold text-sop-neutral-900">{post.title}</h1>
-        <p className="mt-3 text-lg text-sop-neutral-700">{post.excerpt}</p>
-
-        {coverUrl ? (
-          <div className="relative mt-6 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-sop-primary-100">
-            <Image
-              src={coverUrl}
-              alt=""
-              fill
-              priority
-              className="object-cover"
-              sizes="(max-width: 768px) 100vw, 768px"
-              unoptimized
-            />
-          </div>
-        ) : null}
-
-        <div className="prose-blog mt-8 max-w-none">
-          <BlogMarkdownContent description={post.bodyMarkdown} />
-        </div>
-      </article>
-    </main>
+      <BlogArticle post={post} coverUrl={coverUrl ?? null} relatedPosts={relatedPosts} />
+    </>
   );
 }

@@ -6,7 +6,12 @@ vi.mock('@/lib/seo/fetch', () => ({
   fetchApprovedCategories: (...args: unknown[]) => fetchApprovedCategoriesMock(...args),
 }));
 
-import { GET, revalidate } from './route';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { HOME_FAQ_ITEMS } from '@/components/sections/HomeFaqSection/faq-items';
+import { COMPANY_INFO, COMPANY_SOCIAL_URLS } from '@/lib/constants/companyInfo';
+import { GET, REFUND_POLICY_SUMMARY, revalidate } from './route';
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -69,5 +74,47 @@ describe('llms.txt route', () => {
     const body = await response.text();
 
     expect(body).not.toMatch(/\/graphql|localhost:3002|127\.0\.0\.1|:3002/);
+  });
+
+  it('states the old vetso name, company contact, home FAQ and refund summary', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://www.sopet.org');
+    vi.stubEnv('NEXT_PUBLIC_SITE_NAME', 'Sopet');
+    fetchApprovedCategoriesMock.mockResolvedValue([]);
+
+    const body = await (await GET()).text();
+
+    expect(body).toContain('also written SOPet or Vetso');
+    expect(body).toContain('used to run at vetso.co');
+    expect(body).toContain(`Company: ${COMPANY_INFO.name}`);
+    expect(body).toContain(`Phone: ${COMPANY_INFO.phone}`);
+    expect(body).toContain(COMPANY_SOCIAL_URLS.line);
+    for (const item of HOME_FAQ_ITEMS) {
+      // Multi-line answers are flattened to one line in llms.txt.
+      expect(body).toContain(item.question);
+    }
+    for (const line of REFUND_POLICY_SUMMARY) {
+      expect(body).toContain(line);
+    }
+    expect(body).toContain('full policy: https://www.sopet.org/policy/refund-policy');
+    expect(new TextEncoder().encode(body).length).toBeLessThan(10 * 1024);
+  });
+
+  it('keeps the refund summary in step with the refund policy page', () => {
+    const page = readFileSync(
+      resolve(process.cwd(), 'src/app/(main)/policy/refund-policy/page.tsx'),
+      'utf-8',
+    );
+    // If the policy page changes these terms, REFUND_POLICY_SUMMARY must be updated too.
+    expect(page).toContain('หักค่าการโอน 5% ของยอดชำระ');
+    expect(page).toContain('พัสดุที่ยังไม่มีการแกะ');
+    expect(page).toContain('สินค้าหมดอายุ');
+    expect(page).toContain('ต้องแจ้งผ่านระบบของแพลตฟอร์ม Sopet เท่านั้น');
+    expect(page).toContain('ชำรุดมาตั้งแต่ก่อนลูกค้าได้รับ');
+    expect(page).toContain('ลูกค้าต้องแจ้งคืนสินค้าภายใน 2 วัน นับจากวันที่ได้รับสินค้า');
+    expect(page).toContain('ลูกค้าส่งสินค้าคืนมาที่อยู่ที่แอดมินระบุให้');
+    expect(page).toContain('ลูกค้าเป็นผู้จ่ายค่าส่งคืนเอง ส่วนค่าส่วนต่าง ทางแพลตฟอร์มเป็นผู้จ่าย');
+    expect(page).toContain('สินค้าที่ลูกค้าแกะแล้วทำชำรุดเอง จะไม่สามารถคืนได้ทุกกรณี');
+    expect(page).toContain('ลูกค้าต้องส่งหลักฐาน เช่น รูปถ่ายสินค้า');
+    expect(page).toContain('แพลตฟอร์มขอสงวนสิทธิ์ในการพิจารณาและตัดสินใจขั้นสุดท้ายในทุกกรณี');
   });
 });

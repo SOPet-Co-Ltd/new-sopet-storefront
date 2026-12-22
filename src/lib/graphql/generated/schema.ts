@@ -477,6 +477,11 @@ export type BlogPostType = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
+export type BlogPostsQueryInput = {
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  page?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type BlogRelatedLinkInput = {
   targetId: Scalars['String']['input'];
   type: Scalars['String']['input'];
@@ -718,6 +723,7 @@ export type CreateProductInput = {
 export type CreateProductVariantInput = {
   /** JSON object of variant attributes (e.g. {"size":"M","color":"Red"}) */
   attributes?: InputMaybe<Scalars['String']['input']>;
+  barcode?: InputMaybe<Scalars['String']['input']>;
   compareAtPrice?: InputMaybe<Scalars['Float']['input']>;
   name: Scalars['String']['input'];
   priceModifier?: InputMaybe<Scalars['Float']['input']>;
@@ -2728,6 +2734,7 @@ export type ProductVariantSyncImpactType = {
 
 export type ProductVariantType = {
   __typename?: 'ProductVariantType';
+  barcode?: Maybe<Scalars['String']['output']>;
   compareAtPrice?: Maybe<Scalars['Float']['output']>;
   id: Scalars['String']['output'];
   optionsJson?: Maybe<Scalars['String']['output']>;
@@ -2799,6 +2806,7 @@ export type Query = {
   adminAuditLogs: AdminAuditLogConnection;
   adminBlogPost?: Maybe<BlogPostType>;
   adminBlogPosts: Array<BlogPostType>;
+  adminBlogPostsConnection: BlogPostConnection;
   adminCustomer: AdminCustomerType;
   adminCustomerAddresses: Array<SavedAddressType>;
   adminCustomerDetail: AdminCustomerDetailType;
@@ -2984,6 +2992,10 @@ export type QueryAdminAuditLogsArgs = {
 
 export type QueryAdminBlogPostArgs = {
   id: Scalars['ID']['input'];
+};
+
+export type QueryAdminBlogPostsConnectionArgs = {
+  input?: InputMaybe<BlogPostsQueryInput>;
 };
 
 export type QueryAdminCustomerArgs = {
@@ -4082,6 +4094,7 @@ export type SwitchStoreInput = {
 export type SyncProductVariantItemInput = {
   /** JSON object of variant options (e.g. {"color":"red","size":"M"}) */
   attributes: Scalars['String']['input'];
+  barcode?: InputMaybe<Scalars['String']['input']>;
   compareAtPrice?: InputMaybe<Scalars['Float']['input']>;
   id?: InputMaybe<Scalars['String']['input']>;
   price?: InputMaybe<Scalars['Float']['input']>;
@@ -4332,6 +4345,7 @@ export type UpdateProductInput = {
 export type UpdateProductVariantInput = {
   /** JSON object of variant attributes (e.g. {"size":"M","color":"Red"}) */
   attributes?: InputMaybe<Scalars['String']['input']>;
+  barcode?: InputMaybe<Scalars['String']['input']>;
   compareAtPrice?: InputMaybe<Scalars['Float']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   priceModifier?: InputMaybe<Scalars['Float']['input']>;

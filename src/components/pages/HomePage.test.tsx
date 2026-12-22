@@ -198,7 +198,7 @@ describe('HomePage', () => {
       await screen.findByRole('heading', { name: 'สินค้าแนะนำ' }, dynamicSection),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: 'แบรนด์ที่เข้าร่วม' }, dynamicSection),
+      await screen.findByRole('heading', { name: 'สนับสนุนโดย' }, dynamicSection),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole('heading', { name: 'คำถามที่พบบ่อย' }, dynamicSection),

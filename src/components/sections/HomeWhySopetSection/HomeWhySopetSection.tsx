@@ -238,8 +238,8 @@ export function HomeWhySopetSection() {
           }
         />
         <WhySopetCard
-          title="ปรึกษาสัตวแพทย์ส่วนตัว 24/7"
-          description="ปรึกษาสัตวแพทย์ตลอด 24 ชั่วโมง สำหรับลูกค้า Sopet"
+          title="ปรึกษาสัตวแพทย์ส่วนตัว"
+          description="ปรึกษาสัตวแพทย์ได้ตลอด 24 ชั่วโมง สำหรับลูกค้า Sopet"
           cardClassName="bg-sop-secondary-300"
           wellClassName="bg-sop-secondary-400 md:w-[247px]"
           mobileMedia={
@@ -280,7 +280,7 @@ export function HomeWhySopetSection() {
         />
 
         <WhySopetCard
-          title="ชำระเงินสะดวก ครบทุกช่องทาง"
+          title="สะดวกทุกการชำระเงิน"
           description="รองรับ QR Code, บัตรเครดิต, โอนธนาคาร, ShopeePay และ TrueMoney Wallet"
           cardClassName="bg-sop-primary-300"
           wellClassName="bg-sop-neutral-orangealpha-400"

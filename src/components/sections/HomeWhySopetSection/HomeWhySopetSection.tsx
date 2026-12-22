@@ -80,141 +80,8 @@ export function HomeWhySopetSection() {
 
       <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-2">
         <WhySopetCard
-          title="สัตวแพทย์แนะนำ"
-          description={
-            <>
-              ช่วยแนะนำสินค้าให้เหมาะกับ
-              <br aria-hidden />
-              สัตว์เลี้ยงของคุณ
-            </>
-          }
-          cardClassName="bg-sop-secondary-300"
-          wellClassName="bg-sop-secondary-400 md:w-[247px]"
-          mobileMedia={
-            <>
-              <PlusMark className="absolute left-[10%] top-[48%] size-7 text-white/90" />
-              <PlusMark className="absolute right-[12%] top-[52%] size-5 text-white/80" />
-              {/* Head peeks above well; bottom flush with well */}
-              <div className="absolute -bottom-[21px] left-1/2 h-[236px] w-[220px] -translate-x-1/2">
-                <Image
-                  src={`${ASSET_BASE}/vet.webp`}
-                  alt=""
-                  fill
-                  unoptimized
-                  className="object-contain object-bottom"
-                  sizes="220px"
-                  aria-hidden
-                />
-              </div>
-            </>
-          }
-          desktopMedia={
-            <>
-              <PlusMark className="absolute left-[8%] top-[40%] z-10 size-6 text-white/90" />
-              <PlusMark className="absolute right-[10%] top-[46%] z-10 size-5 text-white/80" />
-              <div className="pointer-events-none absolute -bottom-5 left-1/2 z-20 h-[220px] w-[280px] -translate-x-1/2">
-                <Image
-                  src={`${ASSET_BASE}/vet.webp`}
-                  alt=""
-                  fill
-                  unoptimized
-                  className="object-contain object-bottom"
-                  sizes="280px"
-                  aria-hidden
-                />
-              </div>
-            </>
-          }
-        />
-
-        <WhySopetCard
-          title="ปรึกษาทุกปัญหา"
-          description={
-            <>
-              สอบถามได้ก่อนซื้อ
-              <br aria-hidden />
-              มั่นใจทุกการเลือก
-            </>
-          }
-          cardClassName="bg-sop-primary-300"
-          wellClassName="bg-sop-neutral-orangealpha-400"
-          mobileMedia={
-            <>
-              <div className="absolute bottom-[18%] left-[8%] size-7">
-                {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG from design export */}
-                <img
-                  src={`${ASSET_BASE}/consult-icons.svg`}
-                  alt=""
-                  className="size-full"
-                  aria-hidden
-                />
-              </div>
-              <div className="absolute right-[8%] top-[38%] size-7">
-                {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG from design export */}
-                <img
-                  src={`${ASSET_BASE}/consult-phone.svg`}
-                  alt=""
-                  className="size-full"
-                  aria-hidden
-                />
-              </div>
-              <div className="absolute bottom-0 left-1/2 h-[230px] w-[190px] -translate-x-1/2">
-                <Image
-                  src={`${ASSET_BASE}/consult.webp`}
-                  alt=""
-                  fill
-                  unoptimized
-                  className="object-contain object-bottom"
-                  sizes="190px"
-                  aria-hidden
-                />
-              </div>
-            </>
-          }
-          desktopMedia={
-            <>
-              <div className="pointer-events-none absolute bottom-[18%] left-[6%] z-10 size-[27px]">
-                {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG from design export */}
-                <img
-                  src={`${ASSET_BASE}/consult-icons.svg`}
-                  alt=""
-                  className="size-full"
-                  aria-hidden
-                />
-              </div>
-              <div className="pointer-events-none absolute right-[6%] top-[14%] z-10 size-[28px]">
-                {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG from design export */}
-                <img
-                  src={`${ASSET_BASE}/consult-phone.svg`}
-                  alt=""
-                  className="size-full"
-                  aria-hidden
-                />
-              </div>
-              <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-[200px] w-[230px] -translate-x-1/2">
-                <Image
-                  src={`${ASSET_BASE}/consult.webp`}
-                  alt=""
-                  fill
-                  unoptimized
-                  className="object-contain object-bottom"
-                  sizes="230px"
-                  aria-hidden
-                />
-              </div>
-            </>
-          }
-        />
-
-        <WhySopetCard
-          title="ของแท้ 100%"
-          description={
-            <>
-              ส่งตรงจากโรงพยาบาล และ
-              <br className="md:hidden" aria-hidden />
-              สนุนโดยคณะนวัตกรรม (CSII)
-            </>
-          }
+          title="มั่นใจ ของแท้ 100%"
+          description="สนับสนุนโดยสถาบันนวัตกรรมบูรณาการแห่งจุฬาลงกรณ์มหาวิทยาลัย (CSII)"
           cardClassName="bg-sop-primary-300"
           wellClassName="bg-sop-neutral-orangealpha-600"
           mobileMedia={
@@ -290,14 +157,8 @@ export function HomeWhySopetSection() {
         />
 
         <WhySopetCard
-          title="ส่วนลดพิเศษ"
-          description={
-            <>
-              ช้อปง่าย โปรคุ้ม
-              <br aria-hidden />
-              ราคาพิเศษตลอดปี
-            </>
-          }
+          title="ราคาคุ้มค่า พร้อมส่งฟรี"
+          description="รับส่วนลดและบริการจัดส่งฟรีภายใน 1–2 วัน ตามเงื่อนไข"
           cardClassName="bg-sop-additionalblue-200"
           wellClassName="bg-sop-additionalblue-300"
           mobileMedia={
@@ -370,6 +231,129 @@ export function HomeWhySopetSection() {
                   unoptimized
                   className="object-contain object-bottom"
                   sizes="220px"
+                  aria-hidden
+                />
+              </div>
+            </>
+          }
+        />
+        <WhySopetCard
+          title="ปรึกษาสัตวแพทย์ส่วนตัว"
+          description="ปรึกษาสัตวแพทย์ได้ตลอด 24 ชั่วโมง สำหรับลูกค้า Sopet"
+          cardClassName="bg-sop-secondary-300"
+          wellClassName="bg-sop-secondary-400 md:w-[247px]"
+          mobileMedia={
+            <>
+              <PlusMark className="absolute left-[10%] top-[48%] size-7 text-white/90" />
+              <PlusMark className="absolute right-[12%] top-[52%] size-5 text-white/80" />
+              {/* Head peeks above well; bottom flush with well */}
+              <div className="absolute -bottom-[21px] left-1/2 h-[236px] w-[220px] -translate-x-1/2">
+                <Image
+                  src={`${ASSET_BASE}/vet.webp`}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-contain object-bottom"
+                  sizes="220px"
+                  aria-hidden
+                />
+              </div>
+            </>
+          }
+          desktopMedia={
+            <>
+              <PlusMark className="absolute left-[8%] top-[40%] z-10 size-6 text-white/90" />
+              <PlusMark className="absolute right-[10%] top-[46%] z-10 size-5 text-white/80" />
+              <div className="pointer-events-none absolute -bottom-5 left-1/2 z-20 h-[220px] w-[280px] -translate-x-1/2">
+                <Image
+                  src={`${ASSET_BASE}/vet.webp`}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-contain object-bottom"
+                  sizes="280px"
+                  aria-hidden
+                />
+              </div>
+            </>
+          }
+        />
+
+        <WhySopetCard
+          title="สะดวกทุกการชำระเงิน"
+          description="รองรับ QR Code, บัตรเครดิต, โอนธนาคาร, ShopeePay และ TrueMoney Wallet"
+          cardClassName="bg-sop-primary-300"
+          wellClassName="bg-sop-neutral-orangealpha-400"
+          mobileMedia={
+            <>
+              <div className="absolute left-[4%] top-[42%] z-10 flex size-11 items-center justify-center">
+                <div className="size-8 -rotate-[18deg]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG from design export */}
+                  <img
+                    src={`${ASSET_BASE}/payment-qr.svg`}
+                    alt=""
+                    className="size-full"
+                    aria-hidden
+                  />
+                </div>
+              </div>
+              <div className="absolute bottom-[14%] right-[4%] z-10 flex size-11 items-center justify-center">
+                <div className="size-9 rotate-[12deg]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG from design export */}
+                  <img
+                    src={`${ASSET_BASE}/payment-card.svg`}
+                    alt=""
+                    className="size-full"
+                    aria-hidden
+                  />
+                </div>
+              </div>
+              {/* Tall frame so the phone rises above the well, matching the other cards */}
+              <div className="absolute bottom-0 left-1/2 h-[250px] w-[220px] -translate-x-1/2">
+                <Image
+                  src={`${ASSET_BASE}/payment.webp`}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-contain object-bottom"
+                  sizes="220px"
+                  aria-hidden
+                />
+              </div>
+            </>
+          }
+          desktopMedia={
+            <>
+              <div className="pointer-events-none absolute bottom-[48%] left-[4%] z-10 flex size-[48px] items-center justify-center">
+                <div className="size-[28px] -rotate-[18deg]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG from design export */}
+                  <img
+                    src={`${ASSET_BASE}/payment-qr.svg`}
+                    alt=""
+                    className="size-full"
+                    aria-hidden
+                  />
+                </div>
+              </div>
+              <div className="pointer-events-none absolute bottom-[10%] right-[4%] z-10 flex size-[48px] items-center justify-center">
+                <div className="size-[32px] rotate-[12deg]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG from design export */}
+                  <img
+                    src={`${ASSET_BASE}/payment-card.svg`}
+                    alt=""
+                    className="size-full"
+                    aria-hidden
+                  />
+                </div>
+              </div>
+              <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-[200px] w-[230px] -translate-x-1/2">
+                <Image
+                  src={`${ASSET_BASE}/payment.webp`}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-contain object-bottom"
+                  sizes="230px"
                   aria-hidden
                 />
               </div>

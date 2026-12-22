@@ -10,9 +10,49 @@ describe('HomeWhySopetSection', () => {
       screen.getByRole('heading', { level: 2, name: 'ทำไมต้องซื้อสินค้ากับ Sopet ?' }),
     ).toBeInTheDocument();
 
-    expect(screen.getByRole('heading', { level: 3, name: 'สัตวแพทย์แนะนำ' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'ปรึกษาทุกปัญหา' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'ของแท้ 100%' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'ส่วนลดพิเศษ' })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual([
+      'มั่นใจ ของแท้ 100%',
+      'ราคาคุ้มค่า พร้อมส่งฟรี',
+      'ปรึกษาสัตวแพทย์ส่วนตัว',
+      'สะดวกทุกการชำระเงิน',
+    ]);
+    expect(
+      screen.getByText(/ปรึกษาสัตวแพทย์ได้ตลอด 24 ชั่วโมง สำหรับลูกค้า Sopet/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/รองรับ QR Code, บัตรเครดิต/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/สถาบันนวัตกรรมบูรณาการแห่งจุฬาลงกรณ์มหาวิทยาลัย \(CSII\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/รับส่วนลดและบริการจัดส่งฟรีภายใน 1–2 วัน/)).toBeInTheDocument();
+    expect(
+      document.querySelectorAll('img[src*="/images/home/why-sopet/payment.webp"]').length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('lets the mobile payment artwork rise above the well like the other cards', () => {
+    render(<HomeWhySopetSection />);
+
+    const mobilePaymentFrame = [
+      ...document.querySelectorAll('img[src*="/images/home/why-sopet/payment.webp"]'),
+    ]
+      .map((img) => img.closest('div.absolute'))
+      .find((frame) => frame?.closest('.md\\:hidden'));
+
+    expect(mobilePaymentFrame?.className).toMatch(/h-\[25\dpx\]/);
+    expect(mobilePaymentFrame?.className).toMatch(/w-\[2[2-5]\dpx\]/);
+    expect(mobilePaymentFrame?.className).toContain('bottom-0');
+  });
+
+  it('places decorative payment icons on the left and right of the artwork', () => {
+    render(<HomeWhySopetSection />);
+
+    expect(
+      document.querySelectorAll('img[src*="/images/home/why-sopet/payment-qr.svg"]').length,
+    ).toBeGreaterThan(0);
+    expect(
+      document.querySelectorAll('img[src*="/images/home/why-sopet/payment-card.svg"]').length,
+    ).toBeGreaterThan(0);
   });
 });

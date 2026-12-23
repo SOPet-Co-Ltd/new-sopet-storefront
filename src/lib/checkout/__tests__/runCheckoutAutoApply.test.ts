@@ -198,6 +198,31 @@ describe('runCheckoutAutoApply', () => {
     expect(estimateSpy).not.toHaveBeenCalled();
   });
 
+  it('HC-060: does not auto-apply hidden promos omitted from the platform list snapshot', async () => {
+    const setters = createSetters();
+    const validatePromotion = vi.fn(async (input: { code: string }) => {
+      if (input.code === 'HIDDEN_AUTO') {
+        return validation('HIDDEN_AUTO', 99);
+      }
+      return validation(input.code, 40);
+    });
+
+    const result = await runCheckoutAutoApply(
+      baseParams({
+        platformPromotions: [promo({ id: 'vis', code: 'VISIBLE_AUTO', priority: 1 })],
+        fetchStorePromotions: async () => [],
+        validatePromotion,
+        setPlatformPromotions: setters.setPlatformPromotions,
+        setStorePromotion: setters.setStorePromotion,
+      }),
+    );
+
+    expect(result.appliedPlatformCode).toBe('VISIBLE_AUTO');
+    expect(validatePromotion).not.toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'HIDDEN_AUTO' }),
+    );
+  });
+
   it('soft-skips validate failures and zero autoApply candidates without throwing', async () => {
     const setters = createSetters();
 

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -250,6 +252,127 @@ describe('buildProductJsonLd', () => {
     const jsonLd = buildProductJsonLd(productWithVariants, pageUrl);
 
     expect(jsonLd.sku).toBe('SKU-DEFAULT');
+  });
+});
+
+describe('buildProductJsonLd shipping and returns', () => {
+  const pageUrl = 'https://www.sopet.org/product/prod-001';
+  // The option as the shop has it in production (22 Dec 2026).
+  const emsOption = {
+    name: 'ส่งด่วน EMS/ Flash (ถึงภายใน 1-2 วัน)',
+    description:
+      'ถึงภายใน 1-2 วัน (ไม่รวมวันส่งสู่ขนส่ง)\n*โดยปกติวันอาทิตย์ทางไปรษณีย์สาขาปิดทำการ จะมีการจัดส่งเป็นวันจันทร์แทน',
+    price: 35,
+    isActive: true,
+  };
+
+  function offerWith(options?: Parameters<typeof buildProductJsonLd>[3]) {
+    vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://www.sopet.org');
+    return buildProductJsonLd(sampleProductDetail, pageUrl, [], options).offers as Record<
+      string,
+      unknown
+    >;
+  }
+
+  it('publishes the delivery fee and transit days of the active shipping option', () => {
+    expect(offerWith([emsOption]).shippingDetails).toEqual([
+      {
+        '@type': 'OfferShippingDetails',
+        shippingRate: { '@type': 'MonetaryAmount', value: 35, currency: 'THB' },
+        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'TH' },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' },
+        },
+      },
+    ]);
+  });
+
+  it('lists every active option, keeps free delivery as 0 and skips switched-off options', () => {
+    const details = offerWith([
+      emsOption,
+      { name: 'ส่งฟรี', description: null, price: 0, isActive: true },
+      { name: 'ส่งแบบเก่า', price: 99, isActive: false },
+    ]).shippingDetails as Array<{ shippingRate: { value: number } }>;
+
+    expect(details.map((entry) => entry.shippingRate.value)).toEqual([35, 0]);
+  });
+
+  it.each([
+    ['รับที่ร้าน', null],
+    ['ลูกค้ามารับเอง', null],
+    ['รับสินค้าเอง', null],
+    ['Grab', 'เฉพาะกรุงเทพ'],
+  ])('does not publish "%s" (%s) as delivery to all of Thailand', (name, description) => {
+    expect(offerWith([{ name, description, price: 0, isActive: true }])).not.toHaveProperty(
+      'shippingDetails',
+    );
+  });
+
+  it('keeps home delivery whose text mentions the receiver', () => {
+    const details = offerWith([
+      { name: 'EMS', description: 'ส่งถึงมือผู้รับที่บ้าน', price: 35, isActive: true },
+    ]).shippingDetails as Array<{ shippingRate: { value: number } }>;
+
+    expect(details.map((entry) => entry.shippingRate.value)).toEqual([35]);
+  });
+
+  it('reads the days from the description when the name has none', () => {
+    const [details] = offerWith([
+      { name: 'EMS', description: 'ถึงภายใน 2 – 3 วัน', price: 35, isActive: true },
+    ]).shippingDetails as Array<{ deliveryTime: { transitTime: Record<string, unknown> } }>;
+
+    expect(details.deliveryTime.transitTime).toMatchObject({ minValue: 2, maxValue: 3 });
+  });
+
+  it.each([
+    'EMS',
+    'EMS ภายใน 2 วัน',
+    'EMS 3-5 วันทำการ',
+    'EMS 3-5 วัน ทำการ',
+    'EMS 10-15 วันทำการ',
+    'EMS 3-5 วัน (ไม่นับเสาร์-อาทิตย์)',
+    'เตรียมสินค้า 1-2 วัน',
+    'กรุงเทพ 1-2 วัน ต่างจังหวัด 3-5 วัน',
+    'EMS 1.5-2 วัน',
+    'EMS 5-2 วัน',
+  ])('does not guess a delivery time from "%s"', (name) => {
+    const [details] = offerWith([{ name, price: 35, isActive: true }]).shippingDetails as Array<
+      Record<string, unknown>
+    >;
+
+    expect(details.shippingRate).toMatchObject({ value: 35 });
+    expect(details).not.toHaveProperty('deliveryTime');
+  });
+
+  it('leaves shipping out, but keeps the return policy, when options are unavailable', () => {
+    const offer = offerWith();
+
+    expect(offer).not.toHaveProperty('shippingDetails');
+    expect(offer.hasMerchantReturnPolicy).toEqual({
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: 'TH',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 2,
+      returnMethod: 'https://schema.org/ReturnByMail',
+      returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+      merchantReturnLink: 'https://www.sopet.org/policy/refund-policy',
+    });
+  });
+
+  it('keeps the return terms in step with the refund policy page', () => {
+    const page = readFileSync(
+      resolve(process.cwd(), 'src/app/(main)/policy/refund-policy/page.tsx'),
+      'utf-8',
+    );
+    // If the policy page changes these terms, buildReturnPolicyJsonLd must be updated too.
+    expect(page).toContain('นโยบายการคืนสินค้านี้ใช้กับการสั่งซื้อสินค้าทุกรายการ');
+    expect(page).toContain('ลูกค้าต้องแจ้งคืนสินค้าภายใน 2 วัน นับจากวันที่ได้รับสินค้า');
+    expect(page).toContain('ลูกค้าส่งสินค้าคืนมาที่อยู่ที่แอดมินระบุให้');
+    expect(page).toContain('ทั้งกรณีสินค้าชำรุด และกรณีเปลี่ยนใจ ลูกค้าเป็นผู้จ่ายค่าส่งคืนเอง');
+    // Why `restockingFee` is left out: the fee applies to change-of-mind returns only.
+    expect(page).toContain('กรณีคืนสินค้าโดยไม่มีเหตุผล (หักค่าการโอนเงิน 5%)');
+    expect(page).toContain('พัสดุที่ยังไม่มีการแกะ');
   });
 });
 

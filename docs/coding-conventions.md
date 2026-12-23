@@ -71,6 +71,8 @@ Deploy: `.github/workflows/deploy.yml` posts to `VERCEL_DEPLOY_HOOK_URL` on `dep
 
 Yarn only (`preinstall: npx only-allow yarn`, `packageManager: yarn@1.22.22`). Node.js 22+ (CI uses 22; `@types/node` may still be `^20`).
 
+**Dependencies:** Single-repo clone or CI — run `yarn install` in this repo. Turbo app layout (parent `package.json` lists `sopet-storefront` in `workspaces`) — run `yarn install:apps` from the new-sopet app root, not `yarn install` here.
+
 ## Related docs
 
 - [Feature development](feature-development.md)

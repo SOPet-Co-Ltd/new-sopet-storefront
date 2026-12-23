@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "yarn@1.22.22",
   "scripts": {
-    "preinstall": "npx only-allow yarn",
+    "preinstall": "npx only-allow yarn && node scripts/guard-parent-workspace-install.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

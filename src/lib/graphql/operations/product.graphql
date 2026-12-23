@@ -11,6 +11,7 @@ fragment ProductDetailFields on ProductType {
   reviewCount
   soldCount
   status
+  listingKind
   category
   brandName
   tags

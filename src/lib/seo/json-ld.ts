@@ -32,6 +32,13 @@ export type FaqItem = {
   answer: string;
 };
 
+export type JsonLdShippingOption = {
+  name: string;
+  description?: string | null;
+  price: number;
+  isActive: boolean;
+};
+
 /** Matches the PDP's initial visible review count. */
 export const PRODUCT_JSON_LD_REVIEW_LIMIT = 4;
 
@@ -100,10 +107,98 @@ function mapReviewToJsonLd(review: ProductReview): Record<string, unknown> {
   return reviewJsonLd;
 }
 
+/**
+ * Pickup or limited-area options must not be published as delivery to all of Thailand.
+ * `[^\u0e49]` (mai tho) keeps "ผู้รับที่บ้าน" and "ได้รับที่บ้าน", which are home delivery.
+ */
+const NOT_NATIONWIDE_DELIVERY = /เฉพาะ|(?:^|[^\u0e49])รับ(?:สินค้า|ของ)?\s*(?:เอง|ที่|หน้าร้าน)/;
+
+/** Wording that makes a day range mean something other than calendar days in transit. */
+const NOT_TRANSIT_DAYS = /วัน\s*ทำการ|วันหยุด|เสาร์|เตรียม/;
+
+function getOptionText(option: JsonLdShippingOption): string {
+  return `${option.name} ${option.description ?? ''}`;
+}
+
+/**
+ * Days in transit as the shop words it in the option, e.g. "EMS (ถึงภายใน 1-2 วัน)".
+ * Returns undefined unless the text states exactly one clear range, so a delivery time is
+ * never guessed; Google then still reads the fee but may not show the shipping details.
+ */
+function buildDeliveryTime(option: JsonLdShippingOption): Record<string, unknown> | undefined {
+  const text = getOptionText(option);
+  if (NOT_TRANSIT_DAYS.test(text)) {
+    return undefined;
+  }
+
+  const ranges = [...text.matchAll(/(?:^|[^\d.])(\d+)\s*[-\u2013]\s*(\d+)\s*วัน/g)].map(
+    ([, min, max]) => ({ minValue: Number(min), maxValue: Number(max) }),
+  );
+  const [first] = ranges;
+  const isSameRange = (range: typeof first) =>
+    range.minValue === first.minValue && range.maxValue === first.maxValue;
+  if (!first || first.minValue > first.maxValue || !ranges.every(isSameRange)) {
+    return undefined;
+  }
+
+  return {
+    '@type': 'ShippingDeliveryTime',
+    transitTime: {
+      '@type': 'QuantitativeValue',
+      ...first,
+      unitCode: 'DAY',
+    },
+  };
+}
+
+function mapShippingOptionToJsonLd(option: JsonLdShippingOption): Record<string, unknown> {
+  const details: Record<string, unknown> = {
+    '@type': 'OfferShippingDetails',
+    shippingRate: {
+      '@type': 'MonetaryAmount',
+      value: option.price,
+      currency: 'THB',
+    },
+    shippingDestination: {
+      '@type': 'DefinedRegion',
+      addressCountry: 'TH',
+    },
+  };
+
+  const deliveryTime = buildDeliveryTime(option);
+  if (deliveryTime) {
+    details.deliveryTime = deliveryTime;
+  }
+
+  return details;
+}
+
+/**
+ * Return terms from section 4 of /policy/refund-policy (the shop's 21 Dec 2026 version;
+ * json-ld.test.ts checks the page still states them). The 2 days are the deadline to report a
+ * return; the page sets no separate deadline for sending the item back.
+ *
+ * The 5% fee and unopened-parcel rule apply to change-of-mind returns only. `restockingFee`
+ * cannot say that and would read as covering damaged items too, so it is left out. The link
+ * points other readers to the full terms (Google does not use it on product offers).
+ */
+function buildReturnPolicyJsonLd(): Record<string, unknown> {
+  return {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'TH',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: 2,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+    merchantReturnLink: buildAbsoluteUrl('/policy/refund-policy'),
+  };
+}
+
 export function buildProductJsonLd(
   product: ProductDetail,
   pageUrl: string,
   reviews: ProductReview[] = [],
+  shippingOptions: JsonLdShippingOption[] = [],
 ): Record<string, unknown> {
   const price = getDefaultOfferPrice(product);
   const defaultVariant = getDefaultVariant(product.variants);
@@ -137,6 +232,15 @@ export function buildProductJsonLd(
       }
       offer.seller = seller;
     }
+
+    const deliveryOptions = shippingOptions.filter(
+      (option) => option.isActive && !NOT_NATIONWIDE_DELIVERY.test(getOptionText(option)),
+    );
+    if (deliveryOptions.length > 0) {
+      offer.shippingDetails = deliveryOptions.map(mapShippingOptionToJsonLd);
+    }
+
+    offer.hasMerchantReturnPolicy = buildReturnPolicyJsonLd();
 
     jsonLd.offers = offer;
   }

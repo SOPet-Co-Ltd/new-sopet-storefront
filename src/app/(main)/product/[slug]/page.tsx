@@ -24,7 +24,7 @@ import {
   isLegacyProductId,
 } from '@/lib/routing/productRoutes';
 import { DEFAULT_SITE_DESCRIPTION } from '@/lib/seo/constants';
-import { fetchApprovedCategories } from '@/lib/seo/fetch';
+import { fetchApprovedCategories, fetchStoreShippingOptions } from '@/lib/seo/fetch';
 import { isProductIndexable } from '@/lib/seo/indexability';
 import { PRODUCT_REVIEWS_INITIAL_LIMIT } from '@/lib/constants/listPageSize';
 import { buildBreadcrumbJsonLd, buildFaqJsonLd, buildProductJsonLd } from '@/lib/seo/json-ld';
@@ -168,7 +168,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const productPath = buildCanonicalProductPath(product);
   const pageUrl = buildAbsoluteUrl(productPath);
 
-  const [reviewsPreload, categories] = await Promise.all([
+  const [reviewsPreload, categories, shippingOptions] = await Promise.all([
     runSsrPreloadQueries('product-reviews', async () => {
       const result = await getClient().query({
         query: ProductReviewsDocument,
@@ -177,12 +177,18 @@ export default async function ProductPage({ params, searchParams }: Props) {
       return result.data?.productReviews ?? [];
     }),
     fetchApprovedCategories(),
+    product.store?.id ? fetchStoreShippingOptions(product.store.id) : null,
   ]);
 
   const initialProductReviews: ProductReviewsQuery['productReviews'] = reviewsPreload.ok
     ? reviewsPreload.data
     : [];
-  const productJsonLd = buildProductJsonLd(product, pageUrl, initialProductReviews);
+  const productJsonLd = buildProductJsonLd(
+    product,
+    pageUrl,
+    initialProductReviews,
+    shippingOptions ?? [],
+  );
 
   const resolvedCategory =
     categories && product.category

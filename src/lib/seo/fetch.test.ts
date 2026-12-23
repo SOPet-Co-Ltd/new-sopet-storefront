@@ -8,6 +8,7 @@ import {
   sampleProductDetail,
   sampleStore,
 } from '@/test/mocks/fixtures/catalog';
+import { sampleShippingOption } from '@/test/mocks/fixtures/checkout';
 import { server } from '@/test/mocks/server';
 
 // Mock boundary: Vitest jsdom cannot load registerApolloClient from apollo-rsc;
@@ -29,6 +30,7 @@ import {
   fetchApprovedStores,
   fetchProductById,
   fetchStoreBySlug,
+  fetchStoreShippingOptions,
 } from './fetch';
 
 describe('fetchProductById', () => {
@@ -169,6 +171,36 @@ describe('fetchStoreBySlug', () => {
     const store = await fetchStoreBySlug('missing-store');
 
     expect(store).toBeNull();
+  });
+});
+
+describe('fetchStoreShippingOptions', () => {
+  it('returns the delivery options of the requested store', async () => {
+    const requestedStoreIds: unknown[] = [];
+    server.use(
+      graphql.query('StoreShippingOptions', ({ variables }) => {
+        requestedStoreIds.push(variables.storeId);
+        return HttpResponse.json({ data: { storeShippingOptions: [sampleShippingOption] } });
+      }),
+    );
+
+    const options = await fetchStoreShippingOptions('store-fees');
+
+    expect(requestedStoreIds).toEqual(['store-fees']);
+    expect(options).toEqual([sampleShippingOption]);
+  });
+
+  it('logs and returns null without throwing when the API fails', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.use(
+      graphql.query('StoreShippingOptions', () => {
+        return HttpResponse.json({ errors: [{ message: 'down' }] }, { status: 500 });
+      }),
+    );
+
+    await expect(fetchStoreShippingOptions('store-down')).resolves.toBeNull();
+    expect(consoleError).toHaveBeenCalledWith('[seo] store-shipping-options', expect.anything());
+    consoleError.mockRestore();
   });
 });
 

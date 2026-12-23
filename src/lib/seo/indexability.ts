@@ -56,8 +56,16 @@ export function isSellerIndexable(store: { status: string } | null | undefined):
   return store?.status === STORE_STATUS_APPROVED;
 }
 
-export function isProductIndexable(product: { status: string } | null | undefined): boolean {
-  return product?.status === PRODUCT_STATUS_PUBLISHED;
+const PRODUCT_LISTING_KIND_SPECIAL = 'special';
+
+export function isProductIndexable(
+  product: { status: string; listingKind?: string | null } | null | undefined,
+): boolean {
+  if (product?.status !== PRODUCT_STATUS_PUBLISHED) {
+    return false;
+  }
+  const listingKind = product.listingKind ?? 'normal';
+  return listingKind !== PRODUCT_LISTING_KIND_SPECIAL;
 }
 
 export function getBlogIndexIndexation(page: string | undefined): {

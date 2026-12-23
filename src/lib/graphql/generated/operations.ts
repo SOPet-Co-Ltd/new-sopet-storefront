@@ -1285,6 +1285,7 @@ export type ProductDetailFieldsFragment = {
   reviewCount: number;
   soldCount: number;
   status: string;
+  listingKind: string;
   category: string | null;
   brandName: string | null;
   tags: Array<string>;
@@ -1328,6 +1329,7 @@ export type ProductBySlugQuery = {
     reviewCount: number;
     soldCount: number;
     status: string;
+    listingKind: string;
     category: string | null;
     brandName: string | null;
     tags: Array<string>;
@@ -1371,6 +1373,7 @@ export type ProductByPathQuery = {
     reviewCount: number;
     soldCount: number;
     status: string;
+    listingKind: string;
     category: string | null;
     brandName: string | null;
     tags: Array<string>;
@@ -1414,6 +1417,7 @@ export type ProductByIdQuery = {
     reviewCount: number;
     soldCount: number;
     status: string;
+    listingKind: string;
     category: string | null;
     brandName: string | null;
     tags: Array<string>;
@@ -2713,6 +2717,7 @@ export const ProductDetailFieldsFragmentDoc = {
           { kind: 'Field', name: { kind: 'Name', value: 'reviewCount' } },
           { kind: 'Field', name: { kind: 'Name', value: 'soldCount' } },
           { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'listingKind' } },
           { kind: 'Field', name: { kind: 'Name', value: 'category' } },
           { kind: 'Field', name: { kind: 'Name', value: 'brandName' } },
           { kind: 'Field', name: { kind: 'Name', value: 'tags' } },

@@ -3,6 +3,7 @@
 import { useQuery } from '@apollo/client/react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
 import {
   PlatformBannersDocument,
   type PlatformBannersQuery,
@@ -10,6 +11,69 @@ import {
 import { useBannerCarousel } from './useBannerCarousel';
 
 const isExternalHref = (href: string): boolean => /^https?:\/\//i.test(href);
+
+type BannerSlideImagesProps = {
+  imageUrl: string;
+  mobileImageUrl?: string;
+  alt: string;
+  priority: boolean;
+  fetchPriority: 'high' | 'auto';
+  imageClassName: string;
+};
+
+function BannerSlideImages({
+  imageUrl,
+  mobileImageUrl,
+  alt,
+  priority,
+  fetchPriority,
+  imageClassName,
+}: BannerSlideImagesProps) {
+  const [desktopFailed, setDesktopFailed] = useState(false);
+  const [mobileFailed, setMobileFailed] = useState(false);
+  const hasMobileImage = Boolean(mobileImageUrl);
+  const allFailed = desktopFailed && (!hasMobileImage || mobileFailed);
+
+  if (allFailed) {
+    return (
+      <div
+        className={`${imageClassName} min-h-full bg-sop-additionalblue-300`}
+        aria-hidden="true"
+      />
+    );
+  }
+
+  return (
+    <>
+      {!desktopFailed ? (
+        <Image
+          priority={priority}
+          fetchPriority={fetchPriority}
+          src={imageUrl}
+          alt={alt}
+          width={1440}
+          height={480}
+          sizes="100vw"
+          className={`${imageClassName} ${hasMobileImage ? 'hidden md:block' : ''}`}
+          onError={() => setDesktopFailed(true)}
+        />
+      ) : null}
+      {hasMobileImage && !mobileFailed ? (
+        <Image
+          priority={priority}
+          fetchPriority={fetchPriority}
+          src={mobileImageUrl as string}
+          alt={alt}
+          width={768}
+          height={576}
+          sizes="100vw"
+          className={`${imageClassName} md:hidden`}
+          onError={() => setMobileFailed(true)}
+        />
+      ) : null}
+    </>
+  );
+}
 
 function BannerSkeleton() {
   return (
@@ -120,35 +184,18 @@ export function BannerSection({ initialBanners }: BannerSectionProps = {}) {
           {loopedBanners.map((banner, index) => {
             const key = `${banner.id}-${index}`;
             const isFirstVisibleBanner = index === (hasLoop ? 1 : 0);
-            const hasMobileImage = Boolean(banner.mobile_image_url);
             const slideClassName =
               'relative h-full w-full shrink-0 grow-0 basis-full overflow-hidden';
             const imageClassName = 'h-full w-full object-cover object-center';
             const image = (
-              <>
-                <Image
-                  priority={isFirstVisibleBanner}
-                  fetchPriority={isFirstVisibleBanner ? 'high' : 'auto'}
-                  src={banner.image_url}
-                  alt={banner.name || 'แบนเนอร์'}
-                  width={1440}
-                  height={480}
-                  sizes="100vw"
-                  className={`${imageClassName} ${hasMobileImage ? 'hidden md:block' : ''}`}
-                />
-                {hasMobileImage ? (
-                  <Image
-                    priority={isFirstVisibleBanner}
-                    fetchPriority={isFirstVisibleBanner ? 'high' : 'auto'}
-                    src={banner.mobile_image_url as string}
-                    alt={banner.name || 'แบนเนอร์'}
-                    width={768}
-                    height={576}
-                    sizes="100vw"
-                    className={`${imageClassName} md:hidden`}
-                  />
-                ) : null}
-              </>
+              <BannerSlideImages
+                imageUrl={banner.image_url}
+                mobileImageUrl={banner.mobile_image_url}
+                alt={banner.name || 'แบนเนอร์'}
+                priority={isFirstVisibleBanner}
+                fetchPriority={isFirstVisibleBanner ? 'high' : 'auto'}
+                imageClassName={imageClassName}
+              />
             );
 
             if (!banner.href) {

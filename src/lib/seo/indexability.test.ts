@@ -6,6 +6,7 @@ import {
   getCategoryIndexation,
   getSearchIndexation,
   isProductIndexable,
+  isProductViewable,
   isSellerIndexable,
 } from './indexability';
 
@@ -103,6 +104,21 @@ describe('isSellerIndexable', () => {
   it('returns false for null or undefined store', () => {
     expect(isSellerIndexable(null)).toBe(false);
     expect(isSellerIndexable(undefined)).toBe(false);
+  });
+});
+
+describe('isProductViewable', () => {
+  it(`returns true when product status is ${PRODUCT_STATUS_PUBLISHED}`, () => {
+    expect(isProductViewable({ status: PRODUCT_STATUS_PUBLISHED })).toBe(true);
+    expect(isProductViewable({ status: PRODUCT_STATUS_PUBLISHED, listingKind: 'special' })).toBe(
+      true,
+    );
+  });
+
+  it('returns false for unpublished or missing products', () => {
+    expect(isProductViewable({ status: 'draft' })).toBe(false);
+    expect(isProductViewable(null)).toBe(false);
+    expect(isProductViewable(undefined)).toBe(false);
   });
 });
 

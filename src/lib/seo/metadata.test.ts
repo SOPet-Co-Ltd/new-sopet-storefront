@@ -168,6 +168,17 @@ describe('buildProductMetadata', () => {
       images: [sampleProductDetail.thumbnailUrl],
     });
   });
+
+  it('sets noindex,nofollow for published special listing products', () => {
+    vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://www.sopet.org');
+
+    const metadata = buildProductMetadata(
+      { ...sampleProductDetail, listingKind: 'special' },
+      '/product/regulated-sopet-pet-shop',
+    );
+
+    expect(metadata.robots).toEqual({ index: false, follow: false });
+  });
 });
 
 describe('truncateDescription', () => {

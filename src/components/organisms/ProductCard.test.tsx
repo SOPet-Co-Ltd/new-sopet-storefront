@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import ProductCard, {
   getProductCardCheapestVariantId,
@@ -8,9 +8,9 @@ import ProductCard, {
 } from '@/components/organisms/ProductCard';
 
 vi.mock('next/image', () => ({
-  default: (props: { alt: string }) => {
+  default: (props: { alt: string; src: string; onError?: () => void }) => {
     // eslint-disable-next-line @next/next/no-img-element -- test stub
-    return <img alt={props.alt} />;
+    return <img alt={props.alt} src={props.src} onError={props.onError} />;
   },
 }));
 
@@ -186,5 +186,21 @@ describe('ProductCard', () => {
     );
 
     expect(screen.getByText('ไม่มีสินค้าในพื้นที่ของคุณ')).toBeInTheDocument();
+  });
+
+  it('shows ไม่มีรูปภาพ when thumbnailUrl is set but the image fails to load', () => {
+    render(
+      <ProductCard
+        product={buildProduct({
+          name: 'broken thumb',
+          basePrice: 100,
+          thumbnailUrl: 'https://images.unsplash.com/photo-dead?w=600',
+        })}
+      />,
+    );
+
+    const img = screen.getByRole('img', { name: 'broken thumb' });
+    fireEvent.error(img);
+    expect(screen.getByText('ไม่มีรูปภาพ')).toBeInTheDocument();
   });
 });

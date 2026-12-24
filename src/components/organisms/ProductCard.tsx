@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { StarIcon } from '@/components/atoms/icons/filled/StarIcon';
@@ -142,16 +143,18 @@ function ProductCardImage({
   compact: boolean;
   priority?: boolean;
 }) {
+  const [imageError, setImageError] = useState(false);
   const imageContainerClass = compact
     ? 'relative h-[136px] w-[136px] shrink-0 overflow-hidden bg-sop-additionalblue-300'
     : 'relative aspect-square w-full overflow-hidden bg-sop-additionalblue-300';
+  const showThumbnail = Boolean(product.thumbnailUrl) && !imageError;
 
   return (
     <div className={imageContainerClass}>
-      {product.thumbnailUrl ? (
+      {showThumbnail ? (
         <Image
           fetchPriority={priority ? 'high' : 'auto'}
-          src={product.thumbnailUrl}
+          src={product.thumbnailUrl as string}
           alt={product.name}
           fill
           priority={priority}
@@ -159,6 +162,7 @@ function ProductCardImage({
           sizes={compact ? '136px' : '(max-width: 768px) 50vw, 197px'}
           className="pointer-events-none object-cover object-center select-none"
           draggable={false}
+          onError={() => setImageError(true)}
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center">

@@ -43,6 +43,10 @@ export default function ProductDetailsHeader({
 }: ProductDetailsHeaderProps) {
   const slides = resolveGalleryImages(images, thumbnailUrl);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [failedMainImageUrl, setFailedMainImageUrl] = useState<string | null>(null);
+  const currentSlide = slides[selectedIndex] ?? slides[0];
+  const mainImageError =
+    Boolean(currentSlide?.imageUrl) && failedMainImageUrl === currentSlide.imageUrl;
 
   if (slides.length === 0) {
     return (
@@ -55,7 +59,6 @@ export default function ProductDetailsHeader({
     );
   }
 
-  const currentSlide = slides[selectedIndex] ?? slides[0];
   const hasMultiple = slides.length > 1;
 
   const goToPrevious = () => {
@@ -69,14 +72,24 @@ export default function ProductDetailsHeader({
   return (
     <div data-testid="product-gallery">
       <div className="relative w-full">
-        <Image
-          src={currentSlide.imageUrl}
-          alt={productName}
-          width={700}
-          height={700}
-          className="w-full h-auto aspect-square object-cover object-center rounded-sop-16px"
-          priority
-        />
+        {mainImageError ? (
+          <div
+            className="flex aspect-square w-full items-center justify-center rounded-sop-16px bg-sop-additionalblue-300"
+            data-testid="product-gallery-image-fallback"
+          >
+            <p className="sop-body-sm-regular text-sop-base-white">ไม่มีรูปภาพ</p>
+          </div>
+        ) : (
+          <Image
+            src={currentSlide.imageUrl}
+            alt={productName}
+            width={700}
+            height={700}
+            className="h-auto aspect-square w-full rounded-sop-16px object-cover object-center"
+            priority
+            onError={() => setFailedMainImageUrl(currentSlide.imageUrl)}
+          />
+        )}
 
         {hasMultiple && (
           <>
@@ -127,6 +140,9 @@ export default function ProductDetailsHeader({
                 width={64}
                 height={64}
                 className="h-16 w-16 object-cover"
+                onError={(event) => {
+                  event.currentTarget.style.visibility = 'hidden';
+                }}
               />
             </button>
           ))}

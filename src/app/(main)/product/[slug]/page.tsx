@@ -25,7 +25,7 @@ import {
 } from '@/lib/routing/productRoutes';
 import { DEFAULT_SITE_DESCRIPTION } from '@/lib/seo/constants';
 import { fetchApprovedCategories, fetchStoreShippingOptions } from '@/lib/seo/fetch';
-import { isProductIndexable } from '@/lib/seo/indexability';
+import { isProductIndexable, isProductViewable } from '@/lib/seo/indexability';
 import { PRODUCT_REVIEWS_INITIAL_LIMIT } from '@/lib/constants/listPageSize';
 import { buildBreadcrumbJsonLd, buildFaqJsonLd, buildProductJsonLd } from '@/lib/seo/json-ld';
 import { getProductFaqItems } from '@/lib/seo/product-faq';
@@ -138,7 +138,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
     }
 
     const product = preload.data;
-    if (!product || !isProductIndexable(product)) {
+    if (!product || !isProductViewable(product)) {
       notFound();
     }
 
@@ -161,12 +161,13 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const product = preload.data;
 
   // API responded: missing or unpublished → 404.
-  if (!product || !isProductIndexable(product)) {
+  if (!product || !isProductViewable(product)) {
     notFound();
   }
 
   const productPath = buildCanonicalProductPath(product);
   const pageUrl = buildAbsoluteUrl(productPath);
+  const indexable = isProductIndexable(product);
 
   const [reviewsPreload, categories, shippingOptions] = await Promise.all([
     runSsrPreloadQueries('product-reviews', async () => {
@@ -183,12 +184,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const initialProductReviews: ProductReviewsQuery['productReviews'] = reviewsPreload.ok
     ? reviewsPreload.data
     : [];
-  const productJsonLd = buildProductJsonLd(
-    product,
-    pageUrl,
-    initialProductReviews,
-    shippingOptions ?? [],
-  );
+  const productJsonLd = indexable
+    ? buildProductJsonLd(product, pageUrl, initialProductReviews, shippingOptions ?? [])
+    : null;
 
   const resolvedCategory =
     categories && product.category
@@ -210,10 +208,11 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems);
   // Product-specific Q&A only; the general shop FAQ shown below it stays home-page schema.
   const productFaqItems = getProductFaqItems(product.id);
-  const jsonLd =
-    productFaqItems.length > 0
-      ? [productJsonLd, breadcrumbJsonLd, buildFaqJsonLd(productFaqItems)]
-      : [productJsonLd, breadcrumbJsonLd];
+  const jsonLd = [
+    ...(productJsonLd ? [productJsonLd] : []),
+    breadcrumbJsonLd,
+    ...(indexable && productFaqItems.length > 0 ? [buildFaqJsonLd(productFaqItems)] : []),
+  ];
 
   return (
     <>

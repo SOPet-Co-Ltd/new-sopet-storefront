@@ -220,6 +220,33 @@ describe('ProductPage SSR soft-degrade', () => {
     expect(fetchStoreShippingOptionsMock).not.toHaveBeenCalled();
   });
 
+  it('renders a published special listing product without calling notFound', async () => {
+    queryMock.mockResolvedValue({
+      data: {
+        productByPath: {
+          ...publishedProduct,
+          listingKind: 'special',
+          basePrice: 250,
+          store: { ...publishedProduct.store, id: 'store-1' },
+        },
+        productReviews: [],
+      },
+    });
+    fetchStoreShippingOptionsMock.mockResolvedValue([]);
+
+    const { default: ProductPage } = await import('./page');
+    const element = await ProductPage({
+      params: Promise.resolve({ slug: 'dog-food-sopet-pet-shop' }),
+      searchParams: Promise.resolve({}),
+    });
+    const html = renderToStaticMarkup(element as ReactNode);
+
+    expect(html).toContain('prod-1');
+    expect(notFoundMock).not.toHaveBeenCalled();
+    const types = jsonLdCalls.at(-1)?.map((entry) => entry['@type']);
+    expect(types).toEqual(['BreadcrumbList']);
+  });
+
   it('permanently redirects legacy UUID URLs to the SEO path', async () => {
     const legacyId = 'c880a541-d7d9-4566-a4a8-73c27e68d2e3';
     queryMock.mockResolvedValue({ data: { product: publishedProduct } });

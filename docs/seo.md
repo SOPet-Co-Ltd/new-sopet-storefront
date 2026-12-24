@@ -21,12 +21,12 @@ Root metadata defaults (title template, `openGraph.siteName`, Google Search Cons
 
 **File:** `src/lib/seo/indexability.ts`
 
-| Page     | Indexable when                                                                                                  |
-| -------- | --------------------------------------------------------------------------------------------------------------- |
-| Product  | `product.status === 'published'` (`isProductIndexable`)                                                         |
-| Seller   | `store.status === 'approved'` (`isSellerIndexable`)                                                             |
-| Category | Page 1 and no filter query params (`petType`, `brand`, `tag`, `minPrice`, `maxPrice`) — `getCategoryIndexation` |
-| Search   | Never indexed (`getSearchIndexation`)                                                                           |
+| Page     | Indexable when                                                                                                                                                                                                                                            |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product  | Published (`product.status === 'published'`) and not search-only (`listingKind !== 'special'`) — `isProductIndexable`. Search-only special products still render at their PDP (`isProductViewable`) with `noindex, nofollow` and without Product JSON-LD. |
+| Seller   | `store.status === 'approved'` (`isSellerIndexable`)                                                                                                                                                                                                       |
+| Category | Page 1 and no filter query params (`petType`, `brand`, `tag`, `minPrice`, `maxPrice`) — `getCategoryIndexation`                                                                                                                                           |
+| Search   | Never indexed (`getSearchIndexation`)                                                                                                                                                                                                                     |
 
 Non-indexable pages still render `follow: true` (except search) so link equity flows without being indexed themselves.
 

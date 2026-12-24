@@ -109,6 +109,8 @@ export function CartItemRow({
   const canIncrement = !rowDisabled && displayQuantity < stockQuantity;
   const productName = product?.name ?? 'สินค้า';
   const [variantModalOpen, setVariantModalOpen] = useState(false);
+  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(null);
+  const thumbnailImageError = failedThumbnailUrl === product?.thumbnailUrl;
 
   const bumpQuantity = (delta: number) => {
     const next = Math.min(Math.max(displayRef.current + delta, 0), stockQuantity);
@@ -158,13 +160,14 @@ export function CartItemRow({
       />
 
       <div className="h-20 w-20 shrink-0 overflow-hidden rounded-sop-12px bg-sop-neutral-gray-500">
-        {product?.thumbnailUrl ? (
+        {product?.thumbnailUrl && !thumbnailImageError ? (
           <Image
             src={product.thumbnailUrl}
             alt={productName}
             width={80}
             height={80}
             className="h-full w-full object-cover"
+            onError={() => setFailedThumbnailUrl(product?.thumbnailUrl ?? null)}
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center sop-body-xs-regular text-sop-neutral-gray-400">

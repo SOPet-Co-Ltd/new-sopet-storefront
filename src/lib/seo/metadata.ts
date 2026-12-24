@@ -184,6 +184,7 @@ export function buildProductMetadata(
     name: string;
     description?: string | null;
     status: string;
+    listingKind?: string | null;
     thumbnailUrl?: string | null;
     images?: Array<{ imageUrl?: string | null }> | null;
   },

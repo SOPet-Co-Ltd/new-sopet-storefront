@@ -58,13 +58,18 @@ export function isSellerIndexable(store: { status: string } | null | undefined):
 
 const PRODUCT_LISTING_KIND_SPECIAL = 'special';
 
-export function isProductIndexable(
-  product: { status: string; listingKind?: string | null } | null | undefined,
-): boolean {
-  if (product?.status !== PRODUCT_STATUS_PUBLISHED) {
+type ProductListingState = { status: string; listingKind?: string | null } | null | undefined;
+
+/** Published product pages customers may open (including search-only `special`). */
+export function isProductViewable(product: ProductListingState): boolean {
+  return product?.status === PRODUCT_STATUS_PUBLISHED;
+}
+
+export function isProductIndexable(product: ProductListingState): boolean {
+  if (!isProductViewable(product)) {
     return false;
   }
-  const listingKind = product.listingKind ?? 'normal';
+  const listingKind = product!.listingKind ?? 'normal';
   return listingKind !== PRODUCT_LISTING_KIND_SPECIAL;
 }
 

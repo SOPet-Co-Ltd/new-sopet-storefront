@@ -2,9 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-
 import { Button } from '@/components/atoms/Button';
+import { CookieBannerImage } from '@/components/organisms/CookieBannerImage';
 import { CookiePreferencesPanel } from '@/components/organisms/CookiePreferencesPanel';
 import {
   CONSENT_CHANGE_EVENT,
@@ -146,16 +145,10 @@ export function CookieConsentBanner() {
             {/* ========================================
                 Desktop Cookie Image
                 ======================================== */}
-            <Image
-              src="/images/cookie/cookie-banner.webp"
-              alt=""
+            <CookieBannerImage
               width={96}
               height={96}
-              aria-hidden="true"
-              className={cn(
-                'relative z-10 hidden shrink-0 object-contain',
-                'md:block md:h-sop-96px md:w-sop-96px',
-              )}
+              className={cn('relative z-10 hidden', 'md:block md:h-sop-96px md:w-sop-96px')}
             />
 
             {/* ========================================
@@ -213,15 +206,12 @@ export function CookieConsentBanner() {
             {/* ========================================
                 Mobile Cookie Decoration
                 ======================================== */}
-            <Image
-              src="/images/cookie/cookie-banner.webp"
-              alt=""
+            <CookieBannerImage
               width={48}
               height={48}
-              aria-hidden="true"
               className={cn(
                 'pointer-events-none absolute bottom-[10px] right-[10px] z-5',
-                'h-[48px] w-[48px] object-contain ',
+                'h-[48px] w-[48px]',
                 'md:hidden',
               )}
             />

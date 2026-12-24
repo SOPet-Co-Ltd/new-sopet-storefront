@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
 const PRODUCT_THUMBNAIL_SIZE = 32;
@@ -21,6 +22,9 @@ export function SearchSuggestionRow({
   active = false,
   onSelect,
 }: SearchSuggestionRowProps) {
+  const [imageError, setImageError] = useState(false);
+  const imageSrc = !imageError && imageUrl ? imageUrl : PLACEHOLDER_IMAGE;
+
   return (
     <li
       id={id}
@@ -38,12 +42,13 @@ export function SearchSuggestionRow({
       <span className="flex min-w-0 items-center gap-3">
         <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded bg-sop-additionalblue-300">
           <Image
-            src={imageUrl || PLACEHOLDER_IMAGE}
+            src={imageSrc}
             alt=""
             width={PRODUCT_THUMBNAIL_SIZE}
             height={PRODUCT_THUMBNAIL_SIZE}
             className="h-full w-full object-cover object-center"
             aria-hidden="true"
+            onError={() => setImageError(true)}
           />
         </span>
         <span className="truncate">{label}</span>

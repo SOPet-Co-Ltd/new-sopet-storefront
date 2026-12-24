@@ -59,6 +59,9 @@ export function ProductCarousel({ slides = [], thumbnailUrl }: ProductCarouselPr
   const activeIndex =
     gallerySlides.length === 0 ? 0 : Math.min(selectedIndex, gallerySlides.length - 1);
   const currentSlide = gallerySlides[activeIndex];
+  const [failedHeroImageUrl, setFailedHeroImageUrl] = useState<string | null>(null);
+  const heroImageError =
+    Boolean(currentSlide?.imageUrl) && failedHeroImageUrl === currentSlide.imageUrl;
 
   useEffect(() => {
     if (!lightboxEmblaApi) return;
@@ -147,16 +150,23 @@ export function ProductCarousel({ slides = [], thumbnailUrl }: ProductCarouselPr
             aria-label="ดูรูปภาพขนาดใหญ่"
             data-testid="product-gallery-hero"
           >
-            <Image
-              priority
-              src={currentSlide.imageUrl}
-              alt="Product image"
-              width={500}
-              height={500}
-              sizes="(min-width: 1024px) 500px, 100vw"
-              className="size-full object-cover object-center select-none"
-              draggable={false}
-            />
+            {heroImageError ? (
+              <div className="flex size-full items-center justify-center bg-sop-additionalblue-300">
+                <p className="sop-body-sm-regular text-sop-base-white">ไม่มีรูปภาพ</p>
+              </div>
+            ) : (
+              <Image
+                priority
+                src={currentSlide.imageUrl}
+                alt="Product image"
+                width={500}
+                height={500}
+                sizes="(min-width: 1024px) 500px, 100vw"
+                className="size-full object-cover object-center select-none"
+                draggable={false}
+                onError={() => setFailedHeroImageUrl(currentSlide.imageUrl)}
+              />
+            )}
           </button>
           <div className="w-full max-md:px-sop-16px">
             <ProductCarouselIndicator
@@ -220,6 +230,9 @@ export function ProductCarousel({ slides = [], thumbnailUrl }: ProductCarouselPr
                           className="size-full object-cover object-center"
                           draggable={false}
                           sizes="(min-width: 768px) 500px, 80vw"
+                          onError={(event) => {
+                            event.currentTarget.style.visibility = 'hidden';
+                          }}
                         />
                       </div>
                       {/* Trust badges ค่อยเอากลับมาถ้าอยากให้มี */}

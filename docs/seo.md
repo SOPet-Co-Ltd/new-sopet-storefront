@@ -36,7 +36,7 @@ Non-indexable pages still render `follow: true` (except search) so link equity f
 
 - `buildProductJsonLd(product, pageUrl, reviews?, shippingOptions?)` — `Product` schema with:
   - `Offer` (price from server-fetched data only, never client variant-selection state; includes `seller` when the store is present)
-  - `shippingDetails` per active store delivery option: the fee, plus transit days when the option name or description states one clear range such as `ถึงภายใน 1-2 วัน`. Google may not show shipping details without the days. Working days (`วันทำการ`), several different ranges or preparation time are not published as transit days, and pickup or limited-area options (`รับที่ร้าน`, `เฉพาะ...`) are skipped
+  - `shippingDetails` per active store delivery option: the fee, plus transit days when the option name or description states one clear range such as `ถึงภายใน 1-2 วัน`. Google may not show shipping details without the days. Handling time (`HANDLING_DAYS`, 0-2 days) follows the shop's daily cut-off and its Sunday-to-Monday rule. It is not a field in the system, so update it when those change. Working days (`วันทำการ`), several different ranges or preparation time are not published as transit days, and pickup or limited-area options (`รับที่ร้าน`, `เฉพาะ...`) are skipped
   - `hasMerchantReturnPolicy` from `/policy/refund-policy`; update `buildReturnPolicyJsonLd` when that page changes (`json-ld.test.ts` checks both)
   - `brand` when `brandName` is present (approved catalog brand)
   - `AggregateRating` when `reviewCount > 0` (`bestRating: 5`, `worstRating: 1`)

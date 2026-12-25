@@ -27,8 +27,8 @@ fragment OrderTrackingFields on OrderTrackingType {
   }
 }
 
-query OrderTracking($orderNumber: String!) {
-  orderTracking(orderNumber: $orderNumber) {
+query OrderTracking($orderNumber: String!, $phoneLast4: String!) {
+  orderTracking(orderNumber: $orderNumber, phoneLast4: $phoneLast4) {
     ...OrderTrackingFields
   }
 }

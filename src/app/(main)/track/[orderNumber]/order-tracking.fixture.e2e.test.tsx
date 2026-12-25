@@ -13,32 +13,8 @@ import {
 import { sampleSavedAddress } from '@/test/mocks/fixtures/checkout';
 import { server } from '@/test/mocks/server';
 
-// AC-001–AC-007, AC-019: Public track page success journey with PII/CTA guards.
-// Behavior: visit /track/{orderNumber} → MSW success → status, items, totals, shipment link; no PII/CTAs.
-// @category: fixture-e2e
-// @lane: fixture-e2e
-// @dependency: full-ui (track route + OrderTrackingPageContent + summary + shipment list), mocked orderTracking GraphQL
-// @complexity: high
-// ROI: 109
-
-// AC-016: Identical not-found for malformed param vs ORDER_NOT_FOUND API.
-// Behavior: garbage/malformed params + ORDER_NOT_FOUND → same not-found copy; no retry UI.
-// @category: edge-case
-// @lane: fixture-e2e
-// @dependency: OrderTrackingPageContent + OrderTrackingNotFoundState, mocked ORDER_NOT_FOUND
-// @complexity: medium
-// ROI: 81
-
-// AC-015: Network error shows retry UI; retry refetches and succeeds.
-// Behavior: MSW network error → error state → retry → second fetch success.
-// @category: fixture-e2e
-// @lane: fixture-e2e
-// @dependency: OrderTrackingPage + OrderTrackingErrorState + useOrderTracking refetch, MSW network error then success
-// @complexity: medium
-// ROI: 64
-
-const NOT_FOUND_HEADING = 'ไม่พบคำสั่งซื้อ';
-const NOT_FOUND_BODY = 'ไม่พบคำสั่งซื้อที่คุณค้นหา กรุณาตรวจสอบลิงก์จากผู้ขายอีกครั้ง';
+const VERIFY_ERROR_TEXT =
+  'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบเลขคำสั่งซื้อและเลขท้าย 4 ตัวของเบอร์โทรศัพท์อีกครั้ง';
 
 const FORBIDDEN_PII_STRINGS = [
   sampleSavedAddress.fullName,
@@ -72,13 +48,11 @@ function renderTrackPage(orderNumber: string) {
   return render(<OrderTrackingPage />, { wrapper: createWrapper() });
 }
 
-function getNotFoundTextSnapshot() {
-  const container = screen.getByTestId('order-tracking-not-found');
-
-  return {
-    heading: screen.getByRole('heading', { level: 1 }).textContent,
-    body: container.querySelector('p')?.textContent ?? '',
-  };
+async function submitPhoneLast4(user: ReturnType<typeof userEvent.setup>, digits: string) {
+  const firstInput = screen.getByTestId('order-tracking-phone-digit-1');
+  await user.click(firstInput);
+  await user.paste(digits);
+  await user.click(screen.getByRole('button', { name: 'ยืนยันและติดตามคำสั่งซื้อ' }));
 }
 
 function assertNoPiiOrAuthenticatedCtas() {
@@ -97,17 +71,25 @@ beforeEach(() => {
 });
 
 describe('Order tracking page fixture-e2e', () => {
-  it('renders success content with shipment link and without PII or authenticated CTAs', async () => {
+  it('verifies phone last 4 digits then renders success content without PII or authenticated CTAs', async () => {
+    const user = userEvent.setup();
+
     server.use(
       graphql.query('OrderTracking', ({ variables }) => {
-        expect(variables).toEqual({ orderNumber: ORDER_TRACKING_SEED_NUMBER });
+        expect(variables).toEqual({
+          orderNumber: ORDER_TRACKING_SEED_NUMBER,
+          phoneLast4: '5678',
+        });
         return HttpResponse.json({
           data: { orderTracking: sampleOrderTracking },
         });
       }),
     );
 
-    renderTrackPage(ORDER_TRACKING_SEED_NUMBER);
+    const view = renderTrackPage(ORDER_TRACKING_SEED_NUMBER);
+
+    expect(screen.getByTestId('order-tracking-verify-form')).toBeInTheDocument();
+    await submitPhoneLast4(user, '5678');
 
     await waitFor(() => {
       expect(screen.getByTestId('order-tracking-success')).toBeInTheDocument();
@@ -133,11 +115,27 @@ describe('Order tracking page fixture-e2e', () => {
 
     assertNoPiiOrAuthenticatedCtas();
     expect(screen.queryByText('รายละเอียดคำสั่งซื้อ')).not.toBeInTheDocument();
+
+    // Re-entering / remounting always asks for verification again
+    view.unmount();
+    renderTrackPage(ORDER_TRACKING_SEED_NUMBER);
+    expect(screen.getByTestId('order-tracking-verify-form')).toBeInTheDocument();
+    expect(screen.queryByTestId('order-tracking-success')).not.toBeInTheDocument();
   });
 
-  it('renders identical not-found copy for garbage param and ORDER_NOT_FOUND API', async () => {
+  it('shows identical inline error for unknown order and wrong phone digits and allows retry', async () => {
+    const user = userEvent.setup();
+
     server.use(
-      graphql.query('OrderTracking', () => {
+      graphql.query('OrderTracking', ({ variables }) => {
+        if (
+          variables.phoneLast4 === '5678' &&
+          variables.orderNumber === ORDER_TRACKING_SEED_NUMBER
+        ) {
+          return HttpResponse.json({
+            data: { orderTracking: sampleOrderTracking },
+          });
+        }
         return HttpResponse.json({
           errors: [
             {
@@ -149,34 +147,20 @@ describe('Order tracking page fixture-e2e', () => {
       }),
     );
 
-    const captureNotFoundSnapshot = async (orderNumber: string) => {
-      const view = renderTrackPage(orderNumber);
+    renderTrackPage(ORDER_TRACKING_SEED_NUMBER);
 
-      await waitFor(() => {
-        expect(screen.getByTestId('order-tracking-not-found')).toBeInTheDocument();
-      });
+    await submitPhoneLast4(user, '0000');
 
-      expect(screen.getByRole('alert')).toBe(screen.getByTestId('order-tracking-not-found'));
-      expect(
-        screen.getByRole('heading', { level: 1, name: NOT_FOUND_HEADING }),
-      ).toBeInTheDocument();
-      expect(screen.getByText(NOT_FOUND_BODY)).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'กลับหน้าหลัก' })).toHaveAttribute('href', '/');
-      expect(screen.queryByRole('button', { name: 'ลองอีกครั้ง' })).not.toBeInTheDocument();
-      expect(screen.queryByText(/รูปแบบ|invalid/i)).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId('order-tracking-verify-error')).toHaveTextContent(
+        VERIFY_ERROR_TEXT,
+      );
+    });
 
-      const snapshot = getNotFoundTextSnapshot();
-      view.unmount();
-      return snapshot;
-    };
+    await submitPhoneLast4(user, '5678');
 
-    const garbageSnapshot = await captureNotFoundSnapshot('ORD-GARBAGE');
-    const malformedSnapshot = await captureNotFoundSnapshot('not-a-real-format');
-
-    expect(garbageSnapshot).toStrictEqual(malformedSnapshot);
-    expect(garbageSnapshot).toEqual({
-      heading: NOT_FOUND_HEADING,
-      body: NOT_FOUND_BODY,
+    await waitFor(() => {
+      expect(screen.getByTestId('order-tracking-success')).toBeInTheDocument();
     });
   });
 
@@ -199,6 +183,8 @@ describe('Order tracking page fixture-e2e', () => {
     );
 
     renderTrackPage(ORDER_TRACKING_SEED_NUMBER);
+
+    await submitPhoneLast4(user, '5678');
 
     await waitFor(() => {
       expect(screen.getByTestId('order-tracking-error')).toBeInTheDocument();

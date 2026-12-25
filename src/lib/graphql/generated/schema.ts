@@ -2742,8 +2742,8 @@ export type ProductImageType = {
 };
 
 export enum ProductListingKind {
-  Normal = 'normal',
-  Special = 'special',
+  Normal = 'NORMAL',
+  Special = 'SPECIAL',
 }
 
 export type ProductPublishChecklistItemType = {
@@ -3314,6 +3314,7 @@ export type QueryOrderAuditLogArgs = {
 
 export type QueryOrderTrackingArgs = {
   orderNumber: Scalars['String']['input'];
+  phoneLast4: Scalars['String']['input'];
 };
 
 export type QueryOrdersArgs = {

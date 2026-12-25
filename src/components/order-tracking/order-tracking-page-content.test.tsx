@@ -33,19 +33,66 @@ const mockOrderData: OrderTrackingQuery['orderTracking'] = {
 };
 
 describe('OrderTrackingPageContent', () => {
-  it('renders loading state when queryState is loading', () => {
+  it('renders verification form when awaiting verification', () => {
+    render(
+      <OrderTrackingPageContent
+        orderNumber="ORD-001"
+        queryState={{ status: 'awaiting-verification' }}
+        refetch={vi.fn()}
+        onVerifyPhone={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('order-tracking-verify-form')).toBeInTheDocument();
+    expect(screen.queryByTestId('order-tracking-success')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('order-tracking-not-found')).not.toBeInTheDocument();
+  });
+
+  it('renders verification form in submitting state while loading', () => {
     render(
       <OrderTrackingPageContent
         orderNumber="ORD-001"
         queryState={{ status: 'loading' }}
         refetch={vi.fn()}
+        onVerifyPhone={vi.fn()}
       />,
     );
 
-    expect(screen.getByTestId('order-tracking-loading')).toBeInTheDocument();
-    expect(screen.queryByTestId('order-tracking-not-found')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('order-tracking-error')).not.toBeInTheDocument();
+    expect(screen.getByTestId('order-tracking-verify-form')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ยืนยันและติดตามคำสั่งซื้อ' })).toBeDisabled();
     expect(screen.queryByTestId('order-tracking-success')).not.toBeInTheDocument();
+  });
+
+  it('renders inline verification error and keeps form visible on verification-failed', () => {
+    render(
+      <OrderTrackingPageContent
+        orderNumber="ORD-001"
+        queryState={{ status: 'verification-failed' }}
+        refetch={vi.fn()}
+        onVerifyPhone={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('order-tracking-verify-form')).toBeInTheDocument();
+    expect(screen.getByTestId('order-tracking-verify-error')).toHaveTextContent(
+      'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบเลขคำสั่งซื้อและเลขท้าย 4 ตัวของเบอร์โทรศัพท์อีกครั้ง',
+    );
+  });
+
+  it('renders rate limit message on form when rate-limited', () => {
+    render(
+      <OrderTrackingPageContent
+        orderNumber="ORD-001"
+        queryState={{ status: 'rate-limited' }}
+        refetch={vi.fn()}
+        onVerifyPhone={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('order-tracking-verify-form')).toBeInTheDocument();
+    expect(screen.getByTestId('order-tracking-verify-error')).toHaveTextContent(
+      'ลองใหม่อีกครั้งในภายหลัง เนื่องจากมีการตรวจสอบบ่อยเกินไป',
+    );
   });
 
   it('renders not-found state for not-found queryState only', () => {
@@ -54,6 +101,7 @@ describe('OrderTrackingPageContent', () => {
         orderNumber="garbage"
         queryState={{ status: 'not-found' }}
         refetch={vi.fn()}
+        onVerifyPhone={vi.fn()}
       />,
     );
 
@@ -70,6 +118,7 @@ describe('OrderTrackingPageContent', () => {
         orderNumber="ORD-001"
         queryState={{ status: 'error', error: new Error('network') }}
         refetch={refetch}
+        onVerifyPhone={vi.fn()}
       />,
     );
 
@@ -84,6 +133,7 @@ describe('OrderTrackingPageContent', () => {
         orderNumber="ORD-001"
         queryState={{ status: 'success', data: mockOrderData }}
         refetch={vi.fn()}
+        onVerifyPhone={vi.fn()}
       />,
     );
 

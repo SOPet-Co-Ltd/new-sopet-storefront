@@ -824,6 +824,7 @@ export type OrderTrackingFieldsFragment = {
 
 export type OrderTrackingQueryVariables = Exact<{
   orderNumber: string;
+  phoneLast4: string;
 }>;
 
 export type OrderTrackingQuery = {
@@ -4358,6 +4359,14 @@ export const OrderTrackingDocument = {
             type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
           },
         },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'phoneLast4' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+          },
+        },
       ],
       selectionSet: {
         kind: 'SelectionSet',
@@ -4370,6 +4379,11 @@ export const OrderTrackingDocument = {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'orderNumber' },
                 value: { kind: 'Variable', name: { kind: 'Name', value: 'orderNumber' } },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'phoneLast4' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'phoneLast4' } },
               },
             ],
             selectionSet: {

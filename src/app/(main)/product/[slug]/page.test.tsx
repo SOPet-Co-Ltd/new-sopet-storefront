@@ -220,7 +220,7 @@ describe('ProductPage SSR soft-degrade', () => {
     expect(fetchStoreShippingOptionsMock).not.toHaveBeenCalled();
   });
 
-  it('renders a published special listing product without calling notFound', async () => {
+  it('renders a published special listing product with Product JSON-LD', async () => {
     queryMock.mockResolvedValue({
       data: {
         productByPath: {
@@ -244,7 +244,7 @@ describe('ProductPage SSR soft-degrade', () => {
     expect(html).toContain('prod-1');
     expect(notFoundMock).not.toHaveBeenCalled();
     const types = jsonLdCalls.at(-1)?.map((entry) => entry['@type']);
-    expect(types).toEqual(['BreadcrumbList']);
+    expect(types).toEqual(['Product', 'BreadcrumbList']);
   });
 
   it('permanently redirects legacy UUID URLs to the SEO path', async () => {

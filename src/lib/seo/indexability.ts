@@ -56,8 +56,6 @@ export function isSellerIndexable(store: { status: string } | null | undefined):
   return store?.status === STORE_STATUS_APPROVED;
 }
 
-const PRODUCT_LISTING_KIND_SPECIAL = 'special';
-
 type ProductListingState = { status: string; listingKind?: string | null } | null | undefined;
 
 /** Published product pages customers may open (including search-only `special`). */
@@ -65,12 +63,9 @@ export function isProductViewable(product: ProductListingState): boolean {
   return product?.status === PRODUCT_STATUS_PUBLISHED;
 }
 
+/** `special` only hides a product from on-site listings; the shop wants its page on Google. */
 export function isProductIndexable(product: ProductListingState): boolean {
-  if (!isProductViewable(product)) {
-    return false;
-  }
-  const listingKind = product!.listingKind ?? 'normal';
-  return listingKind !== PRODUCT_LISTING_KIND_SPECIAL;
+  return isProductViewable(product);
 }
 
 export function getBlogIndexIndexation(page: string | undefined): {

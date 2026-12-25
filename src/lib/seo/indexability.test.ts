@@ -133,12 +133,10 @@ describe('isProductIndexable', () => {
     expect(isProductIndexable(undefined)).toBe(false);
   });
 
-  it('returns false for special listing products even when published', () => {
+  it('returns true for published special listing products', () => {
     expect(isProductIndexable({ status: PRODUCT_STATUS_PUBLISHED, listingKind: 'special' })).toBe(
-      false,
-    );
-    expect(isProductIndexable({ status: PRODUCT_STATUS_PUBLISHED, listingKind: 'normal' })).toBe(
       true,
     );
+    expect(isProductIndexable({ status: 'draft', listingKind: 'special' })).toBe(false);
   });
 });

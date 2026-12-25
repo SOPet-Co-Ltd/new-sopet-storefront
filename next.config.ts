@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import type { RemotePattern } from 'next/dist/shared/lib/image-config';
 import { getBeamConnectSrcOrigins, getGraphqlWsConnectSrcOrigins } from './src/lib/config';
+import { HTML_LIMITED_BOTS } from './src/lib/seo/html-limited-bots';
 import { isSiteNoindex, SITE_NOINDEX_HEADER_VALUE } from './src/lib/seo/site-indexing';
 
 function cdnRemotePattern(cdnUrl: string): RemotePattern | null {
@@ -101,6 +102,7 @@ export function buildProductionCsp(env: NodeJS.ProcessEnv = process.env): string
 }
 
 const nextConfig: NextConfig = {
+  htmlLimitedBots: HTML_LIMITED_BOTS,
   async headers() {
     // Read NODE_ENV at call time (module load may see Vite's "development").
     const skipCsp = process.env.NODE_ENV === 'development';

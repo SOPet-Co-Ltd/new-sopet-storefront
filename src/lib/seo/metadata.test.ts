@@ -169,7 +169,7 @@ describe('buildProductMetadata', () => {
     });
   });
 
-  it('sets noindex,nofollow for published special listing products', () => {
+  it('keeps published special listing products indexable', () => {
     vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://www.sopet.org');
 
     const metadata = buildProductMetadata(
@@ -177,7 +177,7 @@ describe('buildProductMetadata', () => {
       '/product/regulated-sopet-pet-shop',
     );
 
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(metadata.robots).toEqual({ index: true, follow: true });
   });
 });
 

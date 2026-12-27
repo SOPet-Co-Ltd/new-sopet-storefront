@@ -381,6 +381,18 @@ export const handlers = [
   }),
 
   graphql.query('OrderTracking', ({ variables }) => {
+    const phoneLast4 = typeof variables.phoneLast4 === 'string' ? variables.phoneLast4 : '';
+    if (!/^\d{4}$/.test(phoneLast4)) {
+      return HttpResponse.json({
+        errors: [
+          {
+            message: 'Order not found',
+            extensions: { code: 'ORDER_NOT_FOUND' },
+          },
+        ],
+      });
+    }
+
     return HttpResponse.json({
       data: {
         orderTracking: {

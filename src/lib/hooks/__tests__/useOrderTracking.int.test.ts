@@ -24,7 +24,7 @@ describe('useOrderTracking', () => {
       }),
     );
 
-    const { result } = renderHook(() => useOrderTracking('   '), {
+    const { result } = renderHook(() => useOrderTracking('   ', '5678'), {
       wrapper: createWrapper(),
     });
 
@@ -36,7 +36,30 @@ describe('useOrderTracking', () => {
     expect(result.current.orderNumber).toBe('');
   });
 
-  it('returns not-found for ORDER_NOT_FOUND GraphQL error', async () => {
+  it('returns awaiting-verification when phoneLast4 is missing or incomplete without GraphQL requests', async () => {
+    const orderTrackingHandler = vi.fn();
+
+    server.use(
+      graphql.query('OrderTracking', () => {
+        orderTrackingHandler();
+        return HttpResponse.json({
+          data: { orderTracking: sampleOrderTracking },
+        });
+      }),
+    );
+
+    const { result } = renderHook(() => useOrderTracking(ORDER_TRACKING_SEED_NUMBER, '12'), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.queryState.status).toBe('awaiting-verification');
+    });
+
+    expect(orderTrackingHandler).not.toHaveBeenCalled();
+  });
+
+  it('returns verification-failed for ORDER_NOT_FOUND GraphQL error', async () => {
     server.use(
       graphql.query('OrderTracking', () => {
         return HttpResponse.json({
@@ -50,12 +73,35 @@ describe('useOrderTracking', () => {
       }),
     );
 
-    const { result } = renderHook(() => useOrderTracking('ORD-MISSING-001'), {
+    const { result } = renderHook(() => useOrderTracking('ORD-MISSING-001', '9999'), {
       wrapper: createWrapper(),
     });
 
     await waitFor(() => {
-      expect(result.current.queryState.status).toBe('not-found');
+      expect(result.current.queryState.status).toBe('verification-failed');
+    });
+  });
+
+  it('returns rate-limited for throttler GraphQL errors', async () => {
+    server.use(
+      graphql.query('OrderTracking', () => {
+        return HttpResponse.json({
+          errors: [
+            {
+              message: 'ThrottlerException: Too Many Requests',
+              extensions: { code: 'TOO_MANY_REQUESTS' },
+            },
+          ],
+        });
+      }),
+    );
+
+    const { result } = renderHook(() => useOrderTracking(ORDER_TRACKING_SEED_NUMBER, '5678'), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.queryState.status).toBe('rate-limited');
     });
   });
 
@@ -66,7 +112,7 @@ describe('useOrderTracking', () => {
       }),
     );
 
-    const { result } = renderHook(() => useOrderTracking('ORD-NETWORK-001'), {
+    const { result } = renderHook(() => useOrderTracking('ORD-NETWORK-001', '5678'), {
       wrapper: createWrapper(),
     });
 
@@ -82,7 +128,10 @@ describe('useOrderTracking', () => {
   it('returns success with order tracking data', async () => {
     server.use(
       graphql.query('OrderTracking', ({ variables }) => {
-        expect(variables).toMatchObject({ orderNumber: ORDER_TRACKING_SEED_NUMBER });
+        expect(variables).toMatchObject({
+          orderNumber: ORDER_TRACKING_SEED_NUMBER,
+          phoneLast4: '5678',
+        });
         return HttpResponse.json({
           data: {
             orderTracking: {
@@ -94,7 +143,7 @@ describe('useOrderTracking', () => {
       }),
     );
 
-    const { result } = renderHook(() => useOrderTracking(ORDER_TRACKING_SEED_NUMBER), {
+    const { result } = renderHook(() => useOrderTracking(ORDER_TRACKING_SEED_NUMBER, '5678'), {
       wrapper: createWrapper(),
     });
 

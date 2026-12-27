@@ -12,8 +12,8 @@ import {
 } from '@/test/mocks/fixtures/order-tracking';
 
 const ORDER_TRACKING_QUERY = gql`
-  query OrderTracking($orderNumber: String!) {
-    orderTracking(orderNumber: $orderNumber) {
+  query OrderTracking($orderNumber: String!, $phoneLast4: String!) {
+    orderTracking(orderNumber: $orderNumber, phoneLast4: $phoneLast4) {
       orderNumber
       status
       createdAt
@@ -47,9 +47,9 @@ type OrderTrackingQueryData = {
   orderTracking: OrderTrackingFixture;
 };
 
-function useOrderTrackingProbe(orderNumber: string) {
+function useOrderTrackingProbe(orderNumber: string, phoneLast4 = '5678') {
   return useQuery<OrderTrackingQueryData>(ORDER_TRACKING_QUERY, {
-    variables: { orderNumber },
+    variables: { orderNumber, phoneLast4 },
     fetchPolicy: 'network-only',
   });
 }

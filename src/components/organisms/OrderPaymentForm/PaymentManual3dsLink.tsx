@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/atoms/Button';
 import { isAllowed3dsAuthorizeUri } from '@/lib/payment/authorizeUri';
-import { threeDSAutoRedirectStorageKey } from './Payment3dsAutoRedirect';
+import { markPayment3dsAutoRedirect } from './Payment3dsAutoRedirect';
 
 export type PaymentManual3dsLinkProps = {
   authorizeUri: string;
@@ -20,11 +20,7 @@ function navigateSameTab(authorizeUri: string, paymentId?: string): void {
     return;
   }
   if (paymentId) {
-    try {
-      sessionStorage.setItem(threeDSAutoRedirectStorageKey(paymentId), authorizeUri);
-    } catch {
-      // proceed with navigation; gate may fall back to memory in Payment3dsAutoRedirect
-    }
+    markPayment3dsAutoRedirect(paymentId, authorizeUri);
   }
   window.location.href = authorizeUri;
 }
@@ -73,6 +69,11 @@ export function PaymentManual3dsLink({
         href={authorizeUri}
         className="text-sm text-sop-secondary-500 underline underline-offset-4"
         rel="noopener noreferrer"
+        onClick={() => {
+          if (paymentId) {
+            markPayment3dsAutoRedirect(paymentId, authorizeUri);
+          }
+        }}
       >
         เปิดหน้ายืนยันธนาคารอีกครั้ง
       </a>
@@ -96,6 +97,11 @@ export function PaymentManual3dsLink({
         href={authorizeUri}
         className="text-sm text-sop-secondary-500 underline underline-offset-4"
         rel="noopener noreferrer"
+        onClick={() => {
+          if (paymentId) {
+            markPayment3dsAutoRedirect(paymentId, authorizeUri);
+          }
+        }}
       >
         เปิดลิงก์ชำระเงิน
       </a>

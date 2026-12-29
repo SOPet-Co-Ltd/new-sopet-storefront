@@ -15,6 +15,8 @@ SEO logic lives in `src/lib/seo/`, with root-level Next.js conventions (`robots.
 
 Site name/base URL resolve via `getSiteConfig()` from `NEXT_PUBLIC_SITE_NAME` / `NEXT_PUBLIC_BASE_URL`.
 
+**Streaming:** product, category and seller pages stream metadata into `<body>` for browsers. Google only accepts `rel="canonical"` in `<head>`, so `htmlLimitedBots` in `next.config.ts` (`src/lib/seo/html-limited-bots.ts`) adds Googlebot to the Next.js default list of crawlers that get metadata in `<head>`. To check a page, request it with a Googlebot user agent; "Test live URL" in Search Console uses a different one.
+
 Root metadata defaults (title template, `openGraph.siteName`, Google Search Console verification) are built by `buildRootMetadata()` in `src/app/layout.tsx`.
 
 ## Indexability rules

@@ -83,8 +83,8 @@ function CheckoutPageReset() {
           // Leaving checkout clears applied promos — also clear once-gate so a return
           // visit with the same cart can auto-apply again.
           clearAutoApplyAttempted();
-          // Leaving checkout abandons buy-now; the item was never added to cart.
-          clearBuyNowCheckout();
+          // Keep buy-now in sessionStorage so logo → Back still shows that item
+          // (iss-0107). Cart checkout without ?mode=buy-now still clears it below.
           // Login keeps the guest line pin. Any other leave ends this checkout.
           releaseCheckoutSelectionPinOnLeave();
         }

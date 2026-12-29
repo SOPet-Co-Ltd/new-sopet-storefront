@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { threeDSAutoRedirectStorageKey } from './Payment3dsAutoRedirect';
 import { PaymentManual3dsLink } from './PaymentManual3dsLink';
 
 const ALLOWED_URI = 'https://pay.omise.co/offsites/ofsp_test/pay';
@@ -45,5 +47,32 @@ describe('PaymentManual3dsLink', () => {
 
     expect(screen.getByRole('button', { name: 'ไปชำระเงิน' })).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+});
+
+describe('PaymentManual3dsLink 3DS gate', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+    document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
+  });
+
+  afterEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+    document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
+    vi.unstubAllGlobals();
+  });
+
+  it('compact pay button writes localStorage before navigating (iss-0101)', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('location', { href: 'https://shop.example/payment/pay-1' });
+
+    render(<PaymentManual3dsLink authorizeUri={ALLOWED_URI} paymentId="pay-1" variant="compact" />);
+
+    await user.click(screen.getByRole('button', { name: 'ไปชำระเงิน' }));
+
+    expect(localStorage.getItem(threeDSAutoRedirectStorageKey('pay-1'))).toBe(ALLOWED_URI);
+    expect(sessionStorage.getItem(threeDSAutoRedirectStorageKey('pay-1'))).toBe(ALLOWED_URI);
   });
 });

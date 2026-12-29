@@ -447,6 +447,7 @@ export function OrderPaymentForm({
 
         {afterReturn ? (
           <PaymentWaitingAfterReturnState
+            paymentId={payment.id}
             authorizeUri={authorizeUri}
             amountLabel={amountLabel}
             onCheckStatus={onCheckStatus}

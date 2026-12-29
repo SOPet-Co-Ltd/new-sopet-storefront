@@ -282,6 +282,7 @@ describe('buildProductJsonLd shipping and returns', () => {
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'TH' },
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',
+          handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 2, unitCode: 'DAY' },
           transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' },
         },
       },

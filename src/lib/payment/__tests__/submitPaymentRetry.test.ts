@@ -17,10 +17,12 @@ const context = {
 describe('submitPaymentRetry', () => {
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   afterEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('builds createPayment input aligned with submitCheckout mapping', () => {
@@ -130,8 +132,10 @@ describe('submitPaymentRetry', () => {
   it('clearPriorPayment3dsAutoRedirect removes the old one-shot key', () => {
     const key = threeDSAutoRedirectStorageKey('payment-old');
     sessionStorage.setItem(key, 'https://pay.omise.co/old');
+    localStorage.setItem(key, 'https://pay.omise.co/old');
     clearPriorPayment3dsAutoRedirect('payment-old');
     expect(sessionStorage.getItem(key)).toBeNull();
+    expect(localStorage.getItem(key)).toBeNull();
   });
 
   it('includes guestPayToken from sessionStorage when present', () => {

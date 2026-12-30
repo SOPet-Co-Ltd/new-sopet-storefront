@@ -116,6 +116,14 @@ const NOT_NATIONWIDE_DELIVERY = /เฉพาะ|(?:^|[^\u0e49])รับ(?:ส�
 /** Wording that makes a day range mean something other than calendar days in transit. */
 const NOT_TRANSIT_DAYS = /วัน\s*ทำการ|วันหยุด|เสาร์|เตรียม/;
 
+/**
+ * Days from order to handing the parcel to the carrier. 0: a paid order the shop confirms before
+ * the daily cut-off (home FAQ) ships that day. 2: the longest normal wait, from Saturday after
+ * the cut-off to Monday, because the delivery option says Sunday parcels go out on Monday.
+ * Sopet is the only store; a second one needs its own value.
+ */
+const HANDLING_DAYS = { minValue: 0, maxValue: 2 };
+
 function getOptionText(option: JsonLdShippingOption): string {
   return `${option.name} ${option.description ?? ''}`;
 }
@@ -143,6 +151,11 @@ function buildDeliveryTime(option: JsonLdShippingOption): Record<string, unknown
 
   return {
     '@type': 'ShippingDeliveryTime',
+    handlingTime: {
+      '@type': 'QuantitativeValue',
+      ...HANDLING_DAYS,
+      unitCode: 'DAY',
+    },
     transitTime: {
       '@type': 'QuantitativeValue',
       ...first,

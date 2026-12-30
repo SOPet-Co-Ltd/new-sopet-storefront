@@ -192,7 +192,7 @@ describe('HomePage', () => {
     renderHomePage();
 
     expect(
-      await screen.findByRole('heading', { name: 'หมวดหมู่สินค้า' }, dynamicSection),
+      await screen.findByRole('heading', { name: 'เลือกซื้อตามหมวดหมู่' }, dynamicSection),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole('heading', { name: 'สินค้าแนะนำ' }, dynamicSection),
@@ -302,9 +302,9 @@ describe('HomePage', () => {
     const headings = await screen.findAllByRole('heading');
     const mainContentHeadings = headings
       .map((heading) => heading.textContent)
-      .filter((text) => ['สินค้าแนะนำ', 'หมวดหมู่สินค้า', 'ซื้อล่าสุด'].includes(text ?? ''));
+      .filter((text) => ['สินค้าแนะนำ', 'เลือกซื้อตามหมวดหมู่', 'ซื้อล่าสุด'].includes(text ?? ''));
 
-    expect(mainContentHeadings).toEqual(['ซื้อล่าสุด', 'หมวดหมู่สินค้า', 'สินค้าแนะนำ']);
+    expect(mainContentHeadings).toEqual(['ซื้อล่าสุด', 'เลือกซื้อตามหมวดหมู่', 'สินค้าแนะนำ']);
   });
 
   it('does not render coupon section or links', async () => {

@@ -2,6 +2,8 @@ import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   Payment3dsAutoRedirect,
+  clearPayment3dsAutoRedirect,
+  markPayment3dsAutoRedirect,
   resetPayment3dsAutoRedirectMemory,
   threeDSAutoRedirectStorageKey,
 } from './Payment3dsAutoRedirect';
@@ -10,12 +12,20 @@ const PAYMENT_ID = 'pay-111';
 const AUTHORIZE_URI = 'https://pay.omise.co/offsites/ofsp_test/pay';
 const OTHER_URI = 'https://pay.omise.co/offsites/ofsp_test/pay-other';
 
+function cookieValue(): string | undefined {
+  return document.cookie
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith('sopet_3ds='));
+}
+
 describe('Payment3dsAutoRedirect', () => {
   const navigate = vi.fn();
 
   beforeEach(() => {
     vi.restoreAllMocks();
     sessionStorage.clear();
+    localStorage.clear();
     resetPayment3dsAutoRedirectMemory();
     document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
     navigate.mockReset();
@@ -24,6 +34,7 @@ describe('Payment3dsAutoRedirect', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     sessionStorage.clear();
+    localStorage.clear();
     resetPayment3dsAutoRedirectMemory();
     document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
   });
@@ -46,6 +57,7 @@ describe('Payment3dsAutoRedirect', () => {
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith(AUTHORIZE_URI);
     expect(sessionStorage.getItem(threeDSAutoRedirectStorageKey(PAYMENT_ID))).toBe(AUTHORIZE_URI);
+    expect(localStorage.getItem(threeDSAutoRedirectStorageKey(PAYMENT_ID))).toBe(AUTHORIZE_URI);
   });
 
   it('cookie mark without sessionStorage does not redirect again (iss-0101)', () => {
@@ -68,6 +80,7 @@ describe('Payment3dsAutoRedirect', () => {
 
     navigate.mockReset();
     sessionStorage.clear();
+    localStorage.clear();
     resetPayment3dsAutoRedirectMemory();
 
     render(
@@ -80,6 +93,34 @@ describe('Payment3dsAutoRedirect', () => {
     );
     expect(navigate).not.toHaveBeenCalled();
     document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
+  });
+
+  it('localStorage mark without sessionStorage or cookie does not redirect again (iss-0101)', () => {
+    render(
+      <Payment3dsAutoRedirect
+        paymentId={PAYMENT_ID}
+        status="pending"
+        authorizeUri={AUTHORIZE_URI}
+        navigate={navigate}
+      />,
+    );
+    expect(navigate).toHaveBeenCalledTimes(1);
+
+    navigate.mockReset();
+    sessionStorage.clear();
+    resetPayment3dsAutoRedirectMemory();
+    document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
+    expect(localStorage.getItem(threeDSAutoRedirectStorageKey(PAYMENT_ID))).toBe(AUTHORIZE_URI);
+
+    render(
+      <Payment3dsAutoRedirect
+        paymentId={PAYMENT_ID}
+        status="pending"
+        authorizeUri={AUTHORIZE_URI}
+        navigate={navigate}
+      />,
+    );
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('does not auto-redirect from inside an iframe (iss-0101)', () => {
@@ -186,7 +227,7 @@ describe('Payment3dsAutoRedirect', () => {
     expect(sessionStorage.getItem(threeDSAutoRedirectStorageKey(PAYMENT_ID))).toBe(AUTHORIZE_URI);
   });
 
-  it('changed authorizeUri on same paymentId allows a new auto-redirect', () => {
+  it('does not replay 3DS when authorizeUri changes on the same paymentId (iss-0101)', () => {
     sessionStorage.setItem(threeDSAutoRedirectStorageKey(PAYMENT_ID), AUTHORIZE_URI);
 
     render(
@@ -198,8 +239,59 @@ describe('Payment3dsAutoRedirect', () => {
       />,
     );
 
-    expect(navigate).toHaveBeenCalledWith(OTHER_URI);
-    expect(sessionStorage.getItem(threeDSAutoRedirectStorageKey(PAYMENT_ID))).toBe(OTHER_URI);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('markPayment3dsAutoRedirect writes localStorage so a later remount skips (iss-0101)', () => {
+    markPayment3dsAutoRedirect(PAYMENT_ID, AUTHORIZE_URI);
+    sessionStorage.clear();
+    resetPayment3dsAutoRedirectMemory();
+    document.cookie = 'sopet_3ds=; Path=/; Max-Age=0';
+
+    render(
+      <Payment3dsAutoRedirect
+        paymentId={PAYMENT_ID}
+        status="pending"
+        authorizeUri={AUTHORIZE_URI}
+        navigate={navigate}
+      />,
+    );
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('clearPayment3dsAutoRedirect drops localStorage so a new attempt can redirect', () => {
+    markPayment3dsAutoRedirect(PAYMENT_ID, AUTHORIZE_URI);
+    clearPayment3dsAutoRedirect(PAYMENT_ID);
+    expect(localStorage.getItem(threeDSAutoRedirectStorageKey(PAYMENT_ID))).toBeNull();
+    expect(sessionStorage.getItem(threeDSAutoRedirectStorageKey(PAYMENT_ID))).toBeNull();
+    expect(cookieValue()).toBeUndefined();
+
+    render(
+      <Payment3dsAutoRedirect
+        paymentId={PAYMENT_ID}
+        status="pending"
+        authorizeUri={AUTHORIZE_URI}
+        navigate={navigate}
+      />,
+    );
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes SameSite=None cookie on https so ACS POST return still sends the mark (iss-0101)', () => {
+    vi.spyOn(window, 'location', 'get').mockReturnValue({
+      ...window.location,
+      protocol: 'https:',
+    } as Location);
+
+    const cookieSpy = vi.spyOn(document, 'cookie', 'set');
+    markPayment3dsAutoRedirect(PAYMENT_ID, AUTHORIZE_URI);
+
+    expect(cookieSpy).toHaveBeenCalled();
+    const assigned = cookieSpy.mock.calls.map((call) => String(call[0])).join(';');
+    expect(assigned).toMatch(/SameSite=None/i);
+    expect(assigned).toMatch(/Secure/i);
   });
 
   it('does not redirect when status is not pending', () => {

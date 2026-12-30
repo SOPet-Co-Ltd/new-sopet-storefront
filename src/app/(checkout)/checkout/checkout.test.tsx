@@ -17,6 +17,7 @@ import {
 } from '@/lib/providers/CheckoutProvider';
 import { SESSION_ID_COOKIE } from '@/lib/session';
 import { createApolloTestWrapper } from '@/test/createApolloTestWrapper';
+import { getBuyNowCheckout, setBuyNowCheckout } from '@/lib/checkout/buyNowCheckout';
 import { setPendingCheckout } from '@/lib/checkout/pendingCheckout';
 import { markPaymentOrderCompleted } from '@/lib/payment/paymentRouteClosed';
 import { sampleCart } from '@/test/mocks/fixtures/cart';
@@ -43,13 +44,14 @@ vi.mock('@/components/sections/CheckoutSection/useCheckoutSubmit', async (import
 });
 
 const mockReplace = vi.fn();
+const checkoutSearchParams = vi.hoisted(() => ({ current: new URLSearchParams() }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
     replace: mockReplace,
     push: vi.fn(),
   }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => checkoutSearchParams.current,
   usePathname: () => '/checkout',
 }));
 
@@ -124,6 +126,7 @@ describe('CheckoutPage', () => {
   beforeEach(() => {
     document.cookie = `${SESSION_ID_COOKIE}=${TEST_SESSION_ID}; path=/`;
     sessionStorage.clear();
+    checkoutSearchParams.current = new URLSearchParams();
     mockReplace.mockReset();
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
@@ -284,6 +287,58 @@ describe('CheckoutPage', () => {
 
     expect(await screen.findByTestId('checkout-processing-shield')).toBeInTheDocument();
     expect(screen.getByTestId('checkout-page')).not.toHaveAttribute('inert');
+  });
+
+  /**
+   * iss-0107: logo → home → Back swapped buy-now for cart items because leaving
+   * checkout cleared sessionStorage. Back must still see the buy-now payload.
+   */
+  it('keeps the buy-now item after leaving checkout so Back does not show the cart', async () => {
+    checkoutSearchParams.current = new URLSearchParams('mode=buy-now');
+    setBuyNowCheckout({
+      productId: 'prod-groom',
+      variantId: 'var-groom',
+      quantity: 1,
+      price: 199,
+      compareAtPrice: null,
+      productName: 'Gentle Grooming Kit',
+      productSlug: 'gentle-grooming-kit',
+      thumbnailUrl: null,
+      storeId: 'store-groom',
+      storeName: 'Groom Shop',
+      storeSlug: 'groom-shop',
+      sku: 'GROOM-82',
+      stockQuantity: 10,
+      optionsJson: null,
+    });
+
+    const { unmount } = render(
+      <MockedProvider
+        mocks={[
+          {
+            request: { query: CartDocument, variables: { sessionId: TEST_SESSION_ID } },
+            result: { data: { cart: sampleCart } },
+            maxUsageCount: 10,
+          },
+        ]}
+      >
+        <CartProvider>
+          <CheckoutProvider>
+            <CheckoutPage />
+          </CheckoutProvider>
+        </CartProvider>
+      </MockedProvider>,
+    );
+
+    expect(await screen.findByTestId('checkout-page')).toBeInTheDocument();
+    expect(getBuyNowCheckout()?.productName).toBe('Gentle Grooming Kit');
+
+    unmount();
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(getBuyNowCheckout()?.productName).toBe('Gentle Grooming Kit');
   });
 });
 

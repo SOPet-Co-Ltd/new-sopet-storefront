@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots';
 import { getBeamConnectSrcOrigins } from './src/lib/config';
 import nextConfig, { buildProductionCsp } from './next.config';
 
@@ -20,6 +21,38 @@ describe('next.config redirects', () => {
         },
       ]),
     );
+  });
+});
+
+describe('next.config htmlLimitedBots', () => {
+  const GOOGLEBOT_MOBILE =
+    'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+
+  it('sends metadata in <head> to Googlebot, which the Next.js default list leaves out', () => {
+    expect(nextConfig.htmlLimitedBots?.test(GOOGLEBOT_MOBILE)).toBe(true);
+    // When this fails, Next.js covers Googlebot itself and the override can be removed.
+    expect(HTML_LIMITED_BOT_UA_RE.test(GOOGLEBOT_MOBILE)).toBe(false);
+  });
+
+  it('keeps the whole Next.js default list', () => {
+    expect(nextConfig.htmlLimitedBots?.source).toContain(HTML_LIMITED_BOT_UA_RE.source);
+  });
+
+  it.each([
+    'Google-InspectionTool/1.0',
+    'bingbot/2.0',
+    'facebookexternalhit/1.1',
+    'Twitterbot/1.0',
+  ])('keeps the Next.js default crawler %s', (userAgent) => {
+    expect(nextConfig.htmlLimitedBots?.test(userAgent)).toBe(true);
+  });
+
+  it.each([
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/14.20.0',
+  ])('keeps streaming for shoppers: %s', (userAgent) => {
+    expect(nextConfig.htmlLimitedBots?.test(userAgent)).toBe(false);
   });
 });
 

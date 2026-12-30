@@ -1,5 +1,5 @@
 import type { PaymentRetrySubmitInput } from '@/components/organisms/OrderPaymentForm/PaymentRetryPanel';
-import { threeDSAutoRedirectStorageKey } from '@/components/organisms/OrderPaymentForm/Payment3dsAutoRedirect';
+import { clearPayment3dsAutoRedirect } from '@/components/organisms/OrderPaymentForm/Payment3dsAutoRedirect';
 import type { CreatePaymentSubmitInput } from '@/lib/checkout/submitCheckout';
 import { persistGuestPayToken, resolveGuestPayToken } from '@/lib/payment/guestPayToken';
 import {
@@ -89,11 +89,7 @@ export function resolveNewPaymentId(
 
 /** Clear one-shot gate for the abandoned paymentId so it cannot linger. */
 export function clearPriorPayment3dsAutoRedirect(paymentId: string): void {
-  try {
-    sessionStorage.removeItem(threeDSAutoRedirectStorageKey(paymentId));
-  } catch {
-    // sessionStorage unavailable — new paymentId still uses a distinct key
-  }
+  clearPayment3dsAutoRedirect(paymentId);
 }
 
 /** After retry createPayment, mirror guest pay token under the new payment id. */

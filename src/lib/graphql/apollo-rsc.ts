@@ -15,6 +15,40 @@ const FORWARDED_FOR_HEADER = 'x-forwarded-for';
 const REAL_IP_HEADER = 'x-real-ip';
 const REQUEST_ID_HEADER = 'x-request-id';
 
+export const DEFAULT_GRAPHQL_SSR_TIMEOUT_MS = 4000;
+
+/**
+ * Returns the SSR GraphQL fetch timeout in ms. Defaults to 4000 ms so a hung
+ * backend or Cloudflare 522 degrades cleanly via runSsrPreloadQueries instead
+ * of hanging SSR responses. Override with GRAPHQL_SSR_TIMEOUT_MS.
+ */
+export function getGraphqlSsrTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.GRAPHQL_SSR_TIMEOUT_MS?.trim();
+  if (!raw) {
+    return DEFAULT_GRAPHQL_SSR_TIMEOUT_MS;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return DEFAULT_GRAPHQL_SSR_TIMEOUT_MS;
+  }
+  return Math.floor(parsed);
+}
+
+/**
+ * Builds an AbortSignal that aborts after timeoutMs, composed with an optional
+ * upstream signal so caller cancellations are still respected.
+ */
+export function createTimeoutSignal(
+  timeoutMs: number,
+  upstreamSignal?: AbortSignal | null,
+): AbortSignal {
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  if (!upstreamSignal) {
+    return timeoutSignal;
+  }
+  return AbortSignal.any([upstreamSignal, timeoutSignal]);
+}
+
 function firstHop(value: string | null): string | null {
   const hop = value?.split(',')[0]?.trim() ?? '';
   return hop || null;
@@ -56,7 +90,8 @@ function makeRscApolloClient(): ApolloClient {
         for (const [key, value] of Object.entries(extra)) {
           headers.set(key, value);
         }
-        return fetch(uri, { ...options, headers });
+        const signal = createTimeoutSignal(getGraphqlSsrTimeoutMs(), options?.signal);
+        return fetch(uri, { ...options, headers, signal });
       },
     }),
   });

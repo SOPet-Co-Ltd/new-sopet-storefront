@@ -265,7 +265,7 @@ export function useCheckoutSubmit(
           orderId: result.orderId,
           orderNumber: result.orderNumber,
         });
-        // Buy-now: keep session payload until checkout unmounts (CheckoutPageReset)
+        // Buy-now: keep session payload until a later cart checkout (?mode omitted)
         // so the summary does not flash the account cart before navigation.
         if (!isBuyNow) {
           await reconcilePinnedCart();

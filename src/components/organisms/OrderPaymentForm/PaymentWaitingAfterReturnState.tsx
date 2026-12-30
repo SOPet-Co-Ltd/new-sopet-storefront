@@ -10,6 +10,7 @@ import { PaymentStatusCheckButton } from './PaymentStatusCheckButton';
 const WAITING_COPY = 'กำลังยืนยันการชำระเงิน...';
 
 export type PaymentWaitingAfterReturnStateProps = {
+  paymentId?: string;
   authorizeUri: string;
   amountLabel: string;
   onCheckStatus?: () => void | Promise<unknown>;
@@ -20,6 +21,7 @@ export type PaymentWaitingAfterReturnStateProps = {
 };
 
 export function PaymentWaitingAfterReturnState({
+  paymentId,
   authorizeUri,
   amountLabel,
   onCheckStatus,
@@ -47,7 +49,11 @@ export function PaymentWaitingAfterReturnState({
           <p className="text-sm text-gray-500" aria-live="polite" aria-atomic="true">
             {WAITING_COPY}
           </p>
-          <PaymentManual3dsLink authorizeUri={authorizeUri} variant="secondary" />
+          <PaymentManual3dsLink
+            authorizeUri={authorizeUri}
+            paymentId={paymentId}
+            variant="secondary"
+          />
         </div>
       </div>
 

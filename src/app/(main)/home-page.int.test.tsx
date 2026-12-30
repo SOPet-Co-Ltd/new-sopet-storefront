@@ -54,7 +54,7 @@ describe('Home SSR reconciliation', () => {
     expect(screen.getByText('อาหารสุนัข')).toBeInTheDocument();
     expect(
       screen
-        .queryByText('หมวดหมู่สินค้า')
+        .queryByText('เลือกซื้อตามหมวดหมู่')
         ?.closest('section')
         ?.querySelector('[aria-hidden="true"]'),
     ).toBeNull();

@@ -28,15 +28,16 @@ export function CategoryCard({ category }: CategoryCardProps) {
   return (
     <Link
       href={href}
-      className="relative flex h-16 w-full flex-row items-stretch overflow-hidden rounded-sop-20 border border-sop-additionalblue-200 bg-sop-additionalblue-100 transition-opacity hover:opacity-90"
+      className="relative isolate flex h-16 w-full flex-row items-stretch overflow-hidden rounded-sop-20 border border-sop-additionalblue-200 bg-sop-additionalblue-100 transition-opacity hover:opacity-90"
       aria-label={`ดูหมวดหมู่ ${category.name}`}
       onMouseEnter={handlePrefetch}
       onFocus={handlePrefetch}
     >
-      <span className="w-[70%] min-w-0 self-center pl-5 sop-body-sm-medium text-sop-neutral-gray-200 line-clamp-2">
+      <div className="pointer-events-none absolute -right-10.75 -bottom-10.75 z-0 h-21.5 w-21.5 rounded-full bg-sop-neutral-orangealpha-300" />
+      <span className="relative z-10 w-[70%] min-w-0 self-center pl-5 sop-body-sm-medium text-sop-neutral-gray-200 line-clamp-2">
         {category.name}
       </span>
-      <div className="relative h-full w-[30%] shrink-0">
+      <div className="relative z-10 h-full w-[30%] shrink-0">
         <Image
           loading="lazy"
           src={imageSrc}
@@ -47,7 +48,6 @@ export function CategoryCard({ category }: CategoryCardProps) {
           onError={() => setImageError(true)}
         />
       </div>
-      <div className="absolute -right-10.75 -bottom-10.75 h-21.5 w-21.5 rounded-full bg-sop-neutral-orangealpha-300"></div>
     </Link>
   );
 }

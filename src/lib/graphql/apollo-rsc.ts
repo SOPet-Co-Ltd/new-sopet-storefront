@@ -5,6 +5,7 @@ import {
   registerApolloClient,
 } from '@apollo/client-integration-nextjs';
 import { headers as nextHeaders } from 'next/headers';
+import { buildBffSignatureHeaders } from '@/lib/auth/bff-signature';
 import { buildGraphqlSsrBypassHeaders, GRAPHQL_URL } from '@/lib/config';
 import { typePolicies } from '@/lib/graphql/cachePolicies';
 import { fragmentRegistry } from '@/lib/graphql/fragmentRegistry';
@@ -73,6 +74,12 @@ function buildRscUpstreamHeaders(headerStore: Headers): Record<string, string> {
   return out;
 }
 
+function resolveRequestUrl(uri: RequestInfo | URL): string {
+  if (typeof uri === 'string') return uri;
+  if (uri instanceof URL) return uri.toString();
+  return uri.url;
+}
+
 /**
  * ISR-safe fetch wrapper for public catalog/SEO RSC queries.
  * Intentionally does NOT call `next/headers()` so Next.js can statically cache
@@ -83,10 +90,16 @@ export function createPublicRscFetch(
 ): typeof fetch {
   return async (uri, options) => {
     const signal = createTimeoutSignal(getGraphqlSsrTimeoutMs(), options?.signal);
+    const headers = new Headers(options?.headers);
+    const sigHeaders = buildBffSignatureHeaders(options?.method ?? 'POST', resolveRequestUrl(uri));
+    for (const [key, value] of Object.entries(sigHeaders)) {
+      headers.set(key, value);
+    }
     const existingNext = (options as (RequestInit & { next?: Record<string, unknown> }) | undefined)
       ?.next;
     return fetch(uri, {
       ...options,
+      headers,
       signal,
       ...(existingNext ? {} : { next: { revalidate: revalidateSeconds } }),
     } as RequestInit);
@@ -119,7 +132,11 @@ function makeRscApolloClient(): ApolloClient {
           extra = {};
         }
         const headers = new Headers(options?.headers);
-        for (const [key, value] of Object.entries(extra)) {
+        const sigHeaders = buildBffSignatureHeaders(
+          options?.method ?? 'POST',
+          resolveRequestUrl(uri),
+        );
+        for (const [key, value] of Object.entries({ ...extra, ...sigHeaders })) {
           headers.set(key, value);
         }
         const signal = createTimeoutSignal(getGraphqlSsrTimeoutMs(), options?.signal);

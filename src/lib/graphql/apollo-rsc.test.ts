@@ -90,4 +90,20 @@ describe('createPublicRscFetch', () => {
     expect(init.next).toEqual({ revalidate: DEFAULT_PUBLIC_REVALIDATE_SECONDS });
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
+
+  it('attaches HMAC signature headers per request when BFF_SIGNING_SECRET is set', async () => {
+    vi.stubEnv('BFF_SIGNING_SECRET', 'rsc-hmac-secret');
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const publicFetch = createPublicRscFetch();
+    await publicFetch('https://api.example.com/graphql', { method: 'POST' });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const headers = init.headers as Headers;
+    expect(headers.get('x-sopet-ts')).toMatch(/^\d+$/);
+    expect(headers.get('x-sopet-nonce')).toBeTruthy();
+    expect(headers.get('x-sopet-sig')).toMatch(/^[0-9a-f]{64}$/);
+    vi.unstubAllEnvs();
+  });
 });

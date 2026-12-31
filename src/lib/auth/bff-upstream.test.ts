@@ -136,5 +136,20 @@ describe('getGraphqlBffTimeoutMs / forwardGraphql', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.headers as Record<string, string>).not.toHaveProperty('x-sopet-sig');
+  });
+
+  it('attaches HMAC signature headers when BFF_SIGNING_SECRET is configured', async () => {
+    vi.stubEnv('BFF_SIGNING_SECRET', 'storefront-hmac-secret');
+    const fetchMock = vi.fn(async () => new Response('{"data":{}}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await forwardGraphql('{"query":"{ __typename }"}');
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect(headers['x-sopet-ts']).toMatch(/^\d+$/);
+    expect(headers['x-sopet-nonce']).toBeTruthy();
+    expect(headers['x-sopet-sig']).toMatch(/^[0-9a-f]{64}$/);
   });
 });

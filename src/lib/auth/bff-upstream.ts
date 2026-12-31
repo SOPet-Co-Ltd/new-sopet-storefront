@@ -1,3 +1,4 @@
+import { buildBffSignatureHeaders } from '@/lib/auth/bff-signature';
 import { buildGraphqlSsrBypassHeaders, getGraphqlSsrBypassSecret } from '@/lib/config';
 
 const DEFAULT_UPSTREAM = 'http://localhost:3002/graphql';
@@ -104,16 +105,18 @@ export async function forwardGraphql(
   incomingRequest?: Request,
   options?: UpstreamHeaderOptions,
 ): Promise<{ response: Response; json: GraphQLJson }> {
+  const upstreamUrl = getUpstreamGraphqlUrl();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...buildGraphqlSsrBypassHeaders(getGraphqlSsrBypassSecret()),
+    ...buildBffSignatureHeaders('POST', upstreamUrl),
     ...buildUpstreamRequestHeaders(incomingRequest, options),
   };
   if (accessToken) {
     headers.authorization = `Bearer ${accessToken}`;
   }
 
-  const response = await fetch(getUpstreamGraphqlUrl(), {
+  const response = await fetch(upstreamUrl, {
     method: 'POST',
     headers,
     body,

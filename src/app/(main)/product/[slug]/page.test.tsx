@@ -14,6 +14,9 @@ vi.mock('@/lib/graphql/apollo-rsc', () => ({
   getClient: () => ({
     query: queryMock,
   }),
+  getPublicClient: () => ({
+    query: queryMock,
+  }),
 }));
 
 vi.mock('next/navigation', () => ({

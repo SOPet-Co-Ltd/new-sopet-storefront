@@ -137,15 +137,19 @@ describe('next.config images', () => {
     expect(nextConfig.images?.unoptimized).toBe(true);
   });
 
-  it('allows local MinIO (OrbStack) private IPs for next/image', () => {
-    expect(nextConfig.images?.dangerouslyAllowLocalIP).toBe(true);
-    expect(nextConfig.images?.remotePatterns).toEqual(
+  it('disables dangerouslyAllowLocalIP and omits local MinIO patterns outside development', () => {
+    expect(nextConfig.images?.dangerouslyAllowLocalIP).toBe(false);
+    expect(nextConfig.images?.remotePatterns).not.toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          protocol: 'http',
           hostname: 'minio.sopet-backend.orb.local',
-          port: '9000',
-          pathname: '/sopet-ecommerce-files/**',
+        }),
+      ]),
+    );
+    expect(nextConfig.images?.remotePatterns).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          hostname: 'localhost',
         }),
       ]),
     );

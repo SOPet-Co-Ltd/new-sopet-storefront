@@ -5,7 +5,7 @@ import {
   type ProductsQuery,
   type StoreBySlugQuery,
 } from '@/lib/graphql/generated/graphql';
-import { getClient } from '@/lib/graphql/apollo-rsc';
+import { getPublicClient } from '@/lib/graphql/apollo-rsc';
 import {
   buildProductsListingVariables,
   buildSellerStorefrontVariables,
@@ -56,7 +56,7 @@ export default async function SellerPage({ params }: Props) {
   let initialTotalPages: number | undefined;
 
   const preload = await runSsrPreloadQueries('seller', async () => {
-    const storeResult = await getClient().query({
+    const storeResult = await getPublicClient().query({
       query: StoreBySlugDocument,
       variables: storeVariables,
     });
@@ -69,7 +69,7 @@ export default async function SellerPage({ params }: Props) {
         storeId: store.id,
         page: 1,
       });
-      const productsResult = await getClient().query({
+      const productsResult = await getPublicClient().query({
         query: ProductsDocument,
         variables: productsVars,
       });

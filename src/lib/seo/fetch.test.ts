@@ -19,6 +19,7 @@ vi.mock('@/lib/graphql/apollo-rsc', async () => {
 
   return {
     getClient: () => client,
+    getPublicClient: () => client,
     query: client.query.bind(client),
     PreloadQuery: ({ children }: { children: ReactNode }) => children,
   };

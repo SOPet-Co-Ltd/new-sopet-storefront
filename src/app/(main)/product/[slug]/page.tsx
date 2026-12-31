@@ -11,7 +11,7 @@ import {
   type ProductByIdQuery,
   type ProductReviewsQuery,
 } from '@/lib/graphql/generated/graphql';
-import { getClient } from '@/lib/graphql/apollo-rsc';
+import { getPublicClient } from '@/lib/graphql/apollo-rsc';
 import {
   buildProductByIdVariables,
   buildProductByPathVariables,
@@ -43,7 +43,7 @@ type ProductDetail = NonNullable<ProductByIdQuery['product']>;
 /** Deduped across generateMetadata + page in the same RSC request. */
 const loadProductByPath = cache(async (path: string) => {
   return runSsrPreloadQueries('product-by-path', async () => {
-    const result = await getClient().query({
+    const result = await getPublicClient().query({
       query: ProductByPathDocument,
       variables: buildProductByPathVariables({ path }),
     });
@@ -53,7 +53,7 @@ const loadProductByPath = cache(async (path: string) => {
 
 const loadProductById = cache(async (id: string) => {
   return runSsrPreloadQueries('product-by-id', async () => {
-    const result = await getClient().query({
+    const result = await getPublicClient().query({
       query: ProductByIdDocument,
       variables: buildProductByIdVariables({ id }),
     });
@@ -171,7 +171,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
   const [reviewsPreload, categories, shippingOptions] = await Promise.all([
     runSsrPreloadQueries('product-reviews', async () => {
-      const result = await getClient().query({
+      const result = await getPublicClient().query({
         query: ProductReviewsDocument,
         variables: { productId: product.id, page: 1, limit: PRODUCT_REVIEWS_INITIAL_LIMIT },
       });

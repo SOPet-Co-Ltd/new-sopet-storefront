@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildUpstreamRequestHeaders,
+  DEFAULT_GRAPHQL_BFF_TIMEOUT_MS,
+  forwardGraphql,
+  getGraphqlBffTimeoutMs,
   getIncomingClientIp,
   harvestAuthTokens,
   redactAuthTokens,
@@ -109,5 +112,29 @@ describe('redactAuthTokens', () => {
         customer: { id: '1' },
       },
     });
+  });
+});
+
+describe('getGraphqlBffTimeoutMs / forwardGraphql', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('defaults timeout to 15000 ms and respects positive override', () => {
+    expect(DEFAULT_GRAPHQL_BFF_TIMEOUT_MS).toBe(15_000);
+    expect(getGraphqlBffTimeoutMs({})).toBe(15_000);
+    expect(getGraphqlBffTimeoutMs({ GRAPHQL_BFF_TIMEOUT_MS: '5000' })).toBe(5000);
+    expect(getGraphqlBffTimeoutMs({ GRAPHQL_BFF_TIMEOUT_MS: '-1' })).toBe(15_000);
+  });
+
+  it('attaches an AbortSignal timeout when forwarding GraphQL requests', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"data":{}}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await forwardGraphql('{"query":"{ __typename }"}');
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 });

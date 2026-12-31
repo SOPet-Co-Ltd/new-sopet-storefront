@@ -24,22 +24,26 @@ function cdnRemotePattern(cdnUrl: string): RemotePattern | null {
 }
 
 function imageRemotePatterns(): RemotePattern[] {
+  const isDev = process.env.NODE_ENV === 'development';
   const patterns: RemotePattern[] = [
-    // Local MinIO accessed directly from browser
-    {
-      protocol: 'http',
-      hostname: 'localhost',
-      port: '9000',
-      pathname: '/sopet-ecommerce-files/**',
-    },
-
-    // Local MinIO internal hostname
-    {
-      protocol: 'http',
-      hostname: 'minio.sopet-backend.orb.local',
-      port: '9000',
-      pathname: '/sopet-ecommerce-files/**',
-    },
+    ...(isDev
+      ? ([
+          // Local MinIO accessed directly from browser (development only)
+          {
+            protocol: 'http',
+            hostname: 'localhost',
+            port: '9000',
+            pathname: '/sopet-ecommerce-files/**',
+          },
+          // Local MinIO internal hostname (development only)
+          {
+            protocol: 'http',
+            hostname: 'minio.sopet-backend.orb.local',
+            port: '9000',
+            pathname: '/sopet-ecommerce-files/**',
+          },
+        ] as RemotePattern[])
+      : []),
     {
       protocol: 'https',
       hostname: 'images.unsplash.com',
@@ -155,7 +159,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     qualities: [75, 85],
-    dangerouslyAllowLocalIP: true,
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === 'development',
     remotePatterns: imageRemotePatterns(),
     dangerouslyAllowSVG: true,
     contentDispositionType: 'attachment',

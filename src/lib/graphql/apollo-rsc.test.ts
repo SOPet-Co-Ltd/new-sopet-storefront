@@ -11,10 +11,20 @@ vi.mock('@apollo/client-integration-nextjs', () => ({
 }));
 
 import {
+  createPublicRscFetch,
   createTimeoutSignal,
   DEFAULT_GRAPHQL_SSR_TIMEOUT_MS,
+  DEFAULT_PUBLIC_REVALIDATE_SECONDS,
   getGraphqlSsrTimeoutMs,
 } from '@/lib/graphql/apollo-rsc';
+
+const mockHeaders = vi.fn(() => {
+  throw new Error('next/headers must not be called by public ISR fetch');
+});
+
+vi.mock('next/headers', () => ({
+  headers: () => mockHeaders(),
+}));
 
 describe('getGraphqlSsrTimeoutMs', () => {
   it('returns the default 4000 ms when env var is unset or blank', () => {
@@ -58,5 +68,26 @@ describe('createTimeoutSignal', () => {
     controller.abort(reason);
     expect(signal.aborted).toBe(true);
     expect(signal.reason).toBe(reason);
+  });
+});
+
+describe('createPublicRscFetch', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    mockHeaders.mockClear();
+  });
+
+  it('does not call next/headers and applies revalidate + timeout signal', async () => {
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const publicFetch = createPublicRscFetch();
+    await publicFetch('https://api.example.com/graphql', { method: 'POST' });
+
+    expect(mockHeaders).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit & { next?: unknown }];
+    expect(init.next).toEqual({ revalidate: DEFAULT_PUBLIC_REVALIDATE_SECONDS });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 });

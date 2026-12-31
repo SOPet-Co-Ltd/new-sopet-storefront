@@ -84,6 +84,20 @@ export function buildUpstreamRequestHeaders(
   return headers;
 }
 
+export const DEFAULT_GRAPHQL_BFF_TIMEOUT_MS = 15_000;
+
+export function getGraphqlBffTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.GRAPHQL_BFF_TIMEOUT_MS?.trim();
+  if (!raw) {
+    return DEFAULT_GRAPHQL_BFF_TIMEOUT_MS;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return DEFAULT_GRAPHQL_BFF_TIMEOUT_MS;
+  }
+  return Math.floor(parsed);
+}
+
 export async function forwardGraphql(
   body: string,
   accessToken?: string,
@@ -103,6 +117,7 @@ export async function forwardGraphql(
     method: 'POST',
     headers,
     body,
+    signal: AbortSignal.timeout(getGraphqlBffTimeoutMs()),
   });
 
   const raw = await response.text();

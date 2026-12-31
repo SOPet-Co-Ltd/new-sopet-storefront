@@ -19,13 +19,43 @@ import {
   refreshTokensUpstream,
 } from '@/lib/auth/bff-upstream';
 
+const MAX_BFF_BODY_BYTES = 10 * 1024 * 1024;
+
 export async function POST(request: Request) {
   const csrfError = assertSameOrigin(request);
   if (csrfError) {
     return csrfError;
   }
 
+  const contentLength = Number(request.headers.get('content-length'));
+  if (Number.isFinite(contentLength) && contentLength > MAX_BFF_BODY_BYTES) {
+    return NextResponse.json(
+      {
+        errors: [
+          {
+            message: 'Request body too large',
+            extensions: { code: 'PAYLOAD_TOO_LARGE' },
+          },
+        ],
+      },
+      { status: 413 },
+    );
+  }
+
   const rawBody = await request.text();
+  if (Buffer.byteLength(rawBody, 'utf8') > MAX_BFF_BODY_BYTES) {
+    return NextResponse.json(
+      {
+        errors: [
+          {
+            message: 'Request body too large',
+            extensions: { code: 'PAYLOAD_TOO_LARGE' },
+          },
+        ],
+      },
+      { status: 413 },
+    );
+  }
   const sessionHolder = NextResponse.json({});
   const sessionId = await ensureSessionIdCookie(sessionHolder, request);
   const body = injectSessionIdIntoGraphqlBody(rawBody, sessionId);

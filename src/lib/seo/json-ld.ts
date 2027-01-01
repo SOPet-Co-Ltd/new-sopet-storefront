@@ -448,3 +448,145 @@ export function buildCollectionPageJsonLd(options: {
     url: options.url,
   };
 }
+
+const CUSTOM_JSON_LD_MAX_BLOCKS = 5;
+const CUSTOM_JSON_LD_MAX_DEPTH = 12;
+const CUSTOM_JSON_LD_ALLOWED_CONTEXTS = new Set([
+  'https://schema.org',
+  'https://schema.org/',
+  'http://schema.org',
+  'http://schema.org/',
+]);
+const CUSTOM_JSON_LD_ALLOWED_TYPES = new Set(['videoobject', 'itemlist', 'medicalwebpage']);
+const CUSTOM_JSON_LD_BLOCKED_TYPES = new Set(['blogposting', 'faqpage', 'breadcrumblist']);
+const CUSTOM_JSON_LD_BLOCKED_KEYS = new Set([
+  'review',
+  'aggregaterating',
+  '__proto__',
+  'constructor',
+  'prototype',
+]);
+const CUSTOM_JSON_LD_FORBIDDEN_NESTED_TYPES = new Set(['review', 'aggregaterating']);
+const CUSTOM_JSON_LD_UNSAFE_SCRIPT = /<\/?script|<!--/i;
+const CUSTOM_JSON_LD_UNSAFE_SCHEME = /^\s*(?:javascript|vbscript|data):/i;
+
+function isPlainJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isSafeCustomJsonLdValue(value: unknown, depth = 0): boolean {
+  if (depth > CUSTOM_JSON_LD_MAX_DEPTH) {
+    return false;
+  }
+
+  if (typeof value === 'string') {
+    return !CUSTOM_JSON_LD_UNSAFE_SCRIPT.test(value) && !CUSTOM_JSON_LD_UNSAFE_SCHEME.test(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.every((entry) => isSafeCustomJsonLdValue(entry, depth + 1));
+  }
+
+  if (!isPlainJsonObject(value)) {
+    return true;
+  }
+
+  const rawType = value['@type'];
+  if (
+    typeof rawType === 'string' &&
+    CUSTOM_JSON_LD_FORBIDDEN_NESTED_TYPES.has(rawType.trim().toLowerCase())
+  ) {
+    return false;
+  }
+  if (
+    Array.isArray(rawType) &&
+    rawType.some(
+      (entry) =>
+        typeof entry === 'string' &&
+        CUSTOM_JSON_LD_FORBIDDEN_NESTED_TYPES.has(entry.trim().toLowerCase()),
+    )
+  ) {
+    return false;
+  }
+
+  for (const [key, nested] of Object.entries(value)) {
+    if (CUSTOM_JSON_LD_BLOCKED_KEYS.has(key.toLowerCase())) {
+      return false;
+    }
+    if (!isSafeCustomJsonLdValue(nested, depth + 1)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function hasAllowedCustomJsonLdType(item: Record<string, unknown>): boolean {
+  const rawType = item['@type'];
+  const types =
+    typeof rawType === 'string'
+      ? [rawType]
+      : Array.isArray(rawType) && rawType.length > 0 && rawType.every((t) => typeof t === 'string')
+        ? (rawType as string[])
+        : null;
+
+  if (!types) {
+    return false;
+  }
+
+  return types.every((type) => {
+    const lower = type.trim().toLowerCase();
+    return (
+      lower.length > 0 &&
+      !CUSTOM_JSON_LD_BLOCKED_TYPES.has(lower) &&
+      CUSTOM_JSON_LD_ALLOWED_TYPES.has(lower)
+    );
+  });
+}
+
+export function parseCustomBlogJsonLd(
+  raw: string | null | undefined,
+): Array<Record<string, unknown>> {
+  try {
+    if (!raw?.trim()) {
+      return [];
+    }
+
+    const parsed: unknown = JSON.parse(raw);
+    const candidates = Array.isArray(parsed)
+      ? parsed.filter(isPlainJsonObject).slice(0, CUSTOM_JSON_LD_MAX_BLOCKS)
+      : isPlainJsonObject(parsed)
+        ? [parsed]
+        : [];
+
+    const safeBlocks: Array<Record<string, unknown>> = [];
+    for (const item of candidates) {
+      if (!hasAllowedCustomJsonLdType(item)) {
+        continue;
+      }
+
+      const rawContext = item['@context'];
+      const hasContext =
+        rawContext !== undefined &&
+        rawContext !== null &&
+        !(typeof rawContext === 'string' && !rawContext.trim());
+
+      if (
+        hasContext &&
+        (typeof rawContext !== 'string' || !CUSTOM_JSON_LD_ALLOWED_CONTEXTS.has(rawContext.trim()))
+      ) {
+        continue;
+      }
+
+      if (!isSafeCustomJsonLdValue(item)) {
+        continue;
+      }
+
+      safeBlocks.push(hasContext ? item : { '@context': 'https://schema.org', ...item });
+    }
+
+    return safeBlocks;
+  } catch {
+    return [];
+  }
+}

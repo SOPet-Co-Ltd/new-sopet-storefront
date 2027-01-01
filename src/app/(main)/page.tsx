@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import HomePage from '@/components/pages/HomePage';
 import { HOME_FAQ_ITEMS } from '@/components/sections/HomeFaqSection/faq-items';
 import { JsonLdScript } from '@/components/seo/JsonLdScript';
-import { getClient } from '@/lib/graphql/apollo-rsc';
+import { getPublicClient } from '@/lib/graphql/apollo-rsc';
 import {
   ApprovedCategoriesDocument,
   PlatformBannersDocument,
@@ -40,15 +40,15 @@ export default async function Home() {
 
   const preload = await runSsrPreloadQueries('home', async () => {
     const [categoriesResult, recommendedResult, bannersResult] = await Promise.all([
-      getClient().query({
+      getPublicClient().query({
         query: ApprovedCategoriesDocument,
         variables: categoriesVariables,
       }),
-      getClient().query({
+      getPublicClient().query({
         query: RecommendedProductsDocument,
         variables: recommendedVariables,
       }),
-      getClient().query({
+      getPublicClient().query({
         query: PlatformBannersDocument,
       }),
     ]);

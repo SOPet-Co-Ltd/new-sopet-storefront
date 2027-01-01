@@ -1,3 +1,4 @@
+import { buildBffSignatureHeaders } from '@/lib/auth/bff-signature';
 import { buildGraphqlSsrBypassHeaders, getGraphqlSsrBypassSecret } from '@/lib/config';
 
 const DEFAULT_UPSTREAM = 'http://localhost:3002/graphql';
@@ -84,25 +85,42 @@ export function buildUpstreamRequestHeaders(
   return headers;
 }
 
+export const DEFAULT_GRAPHQL_BFF_TIMEOUT_MS = 15_000;
+
+export function getGraphqlBffTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.GRAPHQL_BFF_TIMEOUT_MS?.trim();
+  if (!raw) {
+    return DEFAULT_GRAPHQL_BFF_TIMEOUT_MS;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return DEFAULT_GRAPHQL_BFF_TIMEOUT_MS;
+  }
+  return Math.floor(parsed);
+}
+
 export async function forwardGraphql(
   body: string,
   accessToken?: string,
   incomingRequest?: Request,
   options?: UpstreamHeaderOptions,
 ): Promise<{ response: Response; json: GraphQLJson }> {
+  const upstreamUrl = getUpstreamGraphqlUrl();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...buildGraphqlSsrBypassHeaders(getGraphqlSsrBypassSecret()),
+    ...buildBffSignatureHeaders('POST', upstreamUrl),
     ...buildUpstreamRequestHeaders(incomingRequest, options),
   };
   if (accessToken) {
     headers.authorization = `Bearer ${accessToken}`;
   }
 
-  const response = await fetch(getUpstreamGraphqlUrl(), {
+  const response = await fetch(upstreamUrl, {
     method: 'POST',
     headers,
     body,
+    signal: AbortSignal.timeout(getGraphqlBffTimeoutMs()),
   });
 
   const raw = await response.text();

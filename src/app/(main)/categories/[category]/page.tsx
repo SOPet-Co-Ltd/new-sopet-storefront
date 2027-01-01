@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { SearchSortValue } from '@/components/molecules/SearchSortBar';
 import { ProductsDocument, type ProductsQuery } from '@/lib/graphql/generated/graphql';
-import { getClient } from '@/lib/graphql/apollo-rsc';
+import { getPublicClient } from '@/lib/graphql/apollo-rsc';
 import { buildProductsListingVariables } from '@/lib/graphql/query-variables';
 import { runSsrPreloadQueries } from '@/lib/graphql/ssr-preload';
 import {
@@ -102,7 +102,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   let initialTotalPages: number | undefined;
 
   const preload = await runSsrPreloadQueries('category', async () => {
-    const result = await getClient().query({
+    const result = await getPublicClient().query({
       query: ProductsDocument,
       variables,
     });

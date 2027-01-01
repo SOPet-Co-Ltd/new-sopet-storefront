@@ -1,6 +1,6 @@
 import { cache } from 'react';
 
-import { getClient } from '@/lib/graphql/apollo-rsc';
+import { getPublicClient } from '@/lib/graphql/apollo-rsc';
 import {
   ApprovedCategoriesDocument,
   BlogPostBySlugDocument,
@@ -32,7 +32,7 @@ type StoreShippingOption = StoreShippingOptionsQuery['storeShippingOptions'][num
 
 async function queryProductById(id: string): Promise<ProductDetail | null> {
   try {
-    const result = await getClient().query({
+    const result = await getPublicClient().query({
       query: ProductByIdDocument,
       variables: buildProductByIdVariables({ id }),
     });
@@ -47,7 +47,7 @@ export const fetchProductById = cache(queryProductById);
 
 async function queryApprovedCategories() {
   try {
-    const result = await getClient().query({
+    const result = await getPublicClient().query({
       query: ApprovedCategoriesDocument,
       variables: buildApprovedCategoriesVariables(),
     });
@@ -62,7 +62,7 @@ export const fetchApprovedCategories = cache(queryApprovedCategories);
 
 async function queryStoreBySlug(slug: string) {
   try {
-    const result = await getClient().query({
+    const result = await getPublicClient().query({
       query: StoreBySlugDocument,
       variables: buildSellerStorefrontVariables({ handle: slug }),
     });
@@ -78,7 +78,7 @@ export const fetchStoreBySlug = cache(queryStoreBySlug);
 /** The shop's active delivery options, the same list checkout charges from. `null` = unavailable. */
 async function queryStoreShippingOptions(storeId: string): Promise<StoreShippingOption[] | null> {
   try {
-    const result = await getClient().query({
+    const result = await getPublicClient().query({
       query: StoreShippingOptionsDocument,
       variables: { storeId },
     });
@@ -100,7 +100,7 @@ async function queryAllSitemapProducts(): Promise<SitemapProduct[] | null> {
     let totalPages = 1;
 
     while (page <= totalPages) {
-      const result = await getClient().query({
+      const result = await getPublicClient().query({
         query: ProductsDocument,
         variables: buildProductsListingVariables({
           page,
@@ -128,7 +128,7 @@ export const fetchAllSitemapProducts = cache(queryAllSitemapProducts);
 
 async function queryApprovedStores() {
   try {
-    const result = await getClient().query({
+    const result = await getPublicClient().query({
       query: StoresDocument,
     });
 
@@ -149,7 +149,7 @@ export type BlogPostDetail = NonNullable<BlogPostBySlugQuery['blogPostBySlug']>;
 
 async function queryBlogPosts(page: number, limit: number) {
   try {
-    const result = await getClient().query({
+    const result = await getPublicClient().query({
       query: BlogPostsDocument,
       variables: { page, limit },
     });
@@ -166,7 +166,7 @@ export const fetchBlogPosts = cache((page = 1, limit = DEFAULT_BLOG_PAGE_LIMIT) 
 
 async function queryBlogPostBySlug(slug: string) {
   try {
-    const result = await getClient().query({
+    const result = await getPublicClient().query({
       query: BlogPostBySlugDocument,
       variables: { slug },
     });
@@ -190,7 +190,7 @@ async function queryAllSitemapBlogPosts(): Promise<Array<{
     let totalPages = 1;
 
     while (page <= totalPages) {
-      const result = await getClient().query({
+      const result = await getPublicClient().query({
         query: BlogPostsDocument,
         variables: { page, limit: SITEMAP_BLOG_PAGE_LIMIT },
       });

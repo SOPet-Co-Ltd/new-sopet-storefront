@@ -211,13 +211,15 @@ describe('fetchAllSitemapProducts', () => {
   // @lane: unit
   // @dependency: MSW Products pagination override
   // ROI: 82 (BV:8 × Freq:8 + Legal:0 + Defect:8)
-  it('paginates products with limit 250 per request', async () => {
+  it('paginates products with limit 250 per request and includeSpecial true', async () => {
     const capturedLimits: number[] = [];
+    const capturedIncludeSpecial: unknown[] = [];
 
     server.use(
       graphql.query('Products', ({ variables }) => {
         const page = (variables.page as number | undefined) ?? 1;
         capturedLimits.push((variables.limit as number | undefined) ?? 0);
+        capturedIncludeSpecial.push(variables.includeSpecial);
 
         if (page === 1) {
           return HttpResponse.json({
@@ -254,6 +256,7 @@ describe('fetchAllSitemapProducts', () => {
     const products = await fetchAllSitemapProducts();
 
     expect(capturedLimits).toEqual([250, 250]);
+    expect(capturedIncludeSpecial).toEqual([true, true]);
     expect(products).toHaveLength(2);
   });
 });

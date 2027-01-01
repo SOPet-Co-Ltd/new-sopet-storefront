@@ -1461,6 +1461,7 @@ export type ProductsQueryVariables = Exact<{
   sortOrder?: string | null | undefined;
   sessionId?: string | null | undefined;
   searchContext?: Types.SearchContextInput | null | undefined;
+  includeSpecial?: boolean | null | undefined;
 }>;
 
 export type ProductsQuery = {
@@ -5347,6 +5348,11 @@ export const ProductsDocument = {
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'searchContext' } },
           type: { kind: 'NamedType', name: { kind: 'Name', value: 'SearchContextInput' } },
         },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'includeSpecial' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Boolean' } },
+        },
       ],
       selectionSet: {
         kind: 'SelectionSet',
@@ -5424,6 +5430,11 @@ export const ProductsDocument = {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'searchContext' },
                 value: { kind: 'Variable', name: { kind: 'Name', value: 'searchContext' } },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'includeSpecial' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'includeSpecial' } },
               },
             ],
             selectionSet: {

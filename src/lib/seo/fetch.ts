@@ -105,6 +105,7 @@ async function queryAllSitemapProducts(): Promise<SitemapProduct[] | null> {
         variables: buildProductsListingVariables({
           page,
           limit: SITEMAP_PRODUCTS_PAGE_LIMIT,
+          includeSpecial: true,
         }),
       });
 

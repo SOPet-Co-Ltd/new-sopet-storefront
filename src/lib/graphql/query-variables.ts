@@ -23,6 +23,7 @@ export type ProductsListingVariablesInput = {
   sortOrder?: 'ASC' | 'DESC' | null;
   sessionId?: string | null;
   searchContext?: SearchContextInput | null;
+  includeSpecial?: boolean | null;
 };
 
 export function buildProductsListingVariables(
@@ -43,6 +44,7 @@ export function buildProductsListingVariables(
     sortOrder,
     sessionId,
     searchContext,
+    includeSpecial,
   } = params;
 
   return {
@@ -60,6 +62,7 @@ export function buildProductsListingVariables(
     sortOrder,
     sessionId: sessionId ?? undefined,
     searchContext: searchContext ?? undefined,
+    includeSpecial: includeSpecial ?? undefined,
   };
 }
 

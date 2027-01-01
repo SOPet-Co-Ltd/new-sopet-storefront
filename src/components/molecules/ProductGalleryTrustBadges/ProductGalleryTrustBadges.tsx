@@ -4,7 +4,7 @@ import { ShieldCheckIcon } from '@/components/atoms/icons/outline/ShieldCheckIco
 export function ProductGalleryTrustBadges() {
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 bottom-0 flex items-stretch bg-[#6e76ee] py-1.5"
+      className="pointer-events-none absolute inset-x-0 bottom-0 flex items-stretch bg-sop-additionalblue-500 py-1.5"
       data-testid="product-gallery-trust-badges"
     >
       <div className="flex flex-1 items-center justify-center gap-2 px-3 py-1">

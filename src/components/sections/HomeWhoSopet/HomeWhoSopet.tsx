@@ -120,7 +120,7 @@ export function HomeWhoSopet({
         <div className="flex flex-col items-center justify-between gap-8 md:gap-10 lg:flex-row lg:items-center lg:gap-12">
           <div className="flex w-full flex-col gap-3 md:gap-4 lg:max-w-[480px]">
             <div className="flex items-center gap-2">
-              <span className="size-2 rounded-full bg-[#FA5A50]" aria-hidden="true" />
+              <span className="size-2 rounded-full bg-sop-secondary-500" aria-hidden="true" />
               <span className="sop-body-md-bold text-sop-neutral-gray-100">Sopet คือใคร ?</span>
             </div>
 

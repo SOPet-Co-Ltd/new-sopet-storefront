@@ -234,7 +234,7 @@ export default function ProductDetailsPage({
       </div>
 
       <article aria-labelledby="product-title" ref={mainArticleRef}>
-        <div className="-mx-4 grid min-w-0 grid-cols-1 gap-6 overflow-x-hidden rounded-none border border-[#F0EDF5] bg-sop-base-white pb-4 shadow-xs md:mx-0 md:rounded-sop-32px md:p-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:gap-8 lg:rounded-sop-32px lg:p-8">
+        <div className="-mx-4 grid min-w-0 grid-cols-1 gap-6 overflow-x-hidden rounded-none border border-sop-primary-200 bg-sop-base-white pb-4 shadow-xs md:mx-0 md:rounded-sop-32px md:p-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:gap-8 lg:rounded-sop-32px lg:p-8">
           <ProductGallery images={product.images} thumbnailUrl={product.thumbnailUrl} />
           <ProductDetails
             product={product}

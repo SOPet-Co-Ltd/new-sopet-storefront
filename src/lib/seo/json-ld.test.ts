@@ -21,6 +21,7 @@ import {
   buildWebSiteJsonLd,
   getDefaultOfferPrice,
   mapAvailability,
+  parseCustomBlogJsonLd,
   PRODUCT_JSON_LD_REVIEW_LIMIT,
 } from './json-ld';
 
@@ -644,5 +645,109 @@ describe('JsonLdScript', () => {
 
     const parsed = JSON.parse(script?.innerHTML ?? '{}');
     expect(parsed.name).toBe(maliciousName);
+  });
+});
+
+describe('parseCustomBlogJsonLd', () => {
+  it('returns empty array for empty or null input', () => {
+    expect(parseCustomBlogJsonLd(null)).toEqual([]);
+    expect(parseCustomBlogJsonLd(undefined)).toEqual([]);
+    expect(parseCustomBlogJsonLd('')).toEqual([]);
+    expect(parseCustomBlogJsonLd('   ')).toEqual([]);
+  });
+
+  it('wraps a single object in an array and adds default @context when missing', () => {
+    expect(parseCustomBlogJsonLd(JSON.stringify({ '@type': 'VideoObject', name: 'Clip' }))).toEqual(
+      [{ '@context': 'https://schema.org', '@type': 'VideoObject', name: 'Clip' }],
+    );
+  });
+
+  it('preserves existing @context and filters invalid entries from arrays', () => {
+    const raw = JSON.stringify([
+      { '@context': 'https://schema.org/', '@type': 'ItemList', itemListElement: [] },
+      'invalid-string',
+      null,
+      { '@type': 'MedicalWebPage', name: 'Guide' },
+    ]);
+
+    expect(parseCustomBlogJsonLd(raw)).toEqual([
+      { '@context': 'https://schema.org/', '@type': 'ItemList', itemListElement: [] },
+      { '@context': 'https://schema.org', '@type': 'MedicalWebPage', name: 'Guide' },
+    ]);
+  });
+
+  it('returns empty array for malformed JSON or non-object root', () => {
+    expect(parseCustomBlogJsonLd('{broken json')).toEqual([]);
+    expect(parseCustomBlogJsonLd('"plain string"')).toEqual([]);
+    expect(parseCustomBlogJsonLd('123')).toEqual([]);
+    expect(parseCustomBlogJsonLd('null')).toEqual([]);
+  });
+
+  it('drops unsafe or disallowed blocks while keeping valid sibling blocks', () => {
+    const raw = JSON.stringify([
+      { '@type': 'BlogPosting', headline: 'Blocked system type' },
+      { '@type': 'Product', name: 'Unsupported type' },
+      { '@type': 'VideoObject', name: 'Bad review', review: { author: 'A' } },
+      {
+        '@type': 'ItemList',
+        itemListElement: [{ item: { aggregateRating: { ratingValue: 5 } } }],
+      },
+      { '@type': 'VideoObject', contentUrl: 'javascript:alert(1)' },
+      { '@type': 'VideoObject', name: 'Safe </script><script>alert(1)</script>' },
+      { '@context': 'https://evil.example/ctx', '@type': 'MedicalWebPage', name: 'Bad ctx' },
+      { '@type': 'MedicalWebPage', name: 'Safe guide' },
+    ]);
+
+    expect(parseCustomBlogJsonLd(raw)).toEqual([]);
+
+    const mixedWithinCap = JSON.stringify([
+      { '@type': 'BlogPosting', headline: 'Blocked system type' },
+      { '@type': 'VideoObject', contentUrl: 'javascript:alert(1)' },
+      { '@type': 'MedicalWebPage', name: 'Safe guide' },
+    ]);
+    expect(parseCustomBlogJsonLd(mixedWithinCap)).toEqual([
+      { '@context': 'https://schema.org', '@type': 'MedicalWebPage', name: 'Safe guide' },
+    ]);
+  });
+
+  it('drops nested disallowed types, schema.org-prefixed forbidden terms, invalid nested @context, and placeholders', () => {
+    const nestedDisallowed = JSON.stringify([
+      { '@type': 'MedicalWebPage', hasPart: { '@type': 'FAQPage', mainEntity: [] } },
+      { '@type': 'MedicalWebPage', '@graph': [{ '@type': 'https://schema.org/FAQPage' }] },
+      {
+        '@type': 'VideoObject',
+        'https://schema.org/aggregateRating': { ratingValue: 5 },
+      },
+      { '@type': 'VideoObject', 'schema:review': { author: 'A' } },
+      {
+        '@type': 'MedicalWebPage',
+        hasPart: { '@context': { x: 'https://schema.org/' }, '@type': 'Thing' },
+      },
+    ]);
+    expect(parseCustomBlogJsonLd(nestedDisallowed)).toEqual([]);
+
+    const placeholders = JSON.stringify([
+      { '@type': 'VideoObject', embedUrl: 'https://www.youtube.com/embed/VIDEO_ID' },
+      {
+        '@type': 'ItemList',
+        itemListElement: [{ '@type': 'ListItem', url: 'https://sopet.org/path-to-item-1' }],
+      },
+      {
+        '@type': 'MedicalWebPage',
+        about: { '@type': 'MedicalCondition', name: 'ระบุโรคหรืออาการ' },
+      },
+      {
+        '@type': 'MedicalWebPage',
+        reviewedBy: { '@type': 'Person', name: 'ระบุชื่อสัตวแพทย์ผู้ตรวจ' },
+      },
+      { '@type': 'https://schema.org/VideoObject', name: 'Valid prefixed video' },
+    ]);
+    expect(parseCustomBlogJsonLd(placeholders)).toEqual([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'https://schema.org/VideoObject',
+        name: 'Valid prefixed video',
+      },
+    ]);
   });
 });

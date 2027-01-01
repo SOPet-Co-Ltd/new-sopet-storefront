@@ -448,3 +448,193 @@ export function buildCollectionPageJsonLd(options: {
     url: options.url,
   };
 }
+
+const CUSTOM_JSON_LD_MAX_BLOCKS = 5;
+const CUSTOM_JSON_LD_MAX_DEPTH = 12;
+const CUSTOM_JSON_LD_ALLOWED_CONTEXTS = new Set([
+  'https://schema.org',
+  'https://schema.org/',
+  'http://schema.org',
+  'http://schema.org/',
+]);
+const CUSTOM_JSON_LD_ALLOWED_TYPES = new Set(['videoobject', 'itemlist', 'medicalwebpage']);
+const CUSTOM_JSON_LD_BLOCKED_TYPES = new Set(['blogposting', 'faqpage', 'breadcrumblist']);
+const CUSTOM_JSON_LD_BLOCKED_SCHEMA_KEYS = new Set(['review', 'aggregaterating']);
+const CUSTOM_JSON_LD_FORBIDDEN_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const CUSTOM_JSON_LD_FORBIDDEN_NESTED_TYPES = new Set(['review', 'aggregaterating']);
+const SCHEMA_ORG_PREFIX_PATTERN = /^(?:https?:\/\/(?:www\.)?schema\.org[/#]|schema:)/i;
+const PLACEHOLDER_VIDEO_ID_PATTERN = /\bVIDEO_ID\b/;
+const PLACEHOLDER_ITEM_PATH_PATTERN = /path-to-item-\d*/i;
+const PLACEHOLDER_THUMBNAIL_PATTERN = /https?:\/\/(?:www\.)?sopet\.org\/images\/thumbnail\.jpg\b/i;
+const PLACEHOLDER_EXACT_VALUES = new Set(['หัวข้อบทความ', 'คำอธิบายสั้น']);
+const PLACEHOLDER_SUBSTRINGS = ['ระบุโรคหรืออาการ', 'ระบุชื่อสัตวแพทย์ผู้ตรวจ'] as const;
+const CUSTOM_JSON_LD_UNSAFE_SCRIPT = /<\/?script|<!--/i;
+const CUSTOM_JSON_LD_UNSAFE_SCHEME = /^\s*(?:javascript|vbscript|data):/i;
+
+function normalizeSchemaTerm(raw: string): string {
+  return raw.trim().replace(SCHEMA_ORG_PREFIX_PATTERN, '').toLowerCase();
+}
+
+function findCustomJsonLdPlaceholder(value: string): string | null {
+  const trimmed = value.trim();
+  if (PLACEHOLDER_EXACT_VALUES.has(trimmed)) {
+    return trimmed;
+  }
+  for (const token of PLACEHOLDER_SUBSTRINGS) {
+    if (trimmed.includes(token)) {
+      return token;
+    }
+  }
+  if (PLACEHOLDER_VIDEO_ID_PATTERN.test(trimmed)) {
+    return 'VIDEO_ID';
+  }
+  const itemPathMatch = PLACEHOLDER_ITEM_PATH_PATTERN.exec(trimmed);
+  if (itemPathMatch) {
+    return itemPathMatch[0];
+  }
+  if (PLACEHOLDER_THUMBNAIL_PATTERN.test(trimmed)) {
+    return 'sopet.org/images/thumbnail.jpg';
+  }
+  return null;
+}
+
+function isPlainJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isSafeCustomJsonLdValue(value: unknown, depth = 0): boolean {
+  if (depth > CUSTOM_JSON_LD_MAX_DEPTH) {
+    return false;
+  }
+
+  if (typeof value === 'string') {
+    return (
+      !CUSTOM_JSON_LD_UNSAFE_SCRIPT.test(value) &&
+      !CUSTOM_JSON_LD_UNSAFE_SCHEME.test(value) &&
+      findCustomJsonLdPlaceholder(value) === null
+    );
+  }
+
+  if (Array.isArray(value)) {
+    return value.every((entry) => isSafeCustomJsonLdValue(entry, depth + 1));
+  }
+
+  if (!isPlainJsonObject(value)) {
+    return true;
+  }
+
+  if (depth > 0) {
+    const rawContext = value['@context'];
+    const hasContext =
+      rawContext !== undefined &&
+      rawContext !== null &&
+      !(typeof rawContext === 'string' && !rawContext.trim());
+    if (
+      hasContext &&
+      (typeof rawContext !== 'string' || !CUSTOM_JSON_LD_ALLOWED_CONTEXTS.has(rawContext.trim()))
+    ) {
+      return false;
+    }
+  }
+
+  const rawType = value['@type'];
+  const nestedTypes =
+    typeof rawType === 'string'
+      ? [rawType]
+      : Array.isArray(rawType)
+        ? rawType.filter((entry): entry is string => typeof entry === 'string')
+        : [];
+  for (const entry of nestedTypes) {
+    const normalized = normalizeSchemaTerm(entry);
+    if (
+      CUSTOM_JSON_LD_FORBIDDEN_NESTED_TYPES.has(normalized) ||
+      (depth > 0 && CUSTOM_JSON_LD_BLOCKED_TYPES.has(normalized))
+    ) {
+      return false;
+    }
+  }
+
+  for (const [key, nested] of Object.entries(value)) {
+    if (CUSTOM_JSON_LD_FORBIDDEN_JSON_KEYS.has(key.toLowerCase())) {
+      return false;
+    }
+    if (CUSTOM_JSON_LD_BLOCKED_SCHEMA_KEYS.has(normalizeSchemaTerm(key))) {
+      return false;
+    }
+    if (!isSafeCustomJsonLdValue(nested, depth + 1)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function hasAllowedCustomJsonLdType(item: Record<string, unknown>): boolean {
+  const rawType = item['@type'];
+  const types =
+    typeof rawType === 'string'
+      ? [rawType]
+      : Array.isArray(rawType) && rawType.length > 0 && rawType.every((t) => typeof t === 'string')
+        ? (rawType as string[])
+        : null;
+
+  if (!types) {
+    return false;
+  }
+
+  return types.every((type) => {
+    const normalized = normalizeSchemaTerm(type);
+    return (
+      normalized.length > 0 &&
+      !CUSTOM_JSON_LD_BLOCKED_TYPES.has(normalized) &&
+      CUSTOM_JSON_LD_ALLOWED_TYPES.has(normalized)
+    );
+  });
+}
+
+export function parseCustomBlogJsonLd(
+  raw: string | null | undefined,
+): Array<Record<string, unknown>> {
+  try {
+    if (!raw?.trim()) {
+      return [];
+    }
+
+    const parsed: unknown = JSON.parse(raw);
+    const candidates = Array.isArray(parsed)
+      ? parsed.filter(isPlainJsonObject).slice(0, CUSTOM_JSON_LD_MAX_BLOCKS)
+      : isPlainJsonObject(parsed)
+        ? [parsed]
+        : [];
+
+    const safeBlocks: Array<Record<string, unknown>> = [];
+    for (const item of candidates) {
+      if (!hasAllowedCustomJsonLdType(item)) {
+        continue;
+      }
+
+      const rawContext = item['@context'];
+      const hasContext =
+        rawContext !== undefined &&
+        rawContext !== null &&
+        !(typeof rawContext === 'string' && !rawContext.trim());
+
+      if (
+        hasContext &&
+        (typeof rawContext !== 'string' || !CUSTOM_JSON_LD_ALLOWED_CONTEXTS.has(rawContext.trim()))
+      ) {
+        continue;
+      }
+
+      if (!isSafeCustomJsonLdValue(item)) {
+        continue;
+      }
+
+      safeBlocks.push(hasContext ? item : { '@context': 'https://schema.org', ...item });
+    }
+
+    return safeBlocks;
+  } catch {
+    return [];
+  }
+}

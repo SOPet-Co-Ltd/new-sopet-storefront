@@ -7,7 +7,12 @@ import { JsonLdScript } from '@/components/seo/JsonLdScript';
 import { mergeBlogKeywords } from '@/lib/blog/mergeKeywords';
 import { decodeBlogSlugParam, buildBlogPostHref } from '@/lib/routing/blogRoutes';
 import { fetchBlogPostBySlug, fetchBlogPosts } from '@/lib/seo/fetch';
-import { buildBreadcrumbJsonLd, buildBlogPostingJsonLd, buildFaqJsonLd } from '@/lib/seo/json-ld';
+import {
+  buildBreadcrumbJsonLd,
+  buildBlogPostingJsonLd,
+  buildFaqJsonLd,
+  parseCustomBlogJsonLd,
+} from '@/lib/seo/json-ld';
 import {
   buildAbsoluteUrl,
   buildBlogPostMetadata,
@@ -85,6 +90,7 @@ export default async function BlogPostPage({ params }: Props) {
       { name: post.title, url: canonicalUrl },
     ]),
     ...(faqItems.length > 0 ? [buildFaqJsonLd(faqItems)] : []),
+    ...parseCustomBlogJsonLd(post.customJsonLd),
   ];
 
   return (

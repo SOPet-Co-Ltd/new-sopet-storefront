@@ -201,6 +201,7 @@ export type BlogPostDetailFieldsFragment = {
   authorName: string;
   seoTitle: string | null;
   seoDescription: string | null;
+  customJsonLd: string | null;
   id: string;
   title: string;
   slug: string;
@@ -244,6 +245,7 @@ export type BlogPostBySlugQuery = {
     authorName: string;
     seoTitle: string | null;
     seoDescription: string | null;
+    customJsonLd: string | null;
     id: string;
     title: string;
     slug: string;
@@ -1995,6 +1997,7 @@ export const BlogPostDetailFieldsFragmentDoc = {
               ],
             },
           },
+          { kind: 'Field', name: { kind: 'Name', value: 'customJsonLd' } },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'relatedLinks' },

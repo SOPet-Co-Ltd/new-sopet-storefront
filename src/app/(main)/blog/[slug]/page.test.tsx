@@ -48,6 +48,7 @@ const basePost = {
   seoTitle: null,
   seoDescription: null,
   faqs: [] as Array<{ question: string; answer: string }>,
+  customJsonLd: null as string | null,
   relatedLinks: [] as Array<{ type: string; title: string; href: string }>,
 };
 
@@ -166,5 +167,44 @@ describe('BlogPostPage', () => {
 
     expect(metadata.title).toContain('SEO headline');
     expect(metadata.description).toContain('SEO description text');
+  });
+
+  it('appends valid customJsonLd entries after system JSON-LD blocks', async () => {
+    fetchBlogPostBySlug.mockResolvedValue({
+      ...basePost,
+      customJsonLd: JSON.stringify([
+        { '@context': 'https://schema.org', '@type': 'VideoObject', name: 'Vet Clip' },
+        { '@type': 'ItemList', itemListElement: [] },
+      ]),
+    });
+
+    const BlogPostPage = (await import('./page')).default;
+    const jsx = await BlogPostPage({ params: Promise.resolve({ slug: 'flea-dog' }) });
+    render(jsx);
+
+    const blocks = lastJsonLd as Array<Record<string, unknown>>;
+    expect(blocks.map((block) => block['@type'])).toEqual([
+      'BlogPosting',
+      'BreadcrumbList',
+      'VideoObject',
+      'ItemList',
+    ]);
+  });
+
+  it('ignores malformed customJsonLd and still renders the article normally', async () => {
+    fetchBlogPostBySlug.mockResolvedValue({
+      ...basePost,
+      customJsonLd: '{invalid json',
+    });
+
+    const BlogPostPage = (await import('./page')).default;
+    const jsx = await BlogPostPage({ params: Promise.resolve({ slug: 'flea-dog' }) });
+    render(jsx);
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'ยาหมัดสำหรับสุนัข' }),
+    ).toBeInTheDocument();
+    const blocks = lastJsonLd as Array<Record<string, unknown>>;
+    expect(blocks.map((block) => block['@type'])).toEqual(['BlogPosting', 'BreadcrumbList']);
   });
 });

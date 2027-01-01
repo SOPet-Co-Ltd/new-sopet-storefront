@@ -5,7 +5,7 @@ import { CategoryCard } from '@/components/molecules/CategoryCard';
 import { useCategories, type Category } from '@/lib/hooks/useCategories';
 
 const BASE_MOBILE_SCROLLER_CLASS =
-  'max-md:-mx-4 max-md:flex max-md:gap-sop-8px max-md:overflow-x-auto max-md:overscroll-x-contain max-md:touch-pan-x max-md:snap-x max-md:snap-mandatory max-md:pl-4 max-md:pr-4 max-md:scroll-pl-4 max-md:scroll-pr-4 max-md:[-ms-overflow-style:none] max-md:scrollbar-none max-md:[&::-webkit-scrollbar]:hidden';
+  'max-md:-mx-4 max-md:flex max-md:gap-sop-8px max-md:overflow-x-auto max-md:overscroll-x-contain max-md:snap-x max-md:snap-mandatory max-md:pl-4 max-md:pr-4 max-md:scroll-pl-4 max-md:scroll-pr-4 max-md:[-ms-overflow-style:none] max-md:scrollbar-none max-md:[&::-webkit-scrollbar]:hidden';
 
 const BASE_MOBILE_COLUMN_CLASS =
   'flex shrink-0 flex-col gap-sop-8px max-md:w-[calc((100vw-3rem)/2)] max-md:snap-start max-md:snap-always';
@@ -27,7 +27,7 @@ function getLayoutClasses(count: number): { listClass: string; columnClass: stri
   }
 
   return {
-    listClass: `${BASE_MOBILE_SCROLLER_CLASS} md:flex md:gap-sop-20px md:overflow-x-auto md:overscroll-x-contain md:touch-pan-x md:snap-x md:snap-mandatory md:[-ms-overflow-style:none] md:scrollbar-none md:[&::-webkit-scrollbar]:hidden`,
+    listClass: `${BASE_MOBILE_SCROLLER_CLASS} md:flex md:gap-sop-20px md:overflow-x-auto md:overscroll-x-contain md:snap-x md:snap-mandatory md:[-ms-overflow-style:none] md:scrollbar-none md:[&::-webkit-scrollbar]:hidden`,
     columnClass: `${BASE_MOBILE_COLUMN_CLASS} md:min-w-[180px] md:w-[calc((100%_-_5_*_var(--spacing-sop-20px)_-_28px)/5)] md:gap-sop-20px md:snap-start md:snap-always`,
   };
 }

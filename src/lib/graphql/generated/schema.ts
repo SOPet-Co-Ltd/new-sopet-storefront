@@ -217,6 +217,12 @@ export type AdminManualPayoutType = {
   storeName: Scalars['String']['output'];
 };
 
+export type AdminMarkOrderPaidManualInput = {
+  externalReference?: InputMaybe<Scalars['String']['input']>;
+  note: Scalars['String']['input'];
+  orderId: Scalars['String']['input'];
+};
+
 export type AdminOrder = {
   __typename?: 'AdminOrder';
   beamChargeId?: Maybe<Scalars['String']['output']>;
@@ -464,6 +470,7 @@ export type BlogPostType = {
   bodyMarkdown: Scalars['String']['output'];
   coverImageUrl?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['DateTime']['output'];
+  customJsonLd?: Maybe<Scalars['String']['output']>;
   excerpt: Scalars['String']['output'];
   faqs: Array<BlogFaqType>;
   id: Scalars['String']['output'];
@@ -587,6 +594,7 @@ export type CreateAddressInput = {
 export type CreateBlogPostInput = {
   bodyMarkdown: Scalars['String']['input'];
   coverImageUrl?: InputMaybe<Scalars['String']['input']>;
+  customJsonLd?: InputMaybe<Scalars['String']['input']>;
   excerpt: Scalars['String']['input'];
   faqs?: InputMaybe<Array<BlogFaqInput>>;
   relatedLinkRefs?: InputMaybe<Array<BlogRelatedLinkInput>>;
@@ -1233,6 +1241,7 @@ export type Mutation = {
   adminCreateStoreShippingOption: StoreShippingOptionType;
   adminDeleteStoreShippingOption: Scalars['Boolean']['output'];
   adminLogin: VendorAuthPayload;
+  adminMarkOrderPaidManual: OrderType;
   adminResendVendorEmailVerification: MessagePayload;
   adminTriggerVendorPasswordReset: MessagePayload;
   adminUpdateStoreShippingOption: StoreShippingOptionType;
@@ -1481,6 +1490,10 @@ export type MutationAdminDeleteStoreShippingOptionArgs = {
 
 export type MutationAdminLoginArgs = {
   input: VendorLoginInput;
+};
+
+export type MutationAdminMarkOrderPaidManualArgs = {
+  input: AdminMarkOrderPaidManualInput;
 };
 
 export type MutationAdminResendVendorEmailVerificationArgs = {
@@ -4288,6 +4301,7 @@ export type UpdateBankTransferDetailsInput = {
 export type UpdateBlogPostInput = {
   bodyMarkdown?: InputMaybe<Scalars['String']['input']>;
   coverImageUrl?: InputMaybe<Scalars['String']['input']>;
+  customJsonLd?: InputMaybe<Scalars['String']['input']>;
   excerpt?: InputMaybe<Scalars['String']['input']>;
   faqs?: InputMaybe<Array<BlogFaqInput>>;
   relatedLinkRefs?: InputMaybe<Array<BlogRelatedLinkInput>>;

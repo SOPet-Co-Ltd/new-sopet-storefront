@@ -709,4 +709,45 @@ describe('parseCustomBlogJsonLd', () => {
       { '@context': 'https://schema.org', '@type': 'MedicalWebPage', name: 'Safe guide' },
     ]);
   });
+
+  it('drops nested disallowed types, schema.org-prefixed forbidden terms, invalid nested @context, and placeholders', () => {
+    const nestedDisallowed = JSON.stringify([
+      { '@type': 'MedicalWebPage', hasPart: { '@type': 'FAQPage', mainEntity: [] } },
+      { '@type': 'MedicalWebPage', '@graph': [{ '@type': 'https://schema.org/FAQPage' }] },
+      {
+        '@type': 'VideoObject',
+        'https://schema.org/aggregateRating': { ratingValue: 5 },
+      },
+      { '@type': 'VideoObject', 'schema:review': { author: 'A' } },
+      {
+        '@type': 'MedicalWebPage',
+        hasPart: { '@context': { x: 'https://schema.org/' }, '@type': 'Thing' },
+      },
+    ]);
+    expect(parseCustomBlogJsonLd(nestedDisallowed)).toEqual([]);
+
+    const placeholders = JSON.stringify([
+      { '@type': 'VideoObject', embedUrl: 'https://www.youtube.com/embed/VIDEO_ID' },
+      {
+        '@type': 'ItemList',
+        itemListElement: [{ '@type': 'ListItem', url: 'https://sopet.org/path-to-item-1' }],
+      },
+      {
+        '@type': 'MedicalWebPage',
+        about: { '@type': 'MedicalCondition', name: 'ระบุโรคหรืออาการ' },
+      },
+      {
+        '@type': 'MedicalWebPage',
+        reviewedBy: { '@type': 'Person', name: 'ระบุชื่อสัตวแพทย์ผู้ตรวจ' },
+      },
+      { '@type': 'https://schema.org/VideoObject', name: 'Valid prefixed video' },
+    ]);
+    expect(parseCustomBlogJsonLd(placeholders)).toEqual([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'https://schema.org/VideoObject',
+        name: 'Valid prefixed video',
+      },
+    ]);
+  });
 });

@@ -459,16 +459,44 @@ const CUSTOM_JSON_LD_ALLOWED_CONTEXTS = new Set([
 ]);
 const CUSTOM_JSON_LD_ALLOWED_TYPES = new Set(['videoobject', 'itemlist', 'medicalwebpage']);
 const CUSTOM_JSON_LD_BLOCKED_TYPES = new Set(['blogposting', 'faqpage', 'breadcrumblist']);
-const CUSTOM_JSON_LD_BLOCKED_KEYS = new Set([
-  'review',
-  'aggregaterating',
-  '__proto__',
-  'constructor',
-  'prototype',
-]);
+const CUSTOM_JSON_LD_BLOCKED_SCHEMA_KEYS = new Set(['review', 'aggregaterating']);
+const CUSTOM_JSON_LD_FORBIDDEN_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const CUSTOM_JSON_LD_FORBIDDEN_NESTED_TYPES = new Set(['review', 'aggregaterating']);
+const SCHEMA_ORG_PREFIX_PATTERN = /^(?:https?:\/\/(?:www\.)?schema\.org[/#]|schema:)/i;
+const PLACEHOLDER_VIDEO_ID_PATTERN = /\bVIDEO_ID\b/;
+const PLACEHOLDER_ITEM_PATH_PATTERN = /path-to-item-\d*/i;
+const PLACEHOLDER_THUMBNAIL_PATTERN = /https?:\/\/(?:www\.)?sopet\.org\/images\/thumbnail\.jpg\b/i;
+const PLACEHOLDER_EXACT_VALUES = new Set(['หัวข้อบทความ', 'คำอธิบายสั้น']);
+const PLACEHOLDER_SUBSTRINGS = ['ระบุโรคหรืออาการ', 'ระบุชื่อสัตวแพทย์ผู้ตรวจ'] as const;
 const CUSTOM_JSON_LD_UNSAFE_SCRIPT = /<\/?script|<!--/i;
 const CUSTOM_JSON_LD_UNSAFE_SCHEME = /^\s*(?:javascript|vbscript|data):/i;
+
+function normalizeSchemaTerm(raw: string): string {
+  return raw.trim().replace(SCHEMA_ORG_PREFIX_PATTERN, '').toLowerCase();
+}
+
+function findCustomJsonLdPlaceholder(value: string): string | null {
+  const trimmed = value.trim();
+  if (PLACEHOLDER_EXACT_VALUES.has(trimmed)) {
+    return trimmed;
+  }
+  for (const token of PLACEHOLDER_SUBSTRINGS) {
+    if (trimmed.includes(token)) {
+      return token;
+    }
+  }
+  if (PLACEHOLDER_VIDEO_ID_PATTERN.test(trimmed)) {
+    return 'VIDEO_ID';
+  }
+  const itemPathMatch = PLACEHOLDER_ITEM_PATH_PATTERN.exec(trimmed);
+  if (itemPathMatch) {
+    return itemPathMatch[0];
+  }
+  if (PLACEHOLDER_THUMBNAIL_PATTERN.test(trimmed)) {
+    return 'sopet.org/images/thumbnail.jpg';
+  }
+  return null;
+}
 
 function isPlainJsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -480,7 +508,11 @@ function isSafeCustomJsonLdValue(value: unknown, depth = 0): boolean {
   }
 
   if (typeof value === 'string') {
-    return !CUSTOM_JSON_LD_UNSAFE_SCRIPT.test(value) && !CUSTOM_JSON_LD_UNSAFE_SCHEME.test(value);
+    return (
+      !CUSTOM_JSON_LD_UNSAFE_SCRIPT.test(value) &&
+      !CUSTOM_JSON_LD_UNSAFE_SCHEME.test(value) &&
+      findCustomJsonLdPlaceholder(value) === null
+    );
   }
 
   if (Array.isArray(value)) {
@@ -491,26 +523,42 @@ function isSafeCustomJsonLdValue(value: unknown, depth = 0): boolean {
     return true;
   }
 
-  const rawType = value['@type'];
-  if (
-    typeof rawType === 'string' &&
-    CUSTOM_JSON_LD_FORBIDDEN_NESTED_TYPES.has(rawType.trim().toLowerCase())
-  ) {
-    return false;
+  if (depth > 0) {
+    const rawContext = value['@context'];
+    const hasContext =
+      rawContext !== undefined &&
+      rawContext !== null &&
+      !(typeof rawContext === 'string' && !rawContext.trim());
+    if (
+      hasContext &&
+      (typeof rawContext !== 'string' || !CUSTOM_JSON_LD_ALLOWED_CONTEXTS.has(rawContext.trim()))
+    ) {
+      return false;
+    }
   }
-  if (
-    Array.isArray(rawType) &&
-    rawType.some(
-      (entry) =>
-        typeof entry === 'string' &&
-        CUSTOM_JSON_LD_FORBIDDEN_NESTED_TYPES.has(entry.trim().toLowerCase()),
-    )
-  ) {
-    return false;
+
+  const rawType = value['@type'];
+  const nestedTypes =
+    typeof rawType === 'string'
+      ? [rawType]
+      : Array.isArray(rawType)
+        ? rawType.filter((entry): entry is string => typeof entry === 'string')
+        : [];
+  for (const entry of nestedTypes) {
+    const normalized = normalizeSchemaTerm(entry);
+    if (
+      CUSTOM_JSON_LD_FORBIDDEN_NESTED_TYPES.has(normalized) ||
+      (depth > 0 && CUSTOM_JSON_LD_BLOCKED_TYPES.has(normalized))
+    ) {
+      return false;
+    }
   }
 
   for (const [key, nested] of Object.entries(value)) {
-    if (CUSTOM_JSON_LD_BLOCKED_KEYS.has(key.toLowerCase())) {
+    if (CUSTOM_JSON_LD_FORBIDDEN_JSON_KEYS.has(key.toLowerCase())) {
+      return false;
+    }
+    if (CUSTOM_JSON_LD_BLOCKED_SCHEMA_KEYS.has(normalizeSchemaTerm(key))) {
       return false;
     }
     if (!isSafeCustomJsonLdValue(nested, depth + 1)) {
@@ -535,11 +583,11 @@ function hasAllowedCustomJsonLdType(item: Record<string, unknown>): boolean {
   }
 
   return types.every((type) => {
-    const lower = type.trim().toLowerCase();
+    const normalized = normalizeSchemaTerm(type);
     return (
-      lower.length > 0 &&
-      !CUSTOM_JSON_LD_BLOCKED_TYPES.has(lower) &&
-      CUSTOM_JSON_LD_ALLOWED_TYPES.has(lower)
+      normalized.length > 0 &&
+      !CUSTOM_JSON_LD_BLOCKED_TYPES.has(normalized) &&
+      CUSTOM_JSON_LD_ALLOWED_TYPES.has(normalized)
     );
   });
 }

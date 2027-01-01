@@ -1230,3 +1230,17 @@ input[type='range'].slider-thumb:focus::-moz-range-thumb {
   height: var(--initial-height);
   transform: translateY(var(--offset, 0px));
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

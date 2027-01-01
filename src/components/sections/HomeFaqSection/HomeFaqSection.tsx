@@ -43,11 +43,6 @@ export function HomeFaqSection({
 
       {/* Dogs Illustration */}
       <div className="relative z-10 -mb-8 sm:-mb-12 md:-mb-16 flex justify-center px-4 pointer-events-none">
-        {/* Warm orange radial glow directly behind dogs */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[260px] sm:h-[320px] md:h-[380px] w-[320px] sm:w-[480px] md:w-[620px] rounded-full bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-orange-400/45 via-amber-300/30 to-transparent blur-[50px] sm:blur-[70px] md:blur-[80px]"
-        />
         <Image
           src="/images/faq/sop-faq-dog.webp"
           alt="SOPet Pets"

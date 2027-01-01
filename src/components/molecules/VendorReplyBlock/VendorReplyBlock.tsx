@@ -18,7 +18,7 @@ export function VendorReplyBlock({ reply }: VendorReplyBlockProps) {
     <div
       role="region"
       aria-label="คำตอบจากผู้ขาย"
-      className="mt-3 rounded-sop-8 border-l-4 border-sop-primary-400 bg-sop-primary-100 p-3"
+      className="mt-3 rounded-sop-8 border border-sop-primary-300 bg-sop-primary-100 p-3"
       data-testid="vendor-reply-block"
     >
       <p className="sop-body-xs-medium text-sop-primary-700">คำตอบจากผู้ขาย</p>

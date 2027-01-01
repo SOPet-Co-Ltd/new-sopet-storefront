@@ -106,7 +106,7 @@ export function SearchFilterPriceRange({
     <div className="flex flex-col gap-3">
       <div className="relative flex items-center gap-4 px-4">
         <div className="w-[128px] shrink-0">
-          <p className="sop-body-xs-light mb-0 h-[23px] text-[#7e7e7e]">
+          <p className="sop-body-xs-light mb-0 min-h-[23px] text-sop-neutral-gray-300">
             ราคาต่ำสุด {formatPriceLabel(minValue)} บาท
           </p>
           <label htmlFor={minInputId} className="sr-only">
@@ -114,7 +114,7 @@ export function SearchFilterPriceRange({
           </label>
           <div
             className={cn(
-              'flex h-8 items-center gap-2 rounded-sop-8 border px-3 py-2',
+              'flex h-8 items-center gap-2 rounded-sop-8 border px-3 py-2 focus-within:border-sop-primary-500 focus-within:ring-1 focus-within:ring-sop-primary-500',
               isInvalid
                 ? 'border-sop-system-error-400 ring-1 ring-sop-system-error-400'
                 : 'border-sop-neutral-gray-400',
@@ -143,7 +143,7 @@ export function SearchFilterPriceRange({
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="sop-body-xs-light mb-0 h-[23px] text-[#7e7e7e]">
+          <p className="sop-body-xs-light mb-0 min-h-[23px] text-sop-neutral-gray-300">
             ราคาสูงสุด {formatPriceLabel(maxValue)} บาท
           </p>
           <label htmlFor={maxInputId} className="sr-only">
@@ -151,7 +151,7 @@ export function SearchFilterPriceRange({
           </label>
           <div
             className={cn(
-              'flex h-8 items-center gap-2 rounded-sop-8 border px-3 py-2',
+              'flex h-8 items-center gap-2 rounded-sop-8 border px-3 py-2 focus-within:border-sop-primary-500 focus-within:ring-1 focus-within:ring-sop-primary-500',
               isInvalid
                 ? 'border-sop-system-error-400 ring-1 ring-sop-system-error-400'
                 : 'border-sop-neutral-gray-400',
@@ -180,7 +180,7 @@ export function SearchFilterPriceRange({
       ) : null}
 
       <div className="flex flex-col gap-3 px-4">
-        <div className="flex items-center justify-between sop-body-xs-regular text-[#7e7e7e]">
+        <div className="flex items-center justify-between sop-body-xs-regular text-sop-neutral-gray-300">
           <span>{formatBaht(SEARCH_FILTER_PRICE_MIN)}</span>
           <span>{formatBaht(SEARCH_FILTER_PRICE_MAX)}</span>
         </div>

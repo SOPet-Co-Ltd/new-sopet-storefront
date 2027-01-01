@@ -179,13 +179,13 @@ function PaymentDetailsCard({
       <div className="flex flex-col gap-1">
         {orderNumber ? (
           <div className="flex items-start justify-between gap-3">
-            <p className="text-base font-medium text-[#232323]">รหัสคำสั่งซื้อ</p>
+            <p className="text-base font-medium text-sop-neutral-gray-200">รหัสคำสั่งซื้อ</p>
             <p className="text-right text-sm font-semibold text-sop-base-black">{orderNumber}</p>
           </div>
         ) : null}
         {orderDateLabel ? (
           <div className="flex items-start justify-between gap-3">
-            <p className="text-base font-medium text-[#232323]">วันที่สั่งซื้อ</p>
+            <p className="text-base font-medium text-sop-neutral-gray-200">วันที่สั่งซื้อ</p>
             <p className="text-right text-sm font-semibold text-sop-base-black">{orderDateLabel}</p>
           </div>
         ) : null}
@@ -206,9 +206,9 @@ function PaymentDetailsCard({
 function ReferenceIdCard({ referenceId }: { referenceId: string }) {
   return (
     <div className="flex flex-col gap-3 rounded-[20px] bg-sop-neutral-gray-500 p-4">
-      <p className="text-base font-semibold text-[#232323]">รหัสอ้างอิงการชำระเงิน</p>
+      <p className="text-base font-semibold text-sop-neutral-gray-200">รหัสอ้างอิงการชำระเงิน</p>
       <div className="flex items-start justify-between gap-3">
-        <p className="shrink-0 text-base font-medium text-[#232323]">Reference ID</p>
+        <p className="shrink-0 text-base font-medium text-sop-neutral-gray-200">Reference ID</p>
         <p className="min-w-0 break-all text-right text-sm font-semibold text-sop-base-black">
           {referenceId}
         </p>

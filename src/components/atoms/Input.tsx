@@ -164,7 +164,7 @@ export function Input({
           <button
             type="button"
             onClick={togglePasswordVisibility}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-sop-neutral-gray-400 hover:text-sop-neutral-gray-300 focus:outline-none transition-all duration-150"
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-sm text-sop-neutral-gray-400 transition-all duration-150 hover:text-sop-neutral-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sop-primary-500 focus-visible:ring-offset-1"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             tabIndex={0}
           >
@@ -178,7 +178,7 @@ export function Input({
           id={`${finalId}-description`}
           className={cn(
             'text-xs mt-1',
-            isError ? 'text-sop-system-error-400' : 'text-sop-neutral-gray-400',
+            isError ? 'text-sop-system-error-400' : 'text-sop-neutral-gray-300',
           )}
         >
           {resolvedDescription}

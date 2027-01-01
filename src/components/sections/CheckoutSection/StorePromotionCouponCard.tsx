@@ -145,7 +145,7 @@ function TicketPerforation({
         ? 'border-sop-secondary-500'
         : 'border-sop-primary-500'
       : variant === 'unapply'
-        ? 'border-[#EEEEEE]'
+        ? 'border-sop-neutral-grayalpha-200'
         : tone === 'shipping'
           ? 'border-sop-secondary-300'
           : 'border-sop-primary-300';
@@ -214,7 +214,7 @@ function getCouponOuterBorderClass(
         ? 'border-2 border-sop-secondary-500'
         : 'border-2 border-sop-primary-500';
     case 'unapply':
-      return 'border border-dashed border-[#EEEEEE]';
+      return 'border border-dashed border-sop-neutral-grayalpha-200';
     case 'disabled':
     case 'default':
     default:

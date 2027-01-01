@@ -13,6 +13,7 @@ query Products(
   $sortOrder: String
   $sessionId: String
   $searchContext: SearchContextInput
+  $includeSpecial: Boolean
 ) {
   products(
     category: $category
@@ -29,6 +30,7 @@ query Products(
     sortOrder: $sortOrder
     sessionId: $sessionId
     searchContext: $searchContext
+    includeSpecial: $includeSpecial
   ) {
     items {
       ...ProductCardFields

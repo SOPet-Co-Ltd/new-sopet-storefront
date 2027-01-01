@@ -164,7 +164,9 @@ export function CheckoutStoreActionsRow({
             ) : selectedOption ? (
               <span className="sop-body-sm-medium">
                 <span className="text-sop-base-black">{selectedOption.name}</span>{' '}
-                <span className="text-[#6E76EE]">{formatCheckoutPrice(selectedOption.price)}</span>
+                <span className="text-sop-additionalblue-500">
+                  {formatCheckoutPrice(selectedOption.price)}
+                </span>
               </span>
             ) : (
               <span className="sop-body-sm-medium text-sop-neutral-gray-400 underline">

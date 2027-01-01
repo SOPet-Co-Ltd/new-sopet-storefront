@@ -40,6 +40,6 @@ describe('Input', () => {
   it('supports legacy descriptionText prop', () => {
     render(<Input withDescription descriptionText="Helper text" placeholder="Field" />);
 
-    expect(screen.getByText('Helper text')).toHaveClass('text-sop-neutral-gray-400');
+    expect(screen.getByText('Helper text')).toHaveClass('text-sop-neutral-gray-300');
   });
 });

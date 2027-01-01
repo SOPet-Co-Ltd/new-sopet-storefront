@@ -126,15 +126,17 @@ export function BankTransferWaitingState({
         </p>
       ) : (
         <div className="flex flex-col gap-4 rounded-[20px] bg-sop-neutral-gray-500 p-4">
-          <p className="text-base font-semibold text-[#232323]">ข้อมูลบัญชีรับเงิน</p>
+          <p className="text-base font-semibold text-sop-neutral-gray-200">ข้อมูลบัญชีรับเงิน</p>
           <div className="flex items-center gap-3">
             <BankAvatar bankName={details.bankName} />
             <div className="min-w-0 flex-1 overflow-hidden">
               <p className="truncate text-base font-bold text-sop-base-black">
                 {details.accountNumber}
               </p>
-              <p className="truncate text-sm font-medium text-[#232323]">{details.bankName}</p>
-              <p className="mt-0.5 truncate text-sm font-medium text-[#232323]">
+              <p className="truncate text-sm font-medium text-sop-neutral-gray-200">
+                {details.bankName}
+              </p>
+              <p className="mt-0.5 truncate text-sm font-medium text-sop-neutral-gray-200">
                 {details.accountName}
               </p>
             </div>
@@ -150,13 +152,13 @@ export function BankTransferWaitingState({
         <div className="flex flex-col gap-1">
           {orderNumber ? (
             <div className="flex items-start justify-between gap-3">
-              <p className="text-base font-medium text-[#232323]">รหัสคำสั่งซื้อ</p>
+              <p className="text-base font-medium text-sop-neutral-gray-200">รหัสคำสั่งซื้อ</p>
               <p className="text-right text-sm font-semibold text-sop-base-black">{orderNumber}</p>
             </div>
           ) : null}
           {orderDateLabel ? (
             <div className="flex items-start justify-between gap-3">
-              <p className="text-base font-medium text-[#232323]">วันที่สั่งซื้อ</p>
+              <p className="text-base font-medium text-sop-neutral-gray-200">วันที่สั่งซื้อ</p>
               <p className="text-right text-sm font-semibold text-sop-base-black">
                 {orderDateLabel}
               </p>

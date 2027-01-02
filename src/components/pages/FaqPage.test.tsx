@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { COMPANY_SOCIAL_URLS } from '@/lib/constants/companyInfo';
 import { FAQ_CATEGORIES, FAQ_ITEMS, FAQ_PAGE } from '@/lib/constants/faqPage';
 import { buildFaqPageGraphJsonLd } from '@/lib/seo/json-ld';
 import { FaqPage } from './FaqPage';
@@ -53,6 +54,9 @@ describe('FaqPage', () => {
       '/policy/privacy-policy',
     );
     expect(screen.getByRole('link', { name: 'ติดต่อเรา' })).toHaveAttribute('href', '/contact');
+    const trackingLink = screen.getByRole('link', { name: 'ติดตามสถานะคำสั่งซื้อ' });
+    expect(trackingLink).toHaveAttribute('href', COMPANY_SOCIAL_URLS.line);
+    expect(trackingLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 });
 

@@ -26,6 +26,14 @@ describe('ContactPage', () => {
     for (const link of phoneLinks) {
       expect(link).toHaveAttribute('href', `tel:${COMPANY_PHONE_E164}`);
     }
+    expect(screen.getByText(CONTACT_PAGE.phoneHours)).toBeInTheDocument();
+
+    const mapFrame = screen.getByTitle(`แผนที่ที่ตั้ง ${COMPANY_INFO.name}`);
+    expect(mapFrame).toHaveAttribute('src', CONTACT_PAGE.googleMapsEmbedUrl);
+    expect(screen.getByRole('link', { name: 'เปิดแผนที่ใน Google Maps' })).toHaveAttribute(
+      'href',
+      CONTACT_PAGE.googleMapsUrl,
+    );
 
     const emailLinks = screen.getAllByRole('link', { name: new RegExp(COMPANY_INFO.email) });
     expect(emailLinks.length).toBeGreaterThanOrEqual(1);

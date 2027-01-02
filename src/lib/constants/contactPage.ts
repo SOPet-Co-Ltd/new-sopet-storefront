@@ -17,6 +17,9 @@ export const CONTACT_PAGE = {
   lineUrl: COMPANY_SOCIAL_URLS.line,
   email: COMPANY_INFO.email,
   phone: COMPANY_INFO.phone,
+  phoneHours: 'ทุกวัน 09:00-18:00 นาฬิกา',
+  googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${COMPANY_INFO.address} ${COMPANY_INFO.district}`)}`,
+  googleMapsEmbedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(`${COMPANY_INFO.address} ${COMPANY_INFO.district}`)}&t=&z=16&ie=UTF8&iwloc=&output=embed`,
 } as const;
 
 export type ContactTopicItem = {

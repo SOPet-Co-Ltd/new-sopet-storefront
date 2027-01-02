@@ -47,9 +47,14 @@ const CONTACT_CHANNELS: {
     id: 'phone',
     channel: 'โทรศัพท์',
     detail: (
-      <a href={`tel:${COMPANY_PHONE_E164}`} className={TEXT_LINK}>
-        {COMPANY_INFO.phone}
-      </a>
+      <div className="flex flex-col gap-0.5">
+        <a href={`tel:${COMPANY_PHONE_E164}`} className={TEXT_LINK}>
+          {COMPANY_INFO.phone}
+        </a>
+        <span className="sop-body-sm-regular text-sop-neutral-gray-300">
+          {CONTACT_PAGE.phoneHours}
+        </span>
+      </div>
     ),
     bestFor: 'กรณีเร่งด่วนหรือติดต่อสอบถามข้อมูลบริษัท',
   },
@@ -264,19 +269,39 @@ export function ContactPage() {
             </ul>
           </div>
 
-          <dl className="flex flex-col">
-            {COMPANY_ROWS.map((row) => (
-              <div
-                key={row.label}
-                className="grid gap-1 border-b border-sop-neutral-grayalpha-200 py-4 first:pt-0 last:border-b-0 md:grid-cols-[180px_1fr] md:items-baseline md:gap-6"
-              >
-                <dt className="sop-body-md-regular text-sop-neutral-gray-300">{row.label}</dt>
-                <dd className="sop-body-lg-regular leading-[1.6] break-words text-sop-neutral-gray-100">
-                  {row.value}
-                </dd>
+          <div className="flex flex-col gap-8">
+            <dl className="flex flex-col">
+              {COMPANY_ROWS.map((row) => (
+                <div
+                  key={row.label}
+                  className="grid gap-1 border-b border-sop-neutral-grayalpha-200 py-4 first:pt-0 last:border-b-0 md:grid-cols-[180px_1fr] md:items-baseline md:gap-6"
+                >
+                  <dt className="sop-body-md-regular text-sop-neutral-gray-300">{row.label}</dt>
+                  <dd className="sop-body-lg-regular leading-[1.6] break-words text-sop-neutral-gray-100">
+                    {row.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="flex flex-col gap-2">
+              <div className="overflow-hidden rounded-sop-28 border border-sop-neutral-grayalpha-200 bg-sop-neutral-gray-600">
+                <iframe
+                  title={`แผนที่ที่ตั้ง ${COMPANY_INFO.name}`}
+                  src={CONTACT_PAGE.googleMapsEmbedUrl}
+                  className="h-[300px] w-full border-0 md:h-[360px]"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
               </div>
-            ))}
-          </dl>
+              <p>
+                <ExternalLink href={CONTACT_PAGE.googleMapsUrl}>
+                  เปิดแผนที่ใน Google Maps
+                </ExternalLink>
+              </p>
+            </div>
+          </div>
         </div>
       </section>
     </main>

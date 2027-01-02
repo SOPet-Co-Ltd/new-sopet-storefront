@@ -33,6 +33,7 @@ const SOCIAL_LINKS = [
 
 const FOOTER_LINKS = [
   { label: 'เกี่ยวกับเรา', href: '/about' },
+  { label: 'คำถามที่พบบ่อย', href: '/faq' },
   { label: 'ติดต่อเรา', href: '/contact' },
   { label: 'บทความ', href: '/blog' },
   { label: 'นโยบายการใช้งาน', href: '/policy/terms-of-service' },

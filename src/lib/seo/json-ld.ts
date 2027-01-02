@@ -369,6 +369,67 @@ export function buildFaqJsonLd(items: FaqItem[]): Record<string, unknown> {
   };
 }
 
+/**
+ * The /faq page: a single `@graph` tying the `FAQPage` to the site's `#website` and
+ * `#organization` nodes alongside its `BreadcrumbList`.
+ */
+export function buildFaqPageGraphJsonLd(
+  config: SiteConfig,
+  page: {
+    name: string;
+    description: string;
+    url: string;
+    breadcrumbName: string;
+  },
+  items: readonly FaqItem[],
+): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'FAQPage',
+        '@id': `${page.url}#webpage`,
+        url: page.url,
+        name: `${config.siteName} | ${page.name}`,
+        description: page.description,
+        inLanguage: 'th',
+        isPartOf: {
+          '@id': `${config.baseUrl}/#website`,
+        },
+        about: {
+          '@id': `${config.baseUrl}/#organization`,
+        },
+        mainEntity: items.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.answer,
+          },
+        })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${page.url}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'หน้าแรก',
+            item: `${config.baseUrl}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: page.breadcrumbName,
+            item: page.url,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export function buildWebPageJsonLd(options: {
   name: string;
   description: string;

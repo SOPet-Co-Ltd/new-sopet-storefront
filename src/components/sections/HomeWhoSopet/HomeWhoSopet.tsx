@@ -122,8 +122,9 @@ export function HomeWhoSopet({
             </h2>
 
             <p className="sop-body-sm-regular text-sop-neutral-gray-300 md:sop-body-md-regular">
-              สนับสนุนโดยคณะนวัตกรรม <br className="md:hidden" aria-hidden="true" />
-              จุฬาลงกรณ์มหาวิทยาลัย (CSII)
+              สนับสนุนโดยสถาบันนวัตกรรมบูรณาการ
+              <br className="md:hidden" aria-hidden="true" />
+              แห่งจุฬาลงกรณ์มหาวิทยาลัย (CSII)
             </p>
 
             <div className="pt-1">

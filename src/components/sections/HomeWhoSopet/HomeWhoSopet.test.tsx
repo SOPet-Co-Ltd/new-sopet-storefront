@@ -10,7 +10,7 @@ describe('HomeWhoSopet', () => {
     expect(
       screen.getByText(/แพลตฟอร์มศูนย์รวมยาและเวชภัณฑ์สัตว์ออนไลน์ที่ช่วยให้คุณค้นหา/i),
     ).toBeInTheDocument();
-    expect(screen.getAllByText(/สนับสนุนโดยคณะนวัตกรรม/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/สนับสนุนโดยสถาบันนวัตกรรมบูรณาการ/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /อ่านเพิ่มเติม/i })).toHaveAttribute('href', '/about');
   });
 

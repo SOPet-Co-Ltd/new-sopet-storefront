@@ -3,20 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { COMPANY_STATS, type CompanyStat } from '@/lib/constants/companyStats';
 import { cn } from '@/lib/utils';
 
-export type StatItem = {
-  value: string;
-  hasPlus?: boolean;
-  label: string;
-};
-
-const DEFAULT_STATS: StatItem[] = [
-  { value: '5K', hasPlus: true, label: 'เจ้าของผู้ไว้วางใจ' },
-  { value: '20K', hasPlus: true, label: 'ออเดอร์ที่จัดส่งแล้ว' },
-  { value: '20', hasPlus: true, label: 'โรงพยาบาลพาร์ทเนอร์' },
-  { value: '4.9', hasPlus: false, label: 'คะแนนรีวิวเฉลี่ย' },
-];
+export type StatItem = CompanyStat;
 
 function parseStatValue(value: string) {
   const match = value.match(/^([\d.]+)(.*)$/);
@@ -82,13 +72,13 @@ function StatNumber({ value, isVisible }: { value: string; isVisible: boolean })
 export type HomeWhoSopetProps = {
   className?: string;
   readMoreHref?: string;
-  stats?: StatItem[];
+  stats?: readonly StatItem[];
 };
 
 export function HomeWhoSopet({
   className,
   readMoreHref = '/about',
-  stats = DEFAULT_STATS,
+  stats = COMPANY_STATS,
 }: HomeWhoSopetProps) {
   const statsContainerRef = useRef<HTMLDivElement>(null);
   const [isStatsInView, setIsStatsInView] = useState(false);
@@ -132,12 +122,12 @@ export function HomeWhoSopet({
             </h2>
 
             <p className="sop-body-sm-regular text-sop-neutral-gray-300 md:sop-body-md-regular">
-              สนับสนุนโดยคณะนวัตกรรม <br className="md:hidden" aria-hidden="true" />
-              จุฬาลงกรณ์มหาวิทยาลัย (CSII)
+              สนับสนุนโดยสถาบันนวัตกรรมบูรณาการ
+              <br className="md:hidden" aria-hidden="true" />
+              แห่งจุฬาลงกรณ์มหาวิทยาลัย (CSII)
             </p>
 
-            {/* ถ้ามีหน้า sopet คือใครแล้วค่อยเอากลับมา */}
-            {/* <div className="pt-1">
+            <div className="pt-1">
               <Link
                 href={readMoreHref}
                 className="group inline-flex items-center gap-1.5 sop-body-md-medium text-sop-primary-500 transition-colors hover:text-sop-primary-600"
@@ -158,7 +148,7 @@ export function HomeWhoSopet({
                   <path d="M7 17L17 7M17 7H7M17 7V17" />
                 </svg>
               </Link>
-            </div> */}
+            </div>
           </div>
 
           <div className="relative w-full max-w-[522px]">

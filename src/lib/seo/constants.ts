@@ -1,3 +1,5 @@
+import { ABOUT_PAGE } from '@/lib/constants/aboutPage';
+
 export const STORE_STATUS_APPROVED = 'approved';
 export const PRODUCT_STATUS_PUBLISHED = 'published';
 
@@ -41,6 +43,11 @@ export const POLICY_PATHS = [
 
 /** Indexed trust/regulatory pages that are not under /policy/*. */
 export const REGULATORY_PATHS = [
+  {
+    path: ABOUT_PAGE.path,
+    title: ABOUT_PAGE.title,
+    description: ABOUT_PAGE.description,
+  },
   {
     path: '/security',
     title: 'ศูนย์ความปลอดภัย',

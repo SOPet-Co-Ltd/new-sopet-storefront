@@ -133,7 +133,7 @@ export function AboutPage() {
           className={`${CONTAINER} grid gap-8 py-12 md:py-20 lg:grid-cols-[320px_1fr] lg:gap-16`}
         >
           <h2 id="about-story-heading" className={SECTION_HEADING}>
-            เรื่องของเรา
+            ความเป็นมาของ Sopet
           </h2>
           <ol className="flex flex-col">
             {ABOUT_STORY.map((item) => (

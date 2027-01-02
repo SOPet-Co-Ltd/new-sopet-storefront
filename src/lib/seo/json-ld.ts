@@ -2,6 +2,7 @@ import { getDefaultVariant } from '@/components/organisms/ProductDetailsVariantS
 import type { ProductDetail } from '@/lib/hooks/useProduct';
 import type { ProductReview } from '@/lib/hooks/useReviews';
 
+import { ABOUT_STORY, COMPANY_FOUNDER } from '@/lib/constants/aboutPage';
 import {
   COMPANY_ALTERNATE_NAMES,
   COMPANY_INFO,
@@ -379,6 +380,33 @@ export function buildWebPageJsonLd(options: {
     name: options.name,
     description: sanitizeMetaDescription(options.description),
     url: options.url,
+  };
+}
+
+/** The /about page: an `AboutPage` whose main entity is the same Organization node as on home. */
+export function buildAboutPageJsonLd(
+  config: SiteConfig,
+  page: { name: string; description: string; url: string },
+): Record<string, unknown> {
+  const organization = buildOrganizationJsonLd(config);
+  delete organization['@context'];
+
+  return {
+    ...buildWebPageJsonLd(page),
+    '@type': 'AboutPage',
+    inLanguage: 'th',
+    mainEntity: {
+      ...organization,
+      founder: {
+        '@type': 'Person',
+        name: COMPANY_FOUNDER.name,
+        alternateName: COMPANY_FOUNDER.alternateName,
+        jobTitle: COMPANY_FOUNDER.jobTitle,
+      },
+      subjectOf: ABOUT_STORY.flatMap((item) =>
+        item.source ? [{ '@type': 'WebPage', url: item.source.href }] : [],
+      ),
+    },
   };
 }
 

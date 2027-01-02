@@ -20,4 +20,24 @@ describe('getProductFaqItems', () => {
       }
     }
   });
+
+  it('keeps 4–5 short questions per product', () => {
+    for (const [productId, items] of Object.entries(PRODUCT_FAQ_BY_PRODUCT_ID)) {
+      expect(items.length, productId).toBeGreaterThanOrEqual(4);
+      expect(items.length, productId).toBeLessThanOrEqual(5);
+      for (const item of items) {
+        expect(item.answer.length, item.id).toBeLessThanOrEqual(340);
+      }
+    }
+  });
+
+  // Stating what a medicine treats or how well it works counts as drug advertising.
+  it('never states what a product treats or how well it works', () => {
+    const claims = /รักษา|บรรเทา|กำจัด|ป้องกัน|ฆ่า|หายขาด|ดีที่สุด|ได้ผล|ประสิทธิภาพ|แก้คัน|แก้ปวด/;
+    for (const items of Object.values(PRODUCT_FAQ_BY_PRODUCT_ID)) {
+      for (const item of items) {
+        expect(`${item.question} ${item.answer}`, item.id).not.toMatch(claims);
+      }
+    }
+  });
 });

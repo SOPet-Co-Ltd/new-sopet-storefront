@@ -1,4 +1,5 @@
 import { ABOUT_PAGE } from '@/lib/constants/aboutPage';
+import { CONTACT_PAGE } from '@/lib/constants/contactPage';
 import { FAQ_PAGE } from '@/lib/constants/faqPage';
 
 export const STORE_STATUS_APPROVED = 'approved';
@@ -53,6 +54,11 @@ export const REGULATORY_PATHS = [
     path: FAQ_PAGE.path,
     title: FAQ_PAGE.title,
     description: FAQ_PAGE.description,
+  },
+  {
+    path: CONTACT_PAGE.path,
+    title: CONTACT_PAGE.eyebrow,
+    description: CONTACT_PAGE.description,
   },
   {
     path: '/security',

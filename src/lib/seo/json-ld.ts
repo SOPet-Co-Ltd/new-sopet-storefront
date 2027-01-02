@@ -471,6 +471,36 @@ export function buildAboutPageJsonLd(
   };
 }
 
+/** The /contact page: a `ContactPage` whose main entity is the same Organization node as on home. */
+export function buildContactPageJsonLd(
+  config: SiteConfig,
+  page: { name: string; description: string; url: string },
+): Record<string, unknown> {
+  const organization = buildOrganizationJsonLd(config);
+  delete organization['@context'];
+
+  const contactPoint = organization.contactPoint as Record<string, unknown>;
+
+  return {
+    ...buildWebPageJsonLd(page),
+    '@type': 'ContactPage',
+    inLanguage: 'th',
+    isPartOf: {
+      '@id': `${config.baseUrl}/#website`,
+    },
+    about: {
+      '@id': `${config.baseUrl}/#organization`,
+    },
+    mainEntity: {
+      ...organization,
+      contactPoint: {
+        ...contactPoint,
+        url: COMPANY_SOCIAL_URLS.line,
+      },
+    },
+  };
+}
+
 export function buildBlogPostingJsonLd(options: {
   title: string;
   description: string;
